@@ -1,0 +1,32 @@
+=== .gitignore
+*.cmake
+!/triplets/x64.cmake
+!docs/keep.txt
+!.env.example
+!.gitignore
+!assets/
+!*.md
+notes.txt
+# !README.md
+!missing.txt
+=== m4/.gitignore
+*.m4
+!ax_check.m4
+!/sub/local.m4
+!shared.m4
+=== triplets/x64.cmake
+=== docs/keep.txt
+=== .env.example
+=== assets/logo.png
+=== README.md
+=== notes.txt
+=== shared.m4
+=== m4/ax_check.m4
+=== m4/sub/local.m4
+--- expect
+.gitignore 2 triplets/x64.cmake x64 import import-path
+.gitignore 3 docs/keep.txt keep import import-path
+# 점 파일(.env.example · .gitignore) · 폴더(/) · 와일드카드 · ! 없는 줄 · 주석 · 없는 파일은 줄 없음
+m4/.gitignore 2 m4/ax_check.m4 ax_check import import-path
+# 앞 / 는 그 .gitignore 폴더 기준. shared.m4 는 뿌리에만 있으니 m4/.gitignore 에서는 잇지 않는다
+m4/.gitignore 3 m4/sub/local.m4 local import import-path

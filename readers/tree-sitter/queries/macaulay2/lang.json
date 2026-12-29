@@ -1,0 +1,23 @@
+{
+  "grammar": "macaulay2",
+  "exts": [
+    ".m2",
+    ".macaulay2"
+  ],
+  "ident": "'",
+  "keep_ends": true,
+  "scope": "global",
+  "open_import": true,
+  "path": {
+    "exts": [
+      ".m2"
+    ]
+  },
+  "module": {
+    "exts": [
+      ".m2"
+    ],
+    "by_path": true
+  },
+  "note": "Macaulay2(.m2 · .macaulay2). 정의: 맨 위의 f = (…) -> … · f = method(…) · f = a >> o -> … 는 함수, T = new Type of X(X 는 부모) 는 클래스. 매개변수 · := 지역 이름 · for 변수 · 맨 위 g = f 1 · g = h 처럼 무엇을 담았는지 모르는 이름은 부를 수 없는 정의(const)로 적어 그 파일의 같은 이름 부름이 다른 파일 함수로 가지 않게 가린다 — 가리기는 파일 전체라 덜 긋는 쪽이다. 맨 위의 f := x -> … 도 그 파일만 쓰는 이름이라 함수가 아니라 const 다(R · Lua 의 지역 함수와 같다). 가져오기: needs · load · input \"x.m2\" 는 쓴 파일 폴더에서 찾는 경로(import-path), needsPackage · loadPackage \"P\" 는 P.m2 를 경로 꼬리로 찾는다(import-suffix, 짐작 — 표본에 packages 폴더가 없어 표본으로는 확인 못 함, fixture 로만 봤다). needs 한 파일의 이름은 다 연다(open_import). 부름: f x · f(x) · T {…}(타입을 불러 만들기). 모든 맨 위 이름은 한 이름공간이라 저장소에 하나뿐인 정의로 잇는다(unique-global, 짐작). 메서드 설치 f X := … · f X = … 의 f 도 부름 줄(call)로 그 메서드 함수 정의에 잇되 짐작(INFERRED)으로만 낸다(@unsure) — 부르는 자리가 아니라 그 함수에 메서드를 더하는 자리라 확정 call 로 세면 틀린다(표본 검사에서 확정 imported 줄 3 개가 이 꼴이었다). 오른쪽의 실제 부름은 그대로다. 에이전트 검사(12-15, 표본 Macaulay2/M2 79ddd0b 의 M2/Macaulay2/m2 122 파일, 소스 줄과 과녁 정의를 맞춤): import-path 30/30, imported 30/30(그 가운데 5 줄은 메서드 설치 자리), unique-global 30/30(4 줄은 메서드 설치 자리), ambiguous 30 줄 가운데 15 줄이 틀림 — Core.m2 가 일찍 쓰려고 둔 임시 정의(toString · between · silentRobustString)와 뒤의 진짜 정의 둘로 나뉜 것이고 임시 쪽이 틀린 쪽이다. 정의 function 30/30 · class 30/30 · const 30/30. ' 는 이름 글자다(toString' 과 toString 은 다른 이름). 함수 몸 안의 전역 대입 x = …, 메서드 설치 몸 안의 f = …, 겹 대입 a = b = … 의 앞 이름, Core.m2 의 loadsequence 를 scan(…, needs) 로 싣는 것, 문자열로 만든 경로, 패키지 export 목록. 못 읽은 자리: 표본 122 파일 가운데 1 파일(programs.m2) 2 자리."
+}

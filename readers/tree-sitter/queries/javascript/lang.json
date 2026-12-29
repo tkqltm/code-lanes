@@ -1,0 +1,204 @@
+{
+  "grammar": "javascript",
+  "family": "js",
+  "exts": [
+    ".js",
+    ".jsx",
+    ".mjs",
+    ".cjs"
+  ],
+  "self_names": [
+    "this",
+    "super"
+  ],
+  "new_assign": true,
+  "seps": [
+    "."
+  ],
+  "ident": "$",
+  "scope": "file",
+  "decl_files": [
+    ".d.ts",
+    ".d.mts",
+    ".d.cts"
+  ],
+  "qual_proof": true,
+  "es_exports": true,
+  "self_scoped": true,
+  "path": {
+    "exts": [
+      ".ts",
+      ".tsx",
+      ".js",
+      ".jsx",
+      ".mjs",
+      ".cjs",
+      ".d.ts",
+      ".vue"
+    ],
+    "index": [
+      "index.ts",
+      "index.tsx",
+      "index.js",
+      "index.jsx",
+      "index.mjs",
+      "index.vue"
+    ],
+    "decl_exts": [
+      ".ts",
+      ".tsx",
+      ".d.ts",
+      ".js",
+      ".jsx",
+      ".mjs",
+      ".cjs"
+    ],
+    "decl_index": [
+      "index.ts",
+      "index.tsx",
+      "index.d.ts",
+      "index.js",
+      "index.jsx",
+      "index.mjs"
+    ],
+    "dot_relative": true,
+    "tsconfig": true,
+    "built_exts": {
+      ".js": [
+        ".ts",
+        ".tsx",
+        ".d.ts"
+      ],
+      ".jsx": [
+        ".tsx",
+        ".d.ts"
+      ],
+      ".mjs": [
+        ".mts",
+        ".d.mts"
+      ],
+      ".cjs": [
+        ".cts",
+        ".d.cts"
+      ]
+    }
+  },
+  "func_values": {
+    "literal": [
+      "arrow_function",
+      "function_expression",
+      "generator_function"
+    ],
+    "call": [
+      "call_expression"
+    ],
+    "member": [
+      "member_expression"
+    ],
+    "gives": [
+      "map",
+      "flatMap",
+      "filter",
+      "find",
+      "findIndex",
+      "findLast",
+      "findLastIndex",
+      "some",
+      "every",
+      "forEach",
+      "reduce",
+      "reduceRight",
+      "sort",
+      "toSorted",
+      "then",
+      "catch",
+      "finally"
+    ],
+    "peel": [
+      "parenthesized_expression"
+    ],
+    "block": [
+      "statement_block"
+    ]
+  },
+  "value_block": [
+    "statement_block",
+    "for_statement",
+    "for_in_statement"
+  ],
+  "note": "import · export … from · require(이름을 묶는 것 · 함수 안에서 부르는 것) · import() 의 상대 경로를 파일로 푼다(적은 경로에 파일이 없으면 빌드 전 이름으로도 찾는다 — `./x.js` 는 `x.ts`(built_exts). 꾸러미 이름은 같은 저장소의 package.json 이 그 이름을 쓰고 판이 맞을 때 그 들머리 파일로 가고(src/pkgjson.rs) 그 밖은 밖으로 본다. 다시 내보낸 이름 · 바꿔 묶은 이름 · 기본 내보내기는 ECMAScript 의 차례대로 정의까지 따라간다(es_exports). `@/x` 같은 별칭은 가장 가까운 tsconfig · jsconfig 의 paths 로 푼다 — 과녁이 하나일 때만 · Rails 는 config/importmap.rb 의 pin 이 저장소 안 파일을 가리킬 때). JSX 부품과 값으로 넘긴 가져온 함수도 잇는다. 동적 속성 · 전역 스크립트 함수는 못 푼다. 타입으로 증명하기(prove, 12-22): JS 에는 적은 타입이 없어 받는 쪽을 끝까지 증명할 길이 거의 없다. 대신 받는 쪽이 언어 · 브라우저에 든 값으로 밝혀지면(변수에 배열 · 글 · 정규식 · new Map() · document.createElement('div') 만 넣었다 · 필드에 그런 값만 넣었다 · console · document 같은 전역 이름에 바로 부른다) 같은 이름의 저장소 메서드로 잇던 짐작을 뺀다. 파일이 그 이름을 정하거나 가져오면 빼지 않는다. 뺀 줄 81 개를 다섯 저장소(glTF-Sample-Renderer · impeccable · playwright · carbon-components-svelte · dom-examples)에서 열어 모두 저장소 밖 것이었다. 확정 몫: glTF-Sample-Renderer 38% → 44%, carbon-components-svelte 45% → 55%, impeccable 17% → 22%, jsdoc 19% → 20%. beforeEach 에서 `x = new Foo()` 로만 넣는 변수(new-assign-wide)는 과녁이 바로잡히지만 근거가 jsdoc 한 저장소(91 줄)뿐이고, 필드 타입(field-type · field-type-none)은 glTF-Sample-Renderer 한 곳(81 줄)뿐이라 짐작으로 둔다. jsdoc 에 남은 짐작은 시험 전역 객체(jsdoc.getDocSetFromFile)와 그 반환값, 시험 도구에 얹은 검사(expect(x).toBeObject)다.",
+  "grades": {
+    "inherited": "EXTRACTED",
+    "reexport": "EXTRACTED",
+    "new-assign": "EXTRACTED"
+  },
+  "new_assign_wide": true,
+  "field_types": true,
+  "literal_types": {
+    "array": "Array",
+    "regex": "RegExp",
+    "string": "String",
+    "template_string": "String",
+    "number": "Number"
+  },
+  "builtin_types": [
+    "Array",
+    "ArrayBuffer",
+    "AbortController",
+    "Blob",
+    "DataView",
+    "Date",
+    "Error",
+    "Event",
+    "Float32Array",
+    "Float64Array",
+    "FormData",
+    "Headers",
+    "Image",
+    "Int16Array",
+    "Int32Array",
+    "Int8Array",
+    "IntersectionObserver",
+    "Map",
+    "MutationObserver",
+    "Number",
+    "Promise",
+    "RegExp",
+    "ResizeObserver",
+    "Set",
+    "String",
+    "TextDecoder",
+    "TextEncoder",
+    "TypeError",
+    "URL",
+    "URLSearchParams",
+    "Uint16Array",
+    "Uint32Array",
+    "Uint8Array",
+    "WeakMap",
+    "WeakSet",
+    "createElement"
+  ],
+  "builtin_values": [
+    "Array",
+    "Date",
+    "JSON",
+    "Math",
+    "Number",
+    "Object",
+    "Promise",
+    "Reflect",
+    "String",
+    "console",
+    "document",
+    "document.body",
+    "document.head",
+    "document.documentElement",
+    "localStorage",
+    "navigator",
+    "performance",
+    "process",
+    "sessionStorage",
+    "window"
+  ]
+}

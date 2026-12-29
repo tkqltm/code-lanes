@@ -1,0 +1,688 @@
+=== src/main/java/com/shop/store/Repo.java
+package com.shop.store;
+
+public class Repo extends Base {
+    public Item get(String id) {
+        return load(id);
+    }
+}
+=== src/main/java/com/shop/store/Base.java
+package com.shop.store;
+
+public class Base {
+    protected Item load(String id) { return new Item(); }
+}
+=== src/main/java/com/shop/store/Item.java
+package com.shop.store;
+
+public class Item {
+    public static String fmt(String s) { return s; }
+    public void touch() {}
+}
+=== src/main/java/com/shop/api/Handler.java
+package com.shop.api;
+
+import com.shop.store.Repo;
+import com.shop.store.Item;
+import static com.shop.store.Item.fmt;
+
+public class Handler {
+    private final Repo repo = new Repo();
+
+    public void handle(String id) {
+        Item it = repo.get(id);
+        it.touch();
+        Item.fmt(id);
+        fmt(id);
+        helper();
+    }
+
+    private void helper() {}
+}
+--- expect
+src/main/java/com/shop/store/Repo.java 5 src/main/java/com/shop/store/Base.java load call inherited
+src/main/java/com/shop/store/Base.java 4 src/main/java/com/shop/store/Item.java Item call new-same-package EXTRACTED
+src/main/java/com/shop/api/Handler.java 3 src/main/java/com/shop/store/Repo.java Repo import import-module
+src/main/java/com/shop/api/Handler.java 4 src/main/java/com/shop/store/Item.java Item import import-module
+src/main/java/com/shop/api/Handler.java 5 src/main/java/com/shop/store/Item.java Item import import-module
+src/main/java/com/shop/api/Handler.java 8 src/main/java/com/shop/store/Repo.java Repo call item
+src/main/java/com/shop/api/Handler.java 11 src/main/java/com/shop/store/Repo.java get call typed-var-strict
+src/main/java/com/shop/api/Handler.java 12 src/main/java/com/shop/store/Item.java touch call typed-var-strict
+src/main/java/com/shop/api/Handler.java 13 src/main/java/com/shop/store/Item.java fmt call alias
+src/main/java/com/shop/api/Handler.java 14 src/main/java/com/shop/store/Item.java fmt call item
+
+# --- 타입을 아는 변수는 그 타입의 메서드를 먼저(부모의 같은 이름 메서드는 후보로 섞지 않는다)
+=== src/main/java/com/shop/store/Parent.java
+package com.shop.store;
+
+public class Parent {
+    public void run() {}
+}
+=== src/main/java/com/shop/store/Child.java
+package com.shop.store;
+
+public class Child extends Parent {
+    @Override
+    public void run() {}
+}
+=== src/main/java/com/shop/api/Runner.java
+package com.shop.api;
+
+import com.shop.store.Child;
+
+public class Runner {
+    void go(Child c) {
+        c.run();
+    }
+}
+--- expect
+src/main/java/com/shop/api/Runner.java 3 src/main/java/com/shop/store/Child.java Child import import-module
+src/main/java/com/shop/api/Runner.java 7 src/main/java/com/shop/store/Child.java run call typed-var EXTRACTED
+
+# --- 겹이름(arity_walk): 변수 타입에 인자 수가 맞는 것이 없으면 부모로 걸어가 맞는 것을. 가변 인자(String... xs)는 몇 개든 맞다.
+#     부름 인자 글에 "..." 이 있어도(log 글) 가변 인자로 보지 않는다
+=== src/main/java/com/shop/dao/ReadDao.java
+package com.shop.dao;
+
+public interface ReadDao<T, ID> {
+    T get(ID id);
+    String fmt(String f, Object... args);
+}
+=== src/main/java/com/shop/dao/PoolDao.java
+package com.shop.dao;
+
+public interface PoolDao extends ReadDao<String, String> {
+    String get(String id, String user, boolean filtered);
+    String fmt(int width);
+    void note(String s);
+}
+=== src/main/java/com/shop/api/PoolUser.java
+package com.shop.api;
+
+import com.shop.dao.PoolDao;
+
+public class PoolUser {
+    void go(PoolDao poolDao) {
+        poolDao.get("p");
+        poolDao.get("p", "u", true);
+        poolDao.fmt("%s %s", "a", "b");
+        poolDao.fmt(3);
+        poolDao.note("Loading...");
+    }
+}
+--- expect
+src/main/java/com/shop/api/PoolUser.java 3 src/main/java/com/shop/dao/PoolDao.java PoolDao import import-module
+src/main/java/com/shop/api/PoolUser.java 7 src/main/java/com/shop/dao/ReadDao.java get call typed-var-strict EXTRACTED
+src/main/java/com/shop/api/PoolUser.java 8 src/main/java/com/shop/dao/PoolDao.java get call typed-var-strict EXTRACTED
+src/main/java/com/shop/api/PoolUser.java 9 src/main/java/com/shop/dao/ReadDao.java fmt call typed-var-strict EXTRACTED
+src/main/java/com/shop/api/PoolUser.java 10 src/main/java/com/shop/dao/PoolDao.java fmt call typed-var-strict EXTRACTED
+src/main/java/com/shop/api/PoolUser.java 11 src/main/java/com/shop/dao/PoolDao.java note call typed-var-strict EXTRACTED
+
+# --- 겹이름(arity_walk): 받는 쪽 없는 부름도 부모들 가운데 인자 수가 맞는 것만(맞는 것이 둘이면 예전대로 ambiguous)
+=== src/main/java/com/shop/cmd/AuditBase.java
+package com.shop.cmd;
+
+public class AuditBase {
+    public String getDomain() { return ""; }
+}
+=== src/main/java/com/shop/cmd/CmdBase.java
+package com.shop.cmd;
+
+public class CmdBase extends AuditBase {
+    protected String getDomain(String id) { return id; }
+}
+=== src/main/java/com/shop/cmd/ImportCmd.java
+package com.shop.cmd;
+
+public class ImportCmd extends CmdBase {
+    void run() {
+        getDomain();
+        getDomain("x");
+    }
+}
+--- expect
+src/main/java/com/shop/cmd/ImportCmd.java 5 src/main/java/com/shop/cmd/AuditBase.java getDomain call inherited EXTRACTED
+src/main/java/com/shop/cmd/ImportCmd.java 6 src/main/java/com/shop/cmd/CmdBase.java getDomain call inherited EXTRACTED
+
+# --- 겹이름(arity_walk): 3 대 안의 같은 이름이 모두 인자 수가 안 맞으면 더 위(6 대까지)에서 찾는다
+=== src/main/java/com/shop/cmd/AuditRoot.java
+package com.shop.cmd;
+
+public class AuditRoot {
+    public String getPool() { return ""; }
+}
+=== src/main/java/com/shop/cmd/Level3.java
+package com.shop.cmd;
+
+public class Level3 extends AuditRoot {}
+=== src/main/java/com/shop/cmd/Level2.java
+package com.shop.cmd;
+
+public class Level2 extends Level3 {}
+=== src/main/java/com/shop/cmd/Level1.java
+package com.shop.cmd;
+
+public class Level1 extends Level2 {
+    protected String getPool(String id) { return id; }
+}
+=== src/main/java/com/shop/cmd/DeepCmd.java
+package com.shop.cmd;
+
+public class DeepCmd extends Level1 {
+    void run() {
+        getPool();
+        getPool("x");
+    }
+}
+--- expect
+src/main/java/com/shop/cmd/DeepCmd.java 5 src/main/java/com/shop/cmd/AuditRoot.java getPool call inherited EXTRACTED
+src/main/java/com/shop/cmd/DeepCmd.java 6 src/main/java/com/shop/cmd/Level1.java getPool call inherited EXTRACTED
+
+# --- 같은 한정 이름 클래스가 두 벌(시험 받침 stub 사본 · 본 소스)이면 가져온 파일과 앞 폴더가 가장 길게 같은 것(nearest_copy)
+=== scripts/verify/stubs/com/shop/util/Codec.java
+package com.shop.util;
+
+public class Codec {
+    public static Codec make() { return null; }
+}
+=== src/main/java/com/shop/util/Codec.java
+package com.shop.util;
+
+public class Codec {
+    public static Codec make() { return new Codec(); }
+}
+=== src/main/java/com/shop/api/Saver.java
+package com.shop.api;
+
+import com.shop.util.Codec;
+
+public class Saver {
+    void save() {
+        Codec.make();
+    }
+}
+=== scripts/verify/stubs/com/shop/probe/Probe.java
+package com.shop.probe;
+
+import com.shop.util.Codec;
+
+public class Probe {
+    void run() {
+        Codec.make();
+    }
+}
+--- expect
+src/main/java/com/shop/api/Saver.java 3 src/main/java/com/shop/util/Codec.java Codec import import-module
+src/main/java/com/shop/api/Saver.java 7 src/main/java/com/shop/util/Codec.java make call alias EXTRACTED
+scripts/verify/stubs/com/shop/probe/Probe.java 3 scripts/verify/stubs/com/shop/util/Codec.java Codec import import-module
+scripts/verify/stubs/com/shop/probe/Probe.java 7 scripts/verify/stubs/com/shop/util/Codec.java make call alias EXTRACTED
+
+# --- 적어 둔 타입을 이 파일의 가져오기로 푼다(type_imports): 가져온 한 타입이 저장소 밖이면 같은 짧은 이름 저장소 클래스로 가지 않고 멈춘다,
+#     한정 이름으로 적은 타입(com.shop.model.Order)은 그 클래스로, 한 변수 이름에 같은 타입을 두 꼴로 적어도 하나로 본다
+=== src/main/java/com/shop/model/Order.java
+package com.shop.model;
+
+public class Order {
+    public int total() { return 0; }
+}
+=== src/main/java/com/shop/web/OrderMapper.java
+package com.shop.web;
+
+import org.acme.api.Order;
+
+public class OrderMapper {
+    void map(Order view, com.shop.model.Order entity) {
+        view.total();
+        entity.total();
+    }
+}
+=== src/main/java/com/shop/web/StockView.java
+package com.shop.web;
+
+import com.shop.model.Order;
+
+public class StockView {
+    void a(Order order) {
+        order.total();
+    }
+    void b(com.shop.model.Order order) {
+        order.total();
+    }
+}
+--- expect
+src/main/java/com/shop/web/OrderMapper.java 8 src/main/java/com/shop/model/Order.java total call typed-var-strict EXTRACTED
+src/main/java/com/shop/web/StockView.java 3 src/main/java/com/shop/model/Order.java Order import import-module
+src/main/java/com/shop/web/StockView.java 7 src/main/java/com/shop/model/Order.java total call typed-var-strict EXTRACTED
+src/main/java/com/shop/web/StockView.java 10 src/main/java/com/shop/model/Order.java total call typed-var-strict EXTRACTED
+
+# --- type_imports: 가져오지 않은 타입 이름은 같은 꾸러미 것(다른 꾸러미의 같은 이름 클래스가 아니다) — 그 부모로 걷는다
+=== src/main/java/com/shop/pool/Pool.java
+package com.shop.pool;
+
+public interface Pool extends ReadPool {}
+=== src/main/java/com/shop/pool/ReadPool.java
+package com.shop.pool;
+
+public interface ReadPool {
+    int size();
+}
+=== src/main/java/com/shop/entity/Pool.java
+package com.shop.entity;
+
+public class Pool {
+    public int size() { return 1; }
+}
+=== src/main/java/com/shop/pool/PoolFactory.java
+package com.shop.pool;
+
+public class PoolFactory {
+    int count(Pool pool) {
+        return pool.size();
+    }
+}
+--- expect
+src/main/java/com/shop/pool/PoolFactory.java 5 src/main/java/com/shop/pool/ReadPool.java size call typed-var EXTRACTED
+
+# --- type_imports: 변수 타입에서 부모로 6 대까지(이 파일 안 클래스 Rec → A1 … A4 → Top)
+=== src/main/java/com/shop/deep/Top.java
+package com.shop.deep;
+
+public class Top {
+    public void go() {}
+}
+=== src/main/java/com/shop/deep/A4.java
+package com.shop.deep;
+
+public class A4 extends Top {}
+=== src/main/java/com/shop/deep/A3.java
+package com.shop.deep;
+
+public class A3 extends A4 {}
+=== src/main/java/com/shop/deep/A2.java
+package com.shop.deep;
+
+public class A2 extends A3 {}
+=== src/main/java/com/shop/deep/A1.java
+package com.shop.deep;
+
+public class A1 extends A2 {}
+=== src/test/java/com/shop/deep/RecTest.java
+package com.shop.deep;
+
+public class RecTest {
+    static class Rec extends A1 {}
+
+    private Rec rec = new Rec();
+
+    void run() {
+        rec.go();
+    }
+}
+--- expect
+src/test/java/com/shop/deep/RecTest.java 9 src/main/java/com/shop/deep/Top.java go call typed-var-strict EXTRACTED
+
+# --- type_imports: 가져오지도 · 같은 꾸러미에도 · 부모 클래스 안에도 없는 짧은 이름은 타입 매개변수(T) · java.lang 이다 —
+#     저장소 어딘가의 같은 이름 클래스(시험 파일 안 class T)로 가지 않는다. 부모 클래스 안 클래스(물려받은 멤버 타입)는 찾는다
+=== src/main/java/com/shop/gen/Box.java
+package com.shop.gen;
+
+public class Box<T extends Named> {
+    String label(T item) {
+        return item.getName();
+    }
+}
+=== src/main/java/com/shop/gen/Named.java
+package com.shop.gen;
+
+public interface Named {
+    String getName();
+}
+=== src/test/java/com/shop/other/FilterTest.java
+package com.shop.other;
+
+public class FilterTest {
+    static class T {
+        public String getName() { return ""; }
+    }
+}
+=== src/main/java/com/shop/gen/Base.java
+package com.shop.gen;
+
+public class Base {
+    public static class Entry {
+        public int size() { return 0; }
+    }
+}
+=== src/main/java/com/shop/sub/Child.java
+package com.shop.sub;
+
+import com.shop.gen.Base;
+
+public class Child extends Base {
+    int count(Entry e) {
+        return e.size();
+    }
+}
+--- expect
+src/main/java/com/shop/sub/Child.java 3 src/main/java/com/shop/gen/Base.java Base import import-module
+src/main/java/com/shop/sub/Child.java 7 src/main/java/com/shop/gen/Base.java size call typed-var-strict EXTRACTED
+
+# --- 가져온 타입 이름 뒤의 상수 · 정적 멤버(Kinds.NORMAL.label · Kinds.shared.label · Rows.Disk.instance.map)는 그 타입의 것이라 예전대로 확정.
+#     다만 타입 파일이 그 이름을 다른 타입의 변수로 적었으면(Kinds.TITLE.equals — TITLE 은 String) 그 타입의 메서드가 아니다(qualified-chain).
+#     같은 이름(instance)을 여러 안쪽 클래스가 저마다 제 타입으로 적은 것은 타입 이름과 같은 것이 하나라도 있으면 그대로
+=== src/hop/Kinds.java
+package hop;
+
+public enum Kinds {
+    NORMAL;
+
+    public static final Kinds shared = NORMAL;
+    public static final String TITLE = "kinds";
+
+    public String label() { return TITLE; }
+
+    public boolean equals(Kinds other) { return true; }
+}
+=== src/hop/Rows.java
+package hop;
+
+public class Rows {
+    public static class Disk {
+        public static final Disk instance = new Disk();
+
+        public void map() {}
+    }
+
+    public static class Net {
+        public static final Net instance = new Net();
+    }
+}
+=== src/use/UseKinds.java
+package use;
+
+import hop.Kinds;
+import hop.Rows.Disk;
+
+public class UseKinds {
+    void run() {
+        Kinds.NORMAL.label();
+        Kinds.shared.label();
+        Disk.instance.map();
+        Kinds.TITLE.equals("x");
+    }
+}
+--- expect
+src/use/UseKinds.java 3 src/hop/Kinds.java Kinds import import-module
+src/use/UseKinds.java 4 src/hop/Rows.java Rows import import-module
+src/use/UseKinds.java 8 src/hop/Kinds.java label call alias EXTRACTED
+src/use/UseKinds.java 9 src/hop/Kinds.java label call alias EXTRACTED
+src/use/UseKinds.java 10 src/hop/Rows.java map call alias EXTRACTED
+src/use/UseKinds.java 11 src/hop/Kinds.java equals call qualified-chain INFERRED
+
+# --- 타입 이름 뒤를 확정하는 것은 과녁이 그 타입(또는 받는 쪽이 이름 댄 안쪽 타입) 안에 있을 때뿐이다.
+#     안쪽 enum 의 상수에 부른 equals 는 바깥 클래스의 equals 가 아니고(SnapType.STILL.equals — Enum 것),
+#     안쪽 타입이 같은 이름을 가지면 그것이다(Severity.LOW.describe → 안쪽 줄). 부름 결과(Tree.root().kids())는
+#     돌려주는 타입(Leaf)을 읽어 그 타입의 kids 로 잇는다(타입에 같은 이름의 정적 메서드가 있어도 그것이 아니다 — return-type). 바로 부른 Tree.kids 는 그대로
+=== src/nest/Snap.java
+package nest;
+
+public class Snap {
+    public enum SnapType { STILL, LIVE }
+
+    public boolean equals(Object o) { return false; }
+}
+=== src/nest/Note.java
+package nest;
+
+public class Note {
+    public String describe() { return "note"; }
+
+    public enum Severity {
+        LOW;
+
+        public String describe() { return "low"; }
+    }
+}
+=== src/nest/Tree.java
+package nest;
+
+public class Tree {
+    public static Leaf root() { return null; }
+
+    public static int kids(Object parent) { return 0; }
+}
+=== src/nest/Leaf.java
+package nest;
+
+public class Leaf {
+    public int kids() { return 0; }
+}
+=== src/use/UseNest.java
+package use;
+
+import nest.Snap.SnapType;
+import nest.Note.Severity;
+import nest.Tree;
+
+public class UseNest {
+    void run() {
+        SnapType.STILL.equals(null);
+        Severity.LOW.describe();
+        Tree.root().kids();
+        Tree.kids(null);
+    }
+}
+=== src/use/UseOuter.java
+package use;
+
+import nest.Snap;
+import nest.Note;
+
+public class UseOuter {
+    void run() {
+        Snap.SnapType.STILL.equals(null);
+        Note.Severity.LOW.describe();
+    }
+}
+--- expect
+src/use/UseNest.java 3 src/nest/Snap.java Snap import import-module
+src/use/UseNest.java 4 src/nest/Note.java Note import import-module
+src/use/UseNest.java 5 src/nest/Tree.java Tree import import-module
+src/use/UseNest.java 9 src/nest/Snap.java:6 equals call qualified-chain INFERRED
+src/use/UseNest.java 10 src/nest/Note.java:9 describe call alias EXTRACTED
+src/use/UseNest.java 11 src/nest/Tree.java:4 root call alias EXTRACTED
+src/use/UseNest.java 11 src/nest/Leaf.java:4 kids call return-type EXTRACTED
+src/use/UseNest.java 12 src/nest/Tree.java:6 kids call alias EXTRACTED
+# 바깥 클래스 이름으로 거쳐 닿아도 같다 — 받는 쪽이 이름 댄 가장 안쪽 타입의 것만
+src/use/UseOuter.java 3 src/nest/Snap.java Snap import import-module
+src/use/UseOuter.java 4 src/nest/Note.java Note import import-module
+src/use/UseOuter.java 8 src/nest/Snap.java:6 equals call qualified-chain INFERRED
+src/use/UseOuter.java 9 src/nest/Note.java:9 describe call alias EXTRACTED
+
+# --- 부름 결과를 거치는 받는 쪽은 앞 부름이 확정으로 한 정의로 풀리면 그 반환형 타입 안에서 뒤 부름을 잇는다(return-type).
+#     맞는 꼴: 자기 타입을 돌려주는 정적 팩토리(Guid.newGuid().toString) · 같은 클래스 정적 팩토리 뒤 메서드(Pool.shared().tune) ·
+#     다른 타입을 돌려주면 그 타입의 메서드(Pool.first().size — Pool 에 같은 인자 수의 정적 size 가 있어도 Member 것) ·
+#     인터페이스를 돌려주면 인터페이스에 적힌 선언(Reg.service().ping — 구현 클래스 것이 아니다) · 안쪽 Builder 를 돌려주는 체인 ·
+#     정의 파일에서 가져온 한 타입(Shop.top().spin).
+#     틀리게 나오면 안 되는 꼴: 타입 매개변수 T(저장소에 클래스 T 가 있어도) · 밖 타입 Optional · 타입으로만 갈리는 겹이름의 반환형 ·
+#     a.b.* 로 연 꾸러미의 타입. 이 넷은 return-type 줄이 없다(다른 방식의 짐작은 남을 수 있다)
+=== src/rt/Pool.java
+package rt;
+
+public class Pool {
+    public static Member first() { return null; }
+    public static int size(int n) { return n; }
+    public static Pool shared() { return null; }
+    public Pool tune(int n) { return this; }
+}
+
+class Guid {
+    public static Guid newGuid() { return new Guid(); }
+    public String toString() { return "g"; }
+}
+=== src/rt/Member.java
+package rt;
+
+public class Member {
+    public int size(int n) { return n; }
+    public int get() { return 0; }
+    public Member next() { return this; }
+}
+
+class Prof {
+    public static Builder builder() { return new Builder(); }
+    public String name() { return ""; }
+
+    public static class Builder {
+        public Builder withName(String n) { return this; }
+        public Builder withAge(int a) { return this; }
+        public Prof build() { return new Prof(); }
+    }
+}
+=== src/rt/other/Widget.java
+package rt.other;
+
+public class Widget {
+    public void spin() {}
+}
+=== src/rt/Shop.java
+package rt;
+
+import rt.other.Widget;
+
+public class Shop {
+    public static Widget top() { return null; }
+}
+=== src/rt/Star.java
+package rt;
+
+import rt.other.*;
+
+public class Star {
+    public static Widget top() { return null; }
+}
+=== src/rt/Reg.java
+package rt;
+
+public class Reg {
+    public static Svc service() { return null; }
+}
+
+interface Svc {
+    void ping();
+}
+
+class SvcImpl implements Svc {
+    public void ping() {}
+}
+=== src/rt/Holder.java
+package rt;
+
+import java.util.Optional;
+
+public class Holder {
+    public static <T> T pick() { return null; }
+    public static Optional<Member> find() { return null; }
+}
+
+class T {
+    public void go() {}
+}
+
+class Mk {
+    public static Member make(int a) { return null; }
+    public static Svc make(String s) { return null; }
+}
+=== src/rt/Use.java
+package rt;
+
+public class Use {
+    void run(Member m) {
+        Guid.newGuid().toString();
+        Pool.first().size(3);
+        Pool.shared().tune(2);
+        Reg.service().ping();
+        Holder.pick().go();
+        Holder.find().get();
+        Mk.make(1).get();
+        Shop.top().spin();
+        Star.top().spin();
+        Prof.builder().withName("a").withAge(1).build().name();
+        m.next().get();
+    }
+}
+--- expect
+src/rt/Shop.java 3 src/rt/other/Widget.java Widget import import-module
+src/rt/Star.java 3 src/rt/other/Widget.java Widget import import-module
+src/rt/Use.java 5 src/rt/Pool.java:11 newGuid call qualified
+src/rt/Use.java 5 src/rt/Pool.java:12 toString call return-type EXTRACTED
+src/rt/Use.java 6 src/rt/Pool.java:4 first call qualified
+src/rt/Use.java 6 src/rt/Member.java:4 size call return-type EXTRACTED
+src/rt/Use.java 7 src/rt/Pool.java:6 shared call qualified
+src/rt/Use.java 7 src/rt/Pool.java:7 tune call return-type EXTRACTED
+src/rt/Use.java 8 src/rt/Reg.java:4 service call qualified
+src/rt/Use.java 8 src/rt/Reg.java:8 ping call return-type EXTRACTED
+src/rt/Use.java 9 src/rt/Holder.java:6 pick call qualified
+src/rt/Use.java 10 src/rt/Holder.java:7 find call qualified
+src/rt/Use.java 11 src/rt/Holder.java make call qualified
+src/rt/Use.java 12 src/rt/Shop.java:6 top call qualified
+src/rt/Use.java 12 src/rt/other/Widget.java:4 spin call return-type EXTRACTED
+src/rt/Use.java 13 src/rt/Star.java:6 top call qualified
+src/rt/Use.java 14 src/rt/Member.java:10 builder call qualified
+src/rt/Use.java 14 src/rt/Member.java:14 withName call return-type EXTRACTED
+src/rt/Use.java 14 src/rt/Member.java:15 withAge call return-type EXTRACTED
+src/rt/Use.java 14 src/rt/Member.java:16 build call return-type EXTRACTED
+src/rt/Use.java 14 src/rt/Member.java:11 name call return-type EXTRACTED
+src/rt/Use.java 15 src/rt/Member.java:6 next call typed-var-strict
+src/rt/Use.java 15 src/rt/Member.java:5 get call return-type-var EXTRACTED
+
+# --- 겹이름은 인자 수로: 가져온 타입(X.f) · 가져온 정적 이름(f) · 같은 꾸러미 타입 어느 길로 찾아도 그 타입 안에서 이 인자 수를 받는 첫 정의로 간다.
+#     받는 것이 없으면(4 개) 줄은 그대로 두되 짐작이다. X.f 의 f 가 바깥 클래스에 있어도(Inner.make) 이름 댄 안쪽 클래스의 것이 먼저다
+=== src/fit/Shaper.java
+package fit;
+
+public class Shaper {
+    public static String shape(String a, String b) { return a; }
+    public static String shape(String a) { return a; }
+    public static String shape(String a, String b, String... rest) { return a; }
+    static String cut(int from, int to) { return ""; }
+    static String cut(int from) { return ""; }
+    public static Shaper make() { return null; }
+    public static class Inner {
+        public static Inner make(String a) { return null; }
+    }
+}
+=== src/fit/Near.java
+package fit;
+
+class Near {
+    void go() {
+        Shaper.cut(1);
+        Shaper.cut();
+    }
+}
+=== src/use/UseShaper.java
+package use;
+
+import fit.Shaper;
+import static fit.Shaper.shape;
+
+class UseShaper {
+    void go() {
+        Shaper.shape("a", "b");
+        Shaper.shape("a");
+        shape("a");
+        shape("a", "b", "c");
+        Shaper.Inner.make("a");
+    }
+}
+--- expect
+src/fit/Near.java 5 src/fit/Shaper.java:8 cut call qualified EXTRACTED
+src/fit/Near.java 6 src/fit/Shaper.java:7 cut call qualified INFERRED
+src/use/UseShaper.java 3 src/fit/Shaper.java Shaper import import-module
+src/use/UseShaper.java 4 src/fit/Shaper.java Shaper import import-module
+src/use/UseShaper.java 8 src/fit/Shaper.java:4 shape call alias EXTRACTED
+src/use/UseShaper.java 9 src/fit/Shaper.java:5 shape call alias EXTRACTED
+src/use/UseShaper.java 10 src/fit/Shaper.java:5 shape call item EXTRACTED
+src/use/UseShaper.java 11 src/fit/Shaper.java:6 shape call item EXTRACTED
+src/use/UseShaper.java 12 src/fit/Shaper.java:11 make call alias EXTRACTED

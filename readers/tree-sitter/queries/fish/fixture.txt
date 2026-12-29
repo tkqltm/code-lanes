@@ -1,0 +1,83 @@
+=== functions/greet.fish
+function greet --argument-names name
+    echo hi $name
+end
+=== lib/helpers.fish
+function _fmt
+    string upper $argv
+end
+function ls
+    command ls --color $argv
+end
+=== lib/extra.fish
+function extra
+end
+=== config.fish
+source (status dirname)/lib/helpers.fish
+source $__fish_config_dir/lib/extra.fish
+source (brew --prefix)/share/x.fish
+starship init fish | source
+alias ll 'ls -l'
+greet world
+_fmt x
+set -l n (count $argv)
+command greet
+git status
+=== conf.d/key.fish
+ll
+if type -q greet
+    greet again
+end
+set cmd greet
+$cmd
+=== tests/mock.fish
+function commandline
+end
+=== functions/line.fish
+function line
+    commandline -r x
+end
+=== tools/gen.fish
+type -q gsed; and alias sed gsed
+=== functions/strip.fish
+function strip
+    sed 's/x//' $argv
+end
+--- expect
+config.fish 1 lib/helpers.fish helpers import import-path
+# 변수가 어느 폴더인지 모른다 — 경로 꼬리가 같은 파일이 하나뿐이라 짐작
+config.fish 2 lib/extra.fish extra import import-suffix INFERRED
+# functions/<이름>.fish 는 fish 가 저절로 불러온다 — 읽개는 그 규칙을 몰라 이름이 하나뿐인 것으로 짐작
+config.fish 6 functions/greet.fish:1 greet call unique-global INFERRED
+config.fish 7 lib/helpers.fish:1 _fmt call imported
+# alias 는 함수를 만든다
+conf.d/key.fish 1 config.fish:5 ll call unique-global INFERRED
+conf.d/key.fish 3 functions/greet.fish greet call unique-global INFERRED
+# 이으면 안 되는 것: (brew --prefix)/…(저장소 밖) · command greet(함수를 건너뛴다) · type -q greet(부르지 않는다) · $cmd(변수) · git · 조건에 매단 alias sed(다른 파일의 sed 는 밖 명령) · 내장 명령 commandline(시험이 흉내 낸 함수가 있어도)
+
+# --- 저장소에 하나뿐이고 이름에 _ : . 이 있으면 확정. 밖 프로그램일 수 있는 이름(sort · xdg-open · system_profiler)은 추정에 둔다
+=== functions/_shop_total.fish
+function _shop_total
+    sort $argv
+    xdg-open $argv[1]
+    system_profiler
+end
+=== functions/shop::color.fish
+function shop::color
+end
+=== tests/fake.fish
+function sort
+end
+function xdg-open
+end
+function system_profiler
+end
+=== conf.d/shop.fish
+_shop_total a.txt
+shop::color
+--- expect
+functions/_shop_total.fish 2 tests/fake.fish:1 sort call unique-global INFERRED
+functions/_shop_total.fish 3 tests/fake.fish:3 xdg-open call unique-global INFERRED
+functions/_shop_total.fish 4 tests/fake.fish:5 system_profiler call unique-global INFERRED
+conf.d/shop.fish 1 functions/_shop_total.fish:1 _shop_total call unique-global EXTRACTED
+conf.d/shop.fish 2 functions/shop::color.fish:1 shop::color call unique-global EXTRACTED

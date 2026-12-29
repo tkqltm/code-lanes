@@ -1,0 +1,48 @@
+=== src/Model.fs
+namespace Shop.Model
+
+type Tag = { Name: string }
+=== src/Lib.fsi
+module Shop.Lib
+
+open Shop.Model
+
+type Counter =
+    new: unit -> Counter
+    member Next: unit -> int
+
+val fmt: s: string -> string
+val make: unit -> Counter
+val label: tag: Tag -> string
+=== src/Lib.fs
+module Shop.Lib
+
+open Shop.Model
+
+type Counter() =
+    let mutable n = 0
+    member this.Next() =
+        n <- n + 1
+        n
+
+let fmt (s: string) = s.Trim()
+let make () = Counter()
+let label (tag: Tag) = fmt tag.Name
+=== src/App.fs
+module Shop.App
+
+open Shop.Lib
+
+let run () =
+    let c = make ()
+    c.Next() |> ignore
+    Lib.fmt "x"
+--- expect
+# 서명 파일의 open 도 가져오기 줄
+src/Lib.fsi 3 src/Model.fs Model import import-module
+src/Lib.fs 3 src/Model.fs Model import import-module
+# open Shop.Lib 은 Lib.fs 하나로(서명 파일은 module 정의를 내지 않는다)
+src/App.fs 3 src/Lib.fs Lib import import-module
+src/App.fs 6 src/Lib.fs make call imported
+src/App.fs 7 src/Lib.fs Next call unique-method
+src/App.fs 8 src/Lib.fs fmt call alias

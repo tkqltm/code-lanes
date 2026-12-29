@@ -1,0 +1,14 @@
+[package]
+name = "code-lanes-rsyn"
+version = "1.0.0"
+edition = "2021"
+description = "code-lanes Rust 읽개 — 문법(syn)으로 부름 줄을 내고, 못 푼 지점만 rust-analyzer 에 묻게 목록을 낸다"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+syn = { version = "2", default-features = false, features = ["full", "parsing", "visit", "printing", "clone-impls"] }
+proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
+
+[profile.release]
+opt-level = 3

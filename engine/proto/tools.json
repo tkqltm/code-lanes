@@ -1,0 +1,136 @@
+[
+  {
+    "name": "find",
+    "description": "Find where a function, class, method, type, constant, file-level variable, file or map circle is defined. Use before grep. Rows after the functions and classes are other definitions: spec = declaration without a body (header, interface, signature), type = type alias or enum, module = module or package, local = name visible only inside its own file, value = variable, constant, enum member or value macro. A variable or object key that holds a function counts as a function.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {"type": "string", "description": "Name or part of a name."},
+        "kind": {"type": "string", "enum": ["symbol", "file", "node"], "default": "symbol"},
+        "project": {"type": "string", "description": "Project id or absolute repository path. Default: the repository the server was started in."},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+        "offset": {"type": "integer", "minimum": 0}
+      },
+      "required": ["query"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}
+  },
+  {
+    "name": "refs",
+    "description": "Who calls a function (callers), what it calls (callees), or which tests cover it. Marks: ! certain, ? inferred.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "symbol": {"type": "string", "description": "Function name, Owner.name, file:line, file:name, or a component file (Button.vue)."},
+        "direction": {"type": "string", "enum": ["callers", "callees", "tests"], "default": "callers"},
+        "depth": {"type": "integer", "minimum": 1, "maximum": 5, "default": 1},
+        "project": {"type": "string", "description": "Project id or absolute repository path. Default: the repository the server was started in."},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+        "offset": {"type": "integer", "minimum": 0}
+      },
+      "required": ["symbol"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}
+  },
+  {
+    "name": "impact",
+    "description": "What a change can break: files that use the changed files (2 levels) and tests to run. With no files/since it uses uncommitted changes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "files": {"type": "array", "items": {"type": "string"}, "maxItems": 200, "description": "Changed files, repository-relative."},
+        "since": {"type": "string", "description": "Git revision to compare with."},
+        "project": {"type": "string", "description": "Project id or absolute repository path. Default: the repository the server was started in."},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+        "offset": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}
+  },
+  {
+    "name": "trace",
+    "description": "How function `from` reaches function `to`: shortest chains of direct calls, also across HTTP calls written as literal paths (?), with file:line of each hop.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {"type": "string", "description": "Start function: name, Owner.name or file:line."},
+        "to": {"type": "string", "description": "Target function, same forms."},
+        "max_depth": {"type": "integer", "minimum": 1, "maximum": 12, "default": 8},
+        "project": {"type": "string", "description": "Project id or absolute repository path. Default: the repository the server was started in."},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+        "offset": {"type": "integer", "minimum": 0}
+      },
+      "required": ["from", "to"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}
+  },
+  {
+    "name": "overview",
+    "description": "Shape of the repository: layers, folders, most used files. node=<folder> lists its files and what they depend on. Start here in an unfamiliar repo.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "node": {"type": "string", "description": "Folder path or map circle id."},
+        "detail": {"type": "string", "enum": ["brief", "full"], "default": "brief"},
+        "project": {"type": "string", "description": "Project id or absolute repository path. Default: the repository the server was started in."},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+        "offset": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}
+  },
+  {
+    "name": "search",
+    "description": "Text or regex search over repository files; each hit shows the enclosing function. Works while the map is still building.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pattern": {"type": "string", "description": "Text to find."},
+        "literal": {"type": "boolean", "default": true, "description": "false: pattern is a regular expression."},
+        "path_glob": {"type": "string", "description": "Only files matching this glob, e.g. src/**/*.py"},
+        "project": {"type": "string", "description": "Project id or absolute repository path. Default: the repository the server was started in."},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+        "offset": {"type": "integer", "minimum": 0}
+      },
+      "required": ["pattern"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}
+  },
+  {
+    "name": "file",
+    "description": "Summary of one file: functions in it, files that use it, files it uses, tests.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {"type": "string", "description": "Repository-relative file path."},
+        "project": {"type": "string", "description": "Project id or absolute repository path. Default: the repository the server was started in."},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+        "offset": {"type": "integer", "minimum": 0}
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}
+  },
+  {
+    "name": "routes",
+    "description": "HTTP routes and their handler functions. Callers (marked ?) are listed only when they write a literal /path; none listed does not mean unused.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {"type": "string", "description": "Part of a route path, e.g. /items"},
+        "project": {"type": "string", "description": "Project id or absolute repository path. Default: the repository the server was started in."},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+        "offset": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}
+  }
+]

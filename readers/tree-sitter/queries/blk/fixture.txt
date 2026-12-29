@@ -1,0 +1,52 @@
+=== game/settings.blk
+log_lut:b= yes
+include "parts/presets.blk"
+include common.blk
+include "missing.blk"
+include "#/root/abs.blk"
+include "%danetlibs/x.blk"
+// include "commented.blk"
+import:t="other.blk"
+include:t=".*\.blk$"
+graphics{
+  anisotropy:i = 4
+  pack {
+    path:t="ui/fonts.vromfs.bin"
+  }
+}
+"quoted name"{ a:i=1 }
+"@delete:graphics"{}
+"@override:graphics"{ anisotropy:i=2 }
+=== game/templates/main.entities.blk
+import:t="lights.blk"
+import:t="%danetlibs/renderer/templates/x.blk"
+import:t="nothere.blk"
+tpl{
+  import:t="inner.blk"
+}
+=== game/templates/lights.blk
+light{ _use:t="x" }
+=== game/templates/inner.blk
+x:i=1
+=== game/parts/presets.blk
+presets { low { x:i=1 } }
+include "common.blk"
+=== game/common.blk
+x:i=1
+=== game/other.blk
+x:i=1
+=== game/commented.blk
+x:i=1
+=== game/#/root/abs.blk
+x:i=1
+=== game/%danetlibs/x.blk
+x:i=1
+=== game/templates/%danetlibs/renderer/templates/x.blk
+x:i=1
+--- expect
+game/settings.blk 2 game/parts/presets.blk presets import import-path
+game/settings.blk 3 game/common.blk common import import-path
+game/settings.blk 8 game/other.blk other import import-path
+game/templates/main.entities.blk 1 game/templates/lights.blk lights import import-path
+# 이으면 안 되는 것: 없는 파일 · #/ · %이름/ 경로(글 그대로 이으면 생기는 game/#/… · game/%danetlibs/… 파일을 일부러 두었다) · 주석 줄 · include:t= 무늬 값 · 블록 안 import:t= 값. 정의: "@delete:graphics" · "@override:graphics" 는 합치기 지시라 정의가 아니다(줄 비교에는 안 나온다).
+# parts/presets.blk 의 include "common.blk" 는 그 파일 폴더(game/parts/) 기준이라 game/common.blk 로 잇지 않는다

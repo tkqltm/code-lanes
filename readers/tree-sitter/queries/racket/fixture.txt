@@ -1,0 +1,170 @@
+=== geo.rkt
+#lang racket
+(provide area perimeter)
+(define (area s) (* s s))
+(define (perimeter s) (* 4 s))
+=== util.rkt
+#lang racket
+(provide report shout =?)
+(define (report msg) (displayln msg))
+(define (shout msg) (report (string-upcase msg)))
+(define (=? a b) (equal? a b))
+(define-syntax-rule (define+provide id v) (define id v))
+=== shapes/counter.rkt
+#lang racket
+(require "../util.rkt")
+(provide counter%)
+(define counter%
+  (class object%
+    (super-new)
+    (field [n 0])
+    (define/public (incr k)
+      (report "incr")
+      (set! n (+ n k)))
+    (define/public (value) n)))
+=== main.rkt
+#lang racket
+(require "util.rkt"
+         (only-in "geo.rkt" area)
+         "shapes/counter.rkt"
+         racket/list)
+
+(define (local-helper xs) (first xs))
+
+(define (main sizes)
+  (let ([s (local-helper sizes)])
+    (report (number->string (area s)))
+    (shout "done")
+    (define c (new counter%))
+    (send c incr 2)
+    (list s)))
+
+(define (same? a b)
+  (= (area a) (perimeter b)))
+(require sugar/define)
+(define+provide answer 42)
+--- expect
+# 가져오기 — racket/list 는 저장소 밖
+shapes/counter.rkt 2 util.rkt util import import-path
+main.rkt 2 util.rkt util import import-path
+main.rkt 3 geo.rkt geo import import-path
+main.rkt 4 shapes/counter.rkt counter import import-path
+# 클래스 메서드 안에서 가져온 함수
+shapes/counter.rkt 9 util.rkt report call imported
+# only-in 으로 고른 이름 · 연 파일의 이름 · 클래스 만들기
+main.rkt 11 util.rkt report call imported
+main.rkt 11 geo.rkt area call item
+main.rkt 12 util.rkt shout call imported
+main.rkt 13 shapes/counter.rkt counter% call imported
+# (send c incr) — 받는 쪽 타입은 모르지만 incr 메서드가 저장소에 하나
+main.rkt 14 shapes/counter.rkt incr call unique-method
+# = 는 내장 — util.rkt 의 =? 가 아니다. perimeter 는 only-in 으로 고르지 않아 보이지 않는다
+main.rkt 18 geo.rkt area call item
+# define+provide 는 sugar/define(밖)의 것 — util.rkt 의 같은 이름 매크로는 provide 하지 않았다
+# local-helper(이 파일) · first · list · number->string(라이브러리)은 잇지 않는다
+
+# --- 맨 위 (define x 값) — 값이 부름 결과면 부를 수 있는 값이라 함수로 읽어 다른 파일의 부름이 닿고, 함수 안 define 은 지역 이름이라 읽지 않는다
+=== vals/tools.rkt
+#lang racket
+(provide id twice limit)
+(define (id x) x)
+(define twice (make-twice id))
+(define limit 10)
+(define (outer a)
+  (define helper (make-helper a))
+  (helper a))
+=== vals/app.rkt
+#lang racket
+(require "tools.rkt")
+(define (run)
+  (twice 3))
+(define (go)
+  (helper 1))
+--- expect
+vals/app.rkt 2 vals/tools.rkt tools import import-path
+vals/app.rkt 4 vals/tools.rkt:4 twice call imported
+
+# --- 이름의 . · < · > · $ 도 이름 글자다(핵심 코드가 떼거나 나누면 load.conf 는 conf 가 되고 with-in< 와 with-in 이 하나가 된다)
+=== names/files.rkt
+#lang racket
+(provide load.conf with-in with-in< $ total)
+(define (load.conf dir) (build-path dir "app.conf"))
+(define (with-in f) f)
+(define (with-in< f g) (g f))
+(define ($ . xs) `(math ,@xs))
+(define-values (total count) (values 1 2))
+=== names/use.rkt
+#lang racket
+(require "files.rkt")
+(define (start dir)
+  (load.conf dir)
+  (with-in< dir values)
+  (with-in dir)
+  ($ 1 2))
+(define (conf x) x)
+(define (stop dir)
+  (total)
+  (conf dir))
+--- expect
+names/use.rkt 2 names/files.rkt files import import-path
+names/use.rkt 4 names/files.rkt:3 load.conf call imported
+names/use.rkt 5 names/files.rkt:5 with-in< call imported
+names/use.rkt 6 names/files.rkt:4 with-in call imported
+names/use.rkt 7 names/files.rkt:6 $ call imported
+# total 은 define-values 로 정한 값이라 부름으로 잇지 않고, conf 는 이 파일 것이다(load.conf 가 아니다)
+
+# --- (define+provide x 값) · 약속을 붙인 정의 · 함수를 돌려주는 함수 · 하위 모듈 안의 값
+=== opts/setup.rkt
+#lang racket
+(require sugar/define)
+(define+provide current-root (make-parameter #f))
+(define+provide limit 10)
+(define/contract pick (-> any/c any/c) (make-picker))
+(define/contract scale (any/c . -> . any/c) (make-scaler))
+(define/contract depth natural-number/c (count-depth))
+(define ((handler who) e) (error who e))
+(match-define (list major minor _) (read-version))
+(define-namespace-anchor here)
+=== opts/text.rkt
+#lang racket
+(define (trim s) s)
+(define (label s) s)
+=== opts/use.rkt
+#lang racket
+(require "setup.rkt" "text.rkt")
+(define (run)
+  (current-root)
+  (limit)
+  (pick 1)
+  (scale 2)
+  (depth)
+  (handler 'run)
+  (major)
+  (trim "a")
+  (label "b"))
+(module+ test
+  (define trim (make-trim))
+  (module inner racket/base
+    (define label "x")))
+(module setup racket/base
+  (define-values (spare extra) (values 1 2)))
+=== opts/far.rkt
+#lang racket
+(require "use.rkt")
+(define (go)
+  (spare)
+  (run))
+--- expect
+opts/use.rkt 2 opts/setup.rkt setup import import-path
+opts/use.rkt 2 opts/text.rkt text import import-path
+opts/use.rkt 4 opts/setup.rkt:3 current-root call imported
+opts/use.rkt 6 opts/setup.rkt:5 pick call imported
+opts/use.rkt 7 opts/setup.rkt:6 scale call imported
+opts/use.rkt 9 opts/setup.rkt:8 handler call imported
+# limit(수) · depth(함수 약속이 아님) · major(무늬로 푼 값)는 찾기에만 나오는 값이라 부름으로 잇지 않는다. 무늬의 머리 list 와 _ 는 이름이 아니다
+# 하위 모듈 안의 trim · label 은 그 안에서만 보인다 — run 이 부르는 것은 가져온 것이다
+opts/use.rkt 11 opts/text.rkt:2 trim call imported
+opts/use.rkt 12 opts/text.rkt:3 label call imported
+opts/far.rkt 2 opts/use.rkt use import import-path
+# 하위 모듈의 spare 는 파일을 가져와도 보이지 않는다
+opts/far.rkt 5 opts/use.rkt:3 run call imported

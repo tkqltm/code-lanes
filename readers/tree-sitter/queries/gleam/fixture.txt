@@ -1,0 +1,53 @@
+=== src/app/user.gleam
+pub type User {
+  User(name: String)
+}
+
+pub fn new_user(name: String) -> User {
+  User(name: name)
+}
+
+pub fn save(u: User) -> Nil {
+  Nil
+}
+
+pub fn greet(name: String) -> String {
+  "hi " <> name
+}
+=== src/app/web/router.gleam
+import app/user
+
+pub fn handle(u: user.User) -> Nil {
+  user.save(u)
+}
+=== src/app.gleam
+import gleam/io
+import gleam/list.{map}
+import app/web/router as r
+import app/user.{new_user}
+
+pub fn main() {
+  io.println("hi")
+  let u = new_user("a")
+  r.handle(u)
+  user.save(u)
+  helper(1)
+  |> io.debug
+  [1] |> map(fn(x) { x })
+  "a" |> user.greet
+}
+
+fn helper(x) {
+  x
+}
+--- expect
+src/app/web/router.gleam 1 src/app/user.gleam user import import-module
+src/app/web/router.gleam 4 src/app/user.gleam save call alias
+src/app.gleam 3 src/app/web/router.gleam router import import-module
+src/app.gleam 4 src/app/user.gleam user import import-module
+src/app.gleam 8 src/app/user.gleam new_user call item
+src/app.gleam 9 src/app/web/router.gleam handle call alias
+# 고른 이름(new_user)만 가져와도 user.save 처럼 모듈 이름으로 쓸 수 있다
+src/app.gleam 10 src/app/user.gleam save call alias
+src/app.gleam 14 src/app/user.gleam greet call alias
+# 못 이어야 하는 것: gleam/io · gleam/list(밖 꾸러미), 같은 파일 helper

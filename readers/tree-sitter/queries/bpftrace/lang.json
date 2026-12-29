@@ -1,0 +1,14 @@
+{
+  "grammar": "bpftrace",
+  "exts": [
+    ".bt"
+  ],
+  "scope": "file",
+  "open_import": true,
+  "transitive": true,
+  "overload": true,
+  "path": {
+    "suffix": true
+  },
+  "note": "macro 정의, f(…) 부름, import \"x.bt\" · \"x.bpf.c\" · \"x.h\" 가져오기를 읽는다. import 는 쓴 파일 폴더 기준으로 풀고, 못 찾으면 경로 꼬리가 같은 파일 하나로 짐작(import-suffix, INFERRED — bpftrace 저장소의 내장 표준 라이브러리 \"stdlib/…\" 가 이 길이다). 가져온 .bt 는 한 프로그램으로 합쳐지므로 그 파일이 가져온 것까지 보이고(transitive), 가져온 것 없이 다른 파일 macro 는 잇지 않는다(scope file). 같은 이름 macro 가 여럿이면 인자 수로 고른다. 못 하는 것: import 한 .bpf.c 의 C 함수 부름(다른 언어 정의로 잇지 못함), 폴더 import(import \"dir\" = 그 폴더 파일 모두), 늘 보이는 내장 표준 라이브러리 macro(strlen · comm …: 보통 사용자 저장소에서는 저장소 밖이다. bpftrace 저장소 자신에서는 정의가 저장소 안 src/stdlib 에 있지만(base.bt 의 comm, strings.bt 의 strlen 등) 스크립트가 import 없이 쓰는 것이라 보이는 범위(scope file)에 들지 않아 잇지 않는다), #include(문법이 줄 전체를 한 덩이로 줘 경로를 못 뗌, 대개 커널 머리 파일), struct · union · enum 이름(문법이 이름 노드를 주지 않음), kfunc:: · helper:: 부름(커널 쪽이라 잡지 않음), 확장자 없는 #! 스크립트(맡지 않는다). 12-15 에이전트 검사: bpftrace 39dcf54(.bt 100 개, 못 읽은 파일 0) import-suffix 11/11 맞음, bpf-perf-tools-book 09f8a3a(.bt 130 개, 못 읽은 파일 0) 이은 줄 0(가져오기 · 사용자 macro 를 안 씀). imported 는 표본에 줄이 없어 fixture 로만 시험했다."
+}

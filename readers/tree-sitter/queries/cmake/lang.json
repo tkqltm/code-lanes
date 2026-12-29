@@ -1,0 +1,45 @@
+{
+  "grammar": "cmake",
+  "exts": [
+    ".cmake"
+  ],
+  "names": [
+    "CMakeLists.txt"
+  ],
+  "seps": [
+    "\n"
+  ],
+  "ident": ".?!@&*<>",
+  "case_insensitive": true,
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "ext",
+    "exts": [
+      ".cmake"
+    ],
+    "index": [
+      "CMakeLists.txt"
+    ],
+    "roots": [
+      "cmake",
+      "CMake",
+      "cmake/modules",
+      "cmake/Modules"
+    ],
+    "suffix": true,
+    "prefix_map": {
+      "${CMAKE_CURRENT_LIST_DIR}/": "./",
+      "${CMAKE_CURRENT_SOURCE_DIR}/": "./",
+      "${CMAKE_SOURCE_DIR}/": "/",
+      "${PROJECT_SOURCE_DIR}/": "/"
+    },
+    "unread_when": {
+      "${CMAKE_CURRENT_SOURCE_DIR}/": "index_file",
+      "${CMAKE_SOURCE_DIR}/": "root_index",
+      "${PROJECT_SOURCE_DIR}/": "root_file"
+    }
+  },
+  "note": "function · macro 정의, 명령 부름(큰 · 작은 글자 가리지 않음), include() · add_subdirectory() 가져오기, 그리고 add_executable · add_library · target_sources · set · list · install · configure_file · set_source_files_properties 에 적은 소스 · 틀 파일 가리킴을 읽는다. 경로는 쓴 파일 폴더 → cmake · CMake · cmake/modules · cmake/Modules → 경로 꼬리(짐작) 차례. ${CMAKE_CURRENT_LIST_DIR} · ${CMAKE_CURRENT_SOURCE_DIR} · ${CMAKE_SOURCE_DIR} · ${PROJECT_SOURCE_DIR} 로 시작한 경로만 바꿔 읽고 다른 변수가 든 경로는 잇지 않는다. 못 하는 것: 윗 CMakeLists 가 include 한 함수를 아래 폴더가 쓰는 규칙(이름이 하나뿐일 때 짐작 unique-global), find_package → Find<이름>.cmake, 같은 이름 내장 명령을 덮는 호환용 함수(그 이름의 부름이 모두 그리로 갈 수 있다), include(이름) 옆에 같은 이름 폴더의 CMakeLists.txt 가 있으면 그리로 잇는다(add_subdirectory 와 경로 규칙을 함께 씀), .cmake 모듈 안 상대 소스 경로(부른 CMakeLists 기준인데 모듈 폴더에서 찾는다). 12-14 손검사: project_options 3678c06(72 개, 못 읽은 파일 0) import-path 31/31 · imported 23/23 · unique-global 30/30, libuv 449dd3d(5 개, 못 읽은 파일 0) import-path 10/10(353 줄 가운데), fish-shell 96ff93d 의 CMake 줄 import-path 8/8 · import-suffix 2/2."
+}

@@ -1,0 +1,17 @@
+{
+  "grammar": "nickel",
+  "exts": [
+    ".ncl"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "file",
+  "join": "/",
+  "path": {
+    "exts": [
+      ""
+    ]
+  },
+  "note": "import \"x.ncl\"(json · yaml · toml · 글 파일도)을 쓴 파일 폴더에서 푼다. let x = import … 와 레코드 칸 x = import … 는 x 를 별칭으로, let { f, .. } = import … 는 f 를 고른 이름으로 본다. x.f a 와 a |> x.f 의 f 는 그 파일의 맨 위 칸 f 로 잇는다(레코드 값 안 칸 sub = { f = … } 의 f 보다 먼저). 맨 위 칸 f 가 없고 안쪽 칸에만 있으면 그 안쪽 칸으로 확정(EXTRACTED)으로 잇는다 — 파일 값이 let 으로 묶은 레코드(합친 것 포함)면 맞고 아니면 틀림이다. 그 파일에 그 이름 함수가 없으면 파일까지만(alias-file, 짐작). 함수는 let f = fun … 와 칸 f = fun …, 큰 글자 이름에 레코드 · 적용 값을 둔 것(계약)은 타입으로 적는다. 못 하는 것: 두 단 넘는 길(nix.builtins.f — 칸이 다시 import 인 것을 따라가지 않는다), (import \"x\").f 같은 식 받는 쪽, std.*, 인자 없는 계약 쓰기(x | Foo — 인자를 준 x | Foo a 는 부름으로 잇는다), 바꿔 묶은 풀어 받기 이름(let { g = h } 의 h 는 칸 g 인데, 잇지 않는다 — 줄 없음), 별칭과 같은 이름의 매개변수 · let 이 별칭을 가려도 별칭으로 잇는다(let a = import … 뒤 fun a => a.k 의 a.k 를 그 파일 칸 k 로), --import-path · NICKEL_IMPORT_PATH 로 찾는 경로. 꾸러미 가져오기(import dep)는 문법(0.5.0)이 못 읽는다. 잰 값(12-14 nickel 3814024 · organist a7e4e63, 726 파일 가운데 못 읽은 파일 36 — 대부분 일부러 틀린 시험 입력): 에이전트 검사로 import-path 30/30 · alias 30/30 · alias-file 2/2 · item 2/2 맞음. 정의 30 가운데 1 은 함수 몸 안 let 의 담는 곳이 바깥 레코드 이름으로 적힘(이름 · 줄은 맞음)."
+}

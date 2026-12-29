@@ -1,0 +1,127 @@
+=== src/AES/GF28.cry
+module AES::GF28 where
+
+type GF28 = [8]
+
+add : {n} (fin n) => [n]GF28 -> GF28
+add xs = foldl (^) zero xs
+
+mult : GF28 -> GF28 -> GF28
+mult x y = pmod (pmult x y) irred
+
+irred = <| x^^8 + x^^4 + x^^3 + x + 1 |>
+
+add' xs = add xs
+=== src/AES/State.cry
+module AES::State where
+
+import AES::GF28
+
+enum Opt a = None | Some a
+
+step : [8] -> [8]
+step s = mult s (add [s, s])
+
+wrap x = Some x
+
+step2 s = add' s
+=== src/Util.cry
+module Util where
+
+helper2 x = x + 1
+
+secret = 3
+
+submodule Hidden where
+  hidden x = x
+=== src/Extra.cry
+extraFun x = x
+=== src/Fun.cry
+module Fun where
+
+parameter
+  key : [8]
+
+enc x = x ^ key
+=== src/Cfg.cry
+module Cfg where
+
+key = 0x42
+=== src/Inst.cry
+module Inst = Fun { Cfg }
+=== src/Main.cry
+module Main where
+
+import AES::GF28 as G
+import AES::State (step, wrap)
+import Util hiding (secret)
+include "Extra.cry"
+
+main x = G::mult x (step x)
+other y = wrap (helper2 y)
+local z = go z where go w = w
+third a = add a
+fourth b = take `{2} (reverse b)
+fifth c = hidden c
+sixth d = Some d
+seventh e = extraFun e
+=== tests/a/Dup.cry
+module Dup where
+
+f x = x
+=== tests/b/Dup.cry
+module Dup where
+
+f x = x + 1
+=== tests/a/User.cry
+module User where
+
+import Dup
+
+g = f 1
+--- expect
+src/AES/State.cry 3 src/AES/GF28.cry GF28 import import-module
+src/AES/State.cry 8 src/AES/GF28.cry mult call imported
+src/AES/State.cry 8 src/AES/GF28.cry add call imported
+src/Inst.cry 1 src/Fun.cry Fun import import-module
+src/Inst.cry 1 src/Cfg.cry Cfg import import-module
+src/Main.cry 3 src/AES/GF28.cry GF28 import import-module
+src/Main.cry 4 src/AES/State.cry State import import-module
+src/Main.cry 5 src/Util.cry Util import import-module
+src/Main.cry 6 src/Extra.cry Extra import import-path
+src/Main.cry 8 src/AES/GF28.cry mult call alias
+src/Main.cry 8 src/AES/State.cry step call item
+src/Main.cry 9 src/AES/State.cry wrap call item
+src/Main.cry 9 src/Util.cry helper2 call imported
+src/Main.cry 15 src/Extra.cry extraFun call imported
+# 못 이어야 하는 것: go(where 안 이름), add(G 로만 가져왔다), take · reverse(Prelude),
+# hidden(Util 의 하위 모듈 Hidden 안 — import submodule 없이는 안 보인다), Some(State 에서 step · wrap 만 골랐다)
+# 작은따옴표는 이름 글자다 — add' 은 add 가 아니다
+src/AES/State.cry 12 src/AES/GF28.cry:13 add' call imported
+# 같은 모듈 이름 Dup 이 두 파일에 있다 — Cryptol 은 User 의 뿌리 폴더(tests/a)의 Dup.cry 를 고르지만 읽개는 폴더로 고르지 못해
+# 가져오기 줄을 내지 않고 부름은 두 곳 후보(그리지 않음)로 낸다
+? tests/a/User.cry 3 tests/a/Dup.cry Dup import import-module
+tests/a/User.cry 5 tests/a/Dup.cry f call ambiguous AMBIGUOUS
+tests/a/User.cry 5 tests/b/Dup.cry f call ambiguous AMBIGUOUS
+=== src/A.cry
+module A where
+
+f' : [8] -> [8]
+f' x = x
+=== src/C.cry
+module C where
+
+f' : [8] -> [8]
+f' x = x + 1
+=== src/Use.cry
+module Use where
+
+import A hiding (f')
+import C (f')
+
+a = f' 1
+--- expect
+src/Use.cry 3 src/A.cry A import import-module
+src/Use.cry 4 src/C.cry C import import-module
+# 가져오기 목록의 이름도 작은따옴표까지다
+src/Use.cry 6 src/C.cry f' call item

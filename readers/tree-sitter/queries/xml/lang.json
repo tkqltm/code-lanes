@@ -1,0 +1,27 @@
+{
+  "grammar": "xml",
+  "exts": [
+    ".xml",
+    ".xsl",
+    ".xslt",
+    ".xsd"
+  ],
+  "seps": [
+    "\n"
+  ],
+  "ident": ".:-",
+  "scope": "file",
+  "path": {
+    "exts": [
+      ""
+    ],
+    "index": [
+      "pom.xml"
+    ],
+    "prefix_map": {
+      "file:./": "./",
+      "file:../": "../"
+    }
+  },
+  "note": "표본(12-14): ant 582c3786(XML · XSL 560 파일 · 못 읽은 파일 5 — 일부러 깨진 시험 파일 2 · 빈 파일 1 · 주석만 있는 파일 1 · contributors.xml 1(까닭 확인 못 함)) · sunflower 2a357a31(27 파일 · 0, 점으로 시작하는 .idea 폴더는 읽개가 건너뛴다). 그은 줄 ant 342(모두 import-path) · sunflower 0. 에이전트 검사: import-path 30 줄 틀림 0, 정의 30 개 원문과 맞음. 정의는 Ant <target>(function) · <macrodef> · <presetdef> · <scriptdef>(macro), XSLT 이름 있는 xsl:template · xsl:function, XSD 맨 위(xs:schema 바로 아래) 이름 있는 형 · 요소(type). 가리킴은 쓴 파일 폴더 기준 상대 경로만 잇는다: Ant <import file> · <include file>, xsl:import · xsl:include · xi:include 의 href, xs:include · import · redefine · override 의 schemaLocation, xsi:noNamespaceSchemaLocation, <?xml-stylesheet href?>, DOCTYPE · ENTITY 의 SYSTEM 경로(file:./ · file:../ 은 앞을 뗀다), Maven <module> · <relativePath>(폴더면 그 안 pom.xml — 다른 가리킴도 폴더를 가리키면 pom.xml 을 본다). http: 같은 주소 · / 로 시작하는 절대 경로는 뺀다. 부름은 없다. 못 하는 것: ${…} 속성이 든 경로, xsi:schemaLocation 의 '이름공간 주소' 짝 목록, ./ 없는 file:x 주소, Ant import 의 resource= · 안에 둔 fileset, basedir 기준인 <property file> · <xslt style> · <ant antfile>, depends 의 쉼표 목록 · antcall · xsl:call-template 부름, Android 자원 참조(@layout/x · @drawable/x — sunflower 0 줄의 까닭), MSBuild <Import Project>(.csproj · .props · .targets 는 맡지 않는다)."
+}

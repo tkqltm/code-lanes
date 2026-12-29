@@ -1,0 +1,21 @@
+{
+  "grammar": "clojure",
+  "exts": [
+    ".clj",
+    ".cljs",
+    ".cljc"
+  ],
+  "seps": [
+    "/"
+  ],
+  "ident": "?!*<>=+&$@",
+  "scope": "file",
+  "join": ".",
+  "module": {
+    "seps": [
+      "."
+    ],
+    "by_def": true
+  },
+  "note": "(ns a.b) · (in-ns 'a.b) 를 이름공간으로 읽고 (:require [a.b :as b :refer [f]]) · (:use …) · (require '[a.b]) 를 그 이름공간을 적은 파일로 푼다(.clj 와 .cljs 가 같은 이름공간이면 후보 둘). b/f 는 별칭으로, f 는 :refer · :use · :refer :all 로 가져온 것만 잇고 같은 파일 밖의 다른 이름공간은 찾지 않는다. defprotocol 의 이름과 defrecord · deftype · reify · extend-type · extend-protocol 이 적은 이름은 가리킴으로, 그 안의 메서드 구현 머리는 뺀다. 부름은 ( 로 연 목록의 머리 낱말과 -> · ->> 에 낱말로 늘어놓은 함수만 본다 — (map f xs) 처럼 값으로 넘긴 함수, ->R · map->R, (.m x) 자바 부름, 매크로가 만든 이름은 못 잇는다. let · fn 으로 묶은 이름을 부르면 :refer · :use 로 연 같은 이름 정의로 갈 수 있다. #_ 로 끈 식과 '(…) 안의 안쪽 목록, case 의 목록 상수는 가리지 못한다. 별칭과 같은 이름의 지역 값을 부르면(별칭 r 이 있는 파일의 (r 1)) 별칭 파일로 추정 줄(item-file)이 난다. :require 의 앞머리 목록 꼴 (a.b c d) 와 .edn 은 읽지 않는다. 잰 값(12-14 reitit d64885a · ring 5f745bb, 251 파일 못 읽은 파일 0): 손으로 대조해 alias 30/30 · item 30/30 · imported 30/30 · qualified 9/9 · import-module 30/30 · alias-file 15/15 맞음, item-file 12/12 틀림(추정 등급이라 지도에는 안 그림)."
+}

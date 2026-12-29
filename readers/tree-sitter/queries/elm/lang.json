@@ -1,0 +1,8 @@
+{
+  "grammar": "elm",
+  "exts": [".elm"],
+  "seps": ["."],
+  "scope": "file",
+  "module": { "seps": ["."], "by_def": true },
+  "note": "module 머리 이름으로 import 를 파일에 푼다(경로 꼬리는 쓰지 않는다 — 밖 패키지 Html 이 저장소의 X/Html.elm 으로 갈 수 있어서). import A.B 는 A.B.f 로, as X 는 X.f 로만 잇고, exposing (f) 는 고른 이름, exposing (..) 는 다 연다. 맨 위 함수 · port 를 정의로, let 안 이름은 가리기만 한다. 부름은 f x 의 머리와 |> · <| 의 함수. 인자로 넘긴 함수(List.map f) · 생성자 · 레코드 칸 함수는 잇지 않는다. 받는 쪽이 값인 메서드 부름(x.m())이 없는 언어라(한정어는 모듈 이름) 변수 타입(@var) · 부모(@base)는 쓰지 않는다. 12-22 에 다시 잰 것: 정규식 정의 자리에서 찾기에 없는 것이 elm-spa-example 351 가운데 23 · mal 343 가운데 30 인데 모두 정의가 아니다 — `type alias X` 에서 alias 를 이름으로 뽑은 것 17 · 30(그 X 는 정의로 나온다)과 {-| … -} 글 속 예시 6. 부름은 elm-spa-example 330 · mal 951 줄이 모두 확정이다."
+}

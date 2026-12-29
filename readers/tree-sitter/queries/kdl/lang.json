@@ -1,0 +1,9 @@
+{
+  "grammar": "kdl",
+  "exts": [".kdl"],
+  "seps": ["::"],
+  "ident": "-.?!@$%&*+<>:|~^'",
+  "scope": "file",
+  "path": { "exts": [""] },
+  "note": "맨 위 노드와 그 바로 아래의 몸 있는 노드를 정의(얼개)로 읽는다. 인자 글이 .kdl 로 끝나고 쓴 파일 폴더 기준으로 그 파일이 있으면 가리킴(niri 의 include 따위 — 노드 이름은 가리지 않는다. (node (node_field …)) 꼴 질의가 tree-sitter-kdl 2.0.0 에서 끝나지 않아서다). 부름은 없다. 못 하는 것: (타입) 붙은 노드 · 속성 값(file=\"x.kdl\") · 3 층 아래 노드. 공개 표본(zellij 6eca360c · kdl 89c1087d · DankMaterialShell e6dac843)에서 그은 가리킴 줄은 0 — include 과녁이 저장소에 없어 실제 자료로는 확인하지 못했다. ERROR: zellij 94 · DankMaterialShell 10 파일 0, kdl 저장소는 일부러 틀린 *_fail 을 빼면 493 가운데 2(큰 benchmark 파일). 정의 30 개 손검사 틀림 0."
+}

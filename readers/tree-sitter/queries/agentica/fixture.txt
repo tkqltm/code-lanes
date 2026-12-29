@@ -1,0 +1,75 @@
+=== app/models.agc
+LIMIT = 10
+
+struct User
+  name: String
+end
+
+def greet(u: User) -> String = "hi #{u.name}"
+
+def helper() -> Int = 1
+
+module Tools
+  def greet(x: Int) -> Int = x
+end
+=== app/main.agc
+import Models from "models"
+import {greet as hello, User} from "models"
+import Queue from "std/queue"
+import Tools from "pkg/acme/tools"
+import Util from "../lib/util"
+
+def main() -> Void
+  u = Models.User(name: "a")
+  Models.greet(u)
+  hello(u)
+  local()
+  Util.reset
+  f = &Models.helper
+  JSON.encode(1)
+  Queue.new()
+  u.name.size
+  t = User(name: "b")
+  Box.wrap(1)
+  run do
+    puts("x")
+  end
+end
+
+def local() -> Int = Models.LIMIT
+
+def run() -> Void = nothing()
+
+module Box
+  def wrap(x: Int) -> Int = x
+end
+=== lib/util.agc
+def reset() -> Void
+  puts("x")
+end
+=== app/std/queue.agc
+def new() -> Int = 1
+=== app/bad.agc
+import Bad from "models.agc"
+
+def x() -> Int = Bad.helper()
+=== app/pkg/acme/tools.agc
+def nothing() -> Int = 1
+--- expect
+app/main.agc 1 app/models.agc models import import-path
+app/main.agc 2 app/models.agc models import import-path
+# std/queue 는 내장 표준 라이브러리다 — 옆 폴더 app/std/queue.agc 로 잇지 않는다(이으면 틀림)
+# pkg/acme/tools 는 agc_libs · 꾸러미에서 찾는다 — 옆 폴더 app/pkg/acme/tools.agc 로 잇지 않는다
+app/main.agc 5 lib/util.agc util import import-path
+app/main.agc 8 app/models.agc User call alias
+# 같은 파일 module Tools 안의 greet(12줄)가 아니라 맨 위 greet(7줄). models.agc 는 언어로는 CHECK-SHADOWED-NAME(블록이 파일 이름 greet 를 다시 씀)이고, 맨 위 정의가 먼저 나와서 7줄로 간다
+app/main.agc 9 app/models.agc:7 greet call alias
+# hello 는 greet 를 바꿔 묶은 이름 — 풀이 코드가 바꾸기 전 이름으로 찾지 않아 파일까지만(짐작)
+app/main.agc 10 app/models.agc hello call item-file INFERRED
+# 같은 파일 부름(local · Box.wrap · run)은 sites 에 줄로 나오지 않는다
+app/main.agc 12 lib/util.agc reset call alias
+app/main.agc 13 app/models.agc helper call alias
+# JSON.encode(14) 는 내장, Queue.new(15) 는 표준 라이브러리 — 저장소 파일로 잇지 않는다. u.name.size(16) 는 내장 메서드
+app/main.agc 17 app/models.agc User call item
+# puts(20) 는 내장. run 안의 nothing() 은 가져오지 않았다 — app/pkg/acme/tools.agc 의 nothing 으로 잇지 않는다
+# app/bad.agc: 확장자를 붙인 경로 "models.agc" 는 CHECK-IMPORT-PATH 오류 — models.agc 가 옆에 있어도 가져오기 · Bad.helper 를 잇지 않는다

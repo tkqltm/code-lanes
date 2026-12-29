@@ -1,0 +1,41 @@
+=== templates/base.j2
+<html>
+{% include "partials/nav.j2" %}
+{% block title %}{% endblock %}
+</html>
+=== templates/admin/base.j2
+admin only
+=== templates/admin/page.j2
+{% extends "base.j2" %}
+{% import "macros/forms.j2" as forms %}
+{% from "macros/ui.j2" import button, card as panel with context %}
+{% include "partials/" ~ kind ~ ".j2" %}
+{% include name %}
+{% include "nope.j2" %}
+{% macro local_one(x) -%}{{ x }}{%- endmacro %}
+{% block title %}
+  {{ forms.input("q") }} {{ button("ok") }} {{ panel() }}
+  {{ local_one(1) }} {{ value | button }} {{ card() }}
+  {% call forms.input("z") %}{% endcall %}
+  {{ range(3) }} {{ user.input() }} {% if value is button %}{% endif %}
+{% endblock %}
+=== templates/macros/forms.j2
+{% macro input(name) %}<input name="{{ name }}">{% endmacro %}
+=== templates/macros/ui.j2
+{% macro button(text) %}<b>{{ text }}</b>{% endmacro %}
+{% macro card() %}{% endmacro %}
+=== templates/partials/nav.j2
+<nav></nav>
+--- expect
+templates/base.j2 2 templates/partials/nav.j2 nav import import-path
+# 템플릿 이름은 찾기 뿌리(templates/) 기준 — 쓴 파일 폴더의 admin/base.j2 가 아니다
+templates/admin/page.j2 1 templates/base.j2 base import import-path
+templates/admin/page.j2 2 templates/macros/forms.j2 forms import import-path
+templates/admin/page.j2 3 templates/macros/ui.j2 ui import import-path
+# 이어 붙인 경로 · 변수 · 없는 파일은 줄 없음
+templates/admin/page.j2 9 templates/macros/forms.j2:1 input call alias EXTRACTED
+templates/admin/page.j2 9 templates/macros/ui.j2:1 button call item EXTRACTED
+# panel 은 card 를 바꿔 묶은 이름 — 파일까지만(짐작)
+templates/admin/page.j2 9 templates/macros/ui.j2 panel call item-file INFERRED
+# local_one 은 같은 파일, | button 은 거르개, is button 은 시험, card() 는 이 이름으로 가져오지 않았다, range · user.input 은 저장소 것이 아니다
+templates/admin/page.j2 11 templates/macros/forms.j2 input call alias

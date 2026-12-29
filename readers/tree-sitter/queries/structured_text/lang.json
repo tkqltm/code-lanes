@@ -1,0 +1,59 @@
+{
+  "grammar": "structured_text",
+  "exts": [
+    ".st"
+  ],
+  "sniff": [
+    "END_VAR",
+    "end_var",
+    "End_Var",
+    "END_FUNCTION",
+    "end_function",
+    "End_Function",
+    "\nFUNCTION ",
+    "FUNCTION_BLOCK",
+    "function_block",
+    "END_PROGRAM",
+    "end_program",
+    "End_Program",
+    "END_TYPE",
+    "end_type",
+    "End_Type",
+    "END_INTERFACE",
+    "end_interface",
+    "END_NAMESPACE",
+    "END_CONFIGURATION",
+    "END_CLASS",
+    "VAR_GLOBAL",
+    "var_global"
+  ],
+  "sniff_alone": [
+    ".st"
+  ],
+  "case_insensitive": true,
+  "self_names": [
+    "THIS",
+    "SUPER"
+  ],
+  "super_names": [
+    "SUPER"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "global",
+  "bare": "both",
+  "owner_parents": true,
+  "module": {
+    "seps": [
+      "."
+    ],
+    "by_def": true
+  },
+  "note": "IEC 61131-3 Structured Text(.st 만 — .pli 는 PL/I 의 확장자라 뺐다: Linguist ebda35e 에서 PL/I 가 .pli · .pl1 을 쓴다. .st 는 Smalltalk · StringTemplate 도 쓰지만 sniff_alone 이라 위 낱말이 있는 파일만 이 언어로 읽는다). 가져오기가 없는 언어라 PROGRAM · FUNCTION · FUNCTION_BLOCK · INTERFACE · TYPE 이름은 저장소 전체에서 찾는다(scope global) — 저장소 전체가 PLC 프로젝트 하나라고 보는 것이다. 시험 모음이나 여러 프로젝트가 든 저장소에서는 따로 컴파일되는 다른 프로그램의 같은 이름으로 잇게 되어, 부름 줄은 모두 짐작(INFERRED) · 후보(AMBIGUOUS)로 둔다. FUNCTION_BLOCK 은 클래스(METHOD 를 담고 EXTENDS · IMPLEMENTS 가 부모), PROGRAM 도 prg() 로 부르므로 클래스로 적는다. 큰 · 작은 글자를 가리지 않는다. 읽는 것: f(x) 부름, 변수 타입(x : MyFB · p : REF_TO MyFB)으로 x.M() · p^.M() 을 그 FB(와 부모)의 메서드로, THIS^.M() · SUPER^.M() 은 자기 FB · 부모에서, 변수 타입으로 쓴 사용자 타입(x : MyFB · 구조체)을 그 정의로, 3판 NAMESPACE · USING(이름공간을 연다)과 Lib.Math.F() 한정 이름. 변수 · 매개변수 이름은 부를 수 없는 정의로 적어 FB 인스턴스 부름 inst(IN := x) 가 다른 파일의 같은 이름 함수로 가지 않게 한다. 다만 문법이 VAR 묶음 · METHOD 를 못 읽은 곳(반환 타입 없는 FUNCTION main, PROPERTY_GET · PROPERTY_SET 이 든 POU)에서는 이 막음이 안 들어, FB 인스턴스 · 자기 METHOD 부름이 다른 파일의 같은 이름 함수로 짐작 줄이 날 수 있다(rusty 6 줄 확인: function_block_output_should_be_cast_if_needed.st 의 FB 인스턴스 부름 4 줄, program_method_calls_own_members.st 의 자기 METHOD sum 2 줄). 못 하는 것: FB 인스턴스 부름 inst() 를 그 FB 정의로 잇기(받는 쪽 없는 이름이 변수라 질의로 못 함), 괄호 없이 읽는 PROPERTY, EXTENDS · IMPLEMENTS 이름에 선 긋기, NAMESPACE 안 POU 를 USING 없이 부른 것도 저장소에 하나면 짐작으로 잇는다. .st 는 Smalltalk · StringTemplate 도 쓰고 .pli 는 PL/I 도 쓰므로 END_VAR · END_FUNCTION · FUNCTION_BLOCK · END_TYPE · VAR_GLOBAL 같은 ST 낱말이나 줄 머리 FUNCTION 이 앞 8KB 에 있어야 맡는다(sniff_alone). 줄 머리가 아닌 FUNCTION 은 PL/I 머리 주석 /* FUNCTION : … */ · SQL 틀 CREATE OR REPLACE FUNCTION 에 걸려 뺐다(가짜 Smalltalk · PL/I · StringTemplate 파일 셋이 모두 안 잡힘을 확인). 그래서 파일 맨 앞이 FUNCTION 이고 END_ 낱말이 8KB 뒤에 있는 파일은 빠진다(rusty complex_init_test/main.st 1 개). 문법(tree-sitter-iec61131-3-st 0.1.2)은 표준 3판의 일부만 읽는다(grammar.js 와 짧은 파일로 확인). 못 읽는 표준 꼴: STRING[n] · WSTRING[n](괄호 꼴 STRING(n) 만 읽음), 직접 주소에 대입(%MW500 := …, 직접 주소는 AT 뒤에서만 읽음), 덜 정한 주소(AT %I* · %Q* · %M*), 형 붙은 열거 값(Status#Error · CASE 의 Mode#STOP:), ARRAY[*], LT#(T# · TIME# · LTIME# 만 읽음), RESOURCE 없는 CONFIGURATION 안 TASK · PROGRAM … WITH, CLASS · END_CLASS(규칙이 아예 없음), TYPE 안 배열 타입의 초기값(ARRAY … := [..]), 부분 접근 w.%X5, 구조체 초기값 안의 구조체 · 구조체 배열 초기값((a := (b := 1)) · [(a := 1)] — 평평한 (a := 1) 은 읽음). 표준 밖 · 사투리 · 기타: rusty 의 반환 타입 없는 FUNCTION main, PROPERTY_GET · PROPERTY_SET, ACTION, REFERENCE TO, 제네릭 <T: ANY>, PROGRAM 안 METHOD, 식만 있는 문장(s;), 그리고 세미콜론 없는 END_STRUCT, 위치 글자(I · Q · M) 없는 주소 %B0 · %X3.0, ?= 대입, 빈칸 든 시간 글 TIME#3.0d 4.0h, 문법이 받지 않는 자리의 pragma(식 뒤 · 초기값 안 · {{ }}), 비트 접근 w.3 · y^.1. 표준 · 표준 밖 나눔은 표준 원문과 맞춰 보지 않았다(알고 있는 내용에 기댐). 반환 타입 없는 FUNCTION 은 문법이 뒤 변수 이름을 함수 이름으로 잘못 읽어, 이름이 첫 자식인 것만 정의로 잡고 그 꼴은 FUNCTION 뒤 ERROR 안 첫 이름을 잡는다(표본 237 곳, 에이전트 검사 36 곳 틀림 0). PROPERTY_GET · PROPERTY_SET 을 INTERFACE 이름으로 잘못 읽은 9 곳은 뺐다. 표본(12-14): rusty(ffd4f2d0) 파일 1051(.st 1007 · .pli 44) 가운데 못 읽은 자리가 있는 파일 580, iec-checker(253531fa) 57 가운데 21. iec-checker 21 개는 모두 원인을 찾았다(한 줄씩 비워 보기와 짧은 파일, 에이전트 검사): 일부러 틀린 파일은 bad/lexing-error.st 하나, 표준 꼴 STRING[n] · WSTRING[n](declaration-analysis · struct-declaration · good/types · plcopen-cp3), 직접 주소 대입(merge-2 · plcopen-n1 · struct-declaration), 덜 정한 주소(direct-variables · multiple-variables), RESOURCE 없는 CONFIGURATION(plcopen-n5 · n9 · cp26), CLASS(plcopen-cp6 · uncalled-instance), TYPE 안 배열 초기값(good/types), LT#(literals), 형 붙은 열거 값 · 부분 접근 %X(field-access), 표준 밖 · 기타 %B0(good/simple · plcopen-cp1 · good/types · plcopen-cp3), 세미콜론 없는 END_STRUCT(merge-1), ?=(references), pragma 자리(pragmas), 빈칸 든 시간 글(literals), w.3(field-access). rusty 580 개 가운데 사투리 표지(반환 타입 없는 FUNCTION 줄 · PROPERTY_GET/SET · END_CLASS · END_ACTION · REFERENCE TO · 제네릭 · {external} 등, 거친 글 찾기)가 없는 138 개는 모두 원인 자리를 찾았다(한 줄씩 비워 보기로 120 — 아래 수는 이 120 개를 꼴마다 센 것): 배열 · 구조체 초기값 꼴(TYPE 안 · 겹친 [[..]] · 구조체 배열 · 문장 안 a := [1, 2] · TYPE S2 : S := (..)) 41, STRING · WSTRING[n] 39, 세미콜론 없는 END_STRUCT 8, 일부러 틀린 시험(parse_errors 등) · 세미콜론 빠진 줄 6, 형 붙은 값 E#V · DINT#x 6, 변수 별칭 x AT y 5, LT# 4, ARRAY[*] 4, 문장 안 직접 주소 4, 식만 있는 문장 3, 주소 꺼냄 & · 비트 접근 x.0 3, PROGRAM 안 METHOD 2, %I* 2, 하나씩: @EXTERNAL · /* */ 주석 · T#1_000ms · 빈 출력 f(o => ) · VAR 안 이름 없는 STRUCT · 바탕 형 붙은 열거 ULINT (A := 1) · 전역 이름 .x(한 파일에 꼴이 여럿이면 겹쳐 셈). 비우기로 자리가 안 나온 18 개는 고쳐 넣어 못 읽은 자리가 0 이 됨을 보았다: 세미콜론 없는 END_STRUCT · STRING[n] 16, TYPE 안 배열 초기값 1, 식만 있는 문장 1. 나머지 442 개는 사투리 표지가 든 파일이라 그 탓으로 보았다(하나하나 비워 보지는 않음). 줄: rusty 8020(ambiguous 6306 · unique-global 1640 · typed-var 61 · unique-method 13), iec-checker 3. 에이전트 검사(방식마다 무작위 30, 적으면 전부): unique-global 70 줄 틀림 1(iec-checker 의 따로 도는 시험 파일끼리) — rusty 의 맞은 줄은 표준 라이브러리 · 내장 함수 .pli · 같은 다중 파일 시험 폴더 것. 다만 검사 쪽이 따로 본 층: 표준 라이브러리 · 내장 함수 밖 과녁 96 줄 가운데 다른 시험 단위로 간 7 줄 전부는 6 줄이 틀렸다(위 VAR · METHOD 를 못 읽은 곳) — 틀린 줄은 이 층에 몰린다. typed-var 30 줄 틀림 16(검사 쪽이 본 다른 30 줄 틀림 10 — 이 파일에 같은 이름 METHOD 가 있는데 다른 시험 파일로 간 8 · 따로 컴파일되는 다중 파일 시험으로 간 2): rusty 의 한 파일 시험(lit.cfg 와 파일마다 // RUN: %COMPILE %s — 그 파일 하나에 표준 라이브러리 · util/*.pli 만 함께 컴파일)끼리 같은 FB 이름(foo · bar)을 써서, 이 파일의 FB · 메서드를 빼고 다른 시험 파일의 같은 이름으로 간다(읽개 핵심 코드 한계). unique-method 13 줄 틀림 12: 11 줄은 위와 같고, 1 줄(shape_drawer_prog.st rect.Draw())은 파일은 맞지만 rect : Rectangle 의 덮어쓴 Draw(16 줄)가 아니라 부모 Shape.Draw(4 줄)로 갔다 — 반환 타입 없는 FUNCTION main 이라 변수 선언을 못 읽어 타입을 모른다. ambiguous 32 줄 틀림 19(printf 가 examples/ExternalFunctions.st 와 tests/lit/util/printf.pli 두 곳), 검사 쪽 다른 30 후보 줄 틀림 18. imported · qualified · import-module 은 표본에 줄이 없어 손검사를 못 해 짐작 등급으로 둔다.",
+  "grades": {
+    "import-module": "INFERRED",
+    "imported": "INFERRED",
+    "qualified": "INFERRED"
+  }
+}

@@ -1,0 +1,93 @@
+=== build.xml
+<?xml version="1.0"?>
+<!DOCTYPE project [
+  <!ENTITY common SYSTEM "common.xml">
+  <!ENTITY remote SYSTEM "http://example.com/remote.xml">
+  <!ENTITY frag SYSTEM "file:./frag.xml">
+]>
+<project name="demo" default="all">
+  <import file="lib/base.xml"/>
+  <import file="${ant.home}/etc/x.xml"/>
+  <include file="/usr/share/ant/x.xml"/>
+  <include name="**/*.java"/>
+  <import file="missing.xml"/>
+  &common;
+  <target name="all" depends="init"/>
+</project>
+=== common.xml
+<target name="common"/>
+=== frag.xml
+<target name="frag"/>
+=== lib/base.xml
+<project name="base">
+  <target name="init"/>
+</project>
+=== lib/missing.xml
+<project/>
+=== style/page.xsl
+<?xml version="1.0"?>
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+  <xsl:import href="common.xsl"/>
+  <xsl:include
+      href="../style/parts.xsl"/>
+  <xsl:import href="https://example.com/x.xsl"/>
+  <xsl:template name="page"><xsl:call-template name="header"/></xsl:template>
+</xsl:stylesheet>
+=== style/common.xsl
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"/>
+=== style/parts.xsl
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"/>
+=== doc/report.xml
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xsl" href="../style/page.xsl"?>
+<!DOCTYPE report SYSTEM "report.dtd">
+<report xmlns:xi="http://www.w3.org/2001/XInclude"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="schema/report.xsd">
+  <xi:include href="part.xml"/>
+  <include file="part.xml"/>
+</report>
+=== doc/report.dtd
+<!ELEMENT report ANY>
+=== doc/part.xml
+<part/>
+=== doc/schema/report.xsd
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:include schemaLocation="types.xsd"/>
+  <xs:import namespace="urn:x" schemaLocation="http://example.com/x.xsd"/>
+  <xs:element name="report" type="xs:string"/>
+</xs:schema>
+=== doc/schema/types.xsd
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"/>
+=== pom.xml
+<project>
+  <modules>
+    <module>core</module>
+    <module>nowhere</module>
+  </modules>
+</project>
+=== core/pom.xml
+<project>
+  <parent>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+</project>
+--- expect
+build.xml 3 common.xml common import import-path
+build.xml 5 frag.xml frag import import-path
+build.xml 8 lib/base.xml base import import-path
+# 4줄 http 주소 · 9줄 ${…} 속성 · 10줄 절대 경로 · 11줄 fileset 의 <include name> 은 줄 없음
+# 12줄 missing.xml 은 쓴 파일 폴더에 없다(lib/missing.xml 은 다른 폴더) — 줄 없음
+style/page.xsl 3 style/common.xsl common import import-path
+style/page.xsl 4 style/parts.xsl parts import import-path
+# 6줄 https 주소는 밖
+doc/report.xml 2 style/page.xsl page import import-path
+doc/report.xml 3 doc/report.dtd report import import-path
+doc/report.xml 6 doc/schema/report.xsd report import import-path
+doc/report.xml 7 doc/part.xml part import import-path
+doc/report.xml 8 doc/part.xml part import import-path
+doc/schema/report.xsd 2 doc/schema/types.xsd types import import-path
+# 3줄 http 주소는 밖
+pom.xml 3 core/pom.xml pom import import-path
+# 4줄 nowhere 폴더는 없다
+core/pom.xml 3 pom.xml pom import import-path

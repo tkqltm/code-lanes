@@ -1,0 +1,29 @@
+{
+  "grammar": "ini",
+  "exts": [
+    ".ini"
+  ],
+  "names": [
+    "setup.cfg",
+    ".editorconfig",
+    ".flake8",
+    ".pylintrc",
+    "pylintrc",
+    ".coveragerc",
+    ".isort.cfg",
+    ".pypirc",
+    ".bumpversion.cfg"
+  ],
+  "seps": [
+    "\n"
+  ],
+  "ident": ".?!@&*<>:$",
+  "scope": "file",
+  "path": {
+    "unread": "any",
+    "exts": [
+      ""
+    ]
+  },
+  "note": "[절] 과 키를 정의로, 값 전체가 상대 파일 경로 꼴(ini · cfg · conf · toml · txt · md · rst · py · json · yaml · yml · sh · xml · in)이고 쓴 파일 폴더에 그 파일이 있으면 가리킴으로 읽는다. 부름은 없다. .ini 와 setup.cfg · .editorconfig · .flake8 · .pylintrc · pylintrc · .coveragerc · .isort.cfg · .pypirc · .bumpversion.cfg 만 맡는다(다른 .cfg · .conf 는 꼴이 제각각). 못 하는 것: 이 문법은 들여 쓴 이어지는 값 · ':' 로 나눈 키를 못 읽어 바로 다음 키를 놓치거나 이어지는 줄을 키로 읽는다, 따옴표 · { [ ( 가 든 절 이름은 빠지고 이름 속 빈칸은 없어진다, 'file: README.md' · '-r requirements.txt' 처럼 앞말이 붙은 값과 저장소 뿌리 기준 경로는 가리킴이 아니다. 12-14: pylint b9cb1b6(96 개, 못 읽은 파일 7 = 7.3%) 정의를 줄 글과 견주면 그은 536 가운데 533 맞음 · 553 가운데 20 놓침, platform-espressif32 210dcff(18 개, 못 읽은 파일 1) 175/175. 뽑은 정의 30/30 · 가리킴 1/1(pylintrc → custom_dict.txt)."
+}

@@ -1,0 +1,44 @@
+{
+  "grammar": "gosu",
+  "family": "jvm",
+  "exts": [
+    ".gs",
+    ".gsx",
+    ".gsp"
+  ],
+  "sniff": [
+    "package ",
+    "\nuses ",
+    "uses java.",
+    "uses gw.",
+    "enhancement ",
+    "construct(",
+    "property get ",
+    "property set ",
+    "override function "
+  ],
+  "sniff_alone": [
+    ".gs",
+    ".gsp"
+  ],
+  "self_names": [
+    "this",
+    "super"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "package",
+  "bare": "self",
+  "join": ".",
+  "nearest_copy": true,
+  "module": {
+    "seps": [
+      "."
+    ],
+    "by_def": true
+  },
+  "type_imports": true,
+  "typed_overload": true,
+  "note": "package · uses(클래스 · a.b.* · a.b.C#f · a.b.C#*)를 정의 이름으로 푼다(Java 와 같은 jvm 무리라 uses 한 Java 클래스로도 간다). 이 문법은 a.b(x) 를 한 노드로 묶지 않고 머리 이름 · .b · (x) 를 나란한 형제 노드로 두어, 받는 쪽이 한 조각인 부름(f() · x.f() · this.f() · Foo.f())만 잡는다. 받는 쪽이 여러 조각인 a.b.f() · f().g() 의 g 는 내지 않는다(받는 쪽 노드 하나로 못 잡음). 속성 읽기(x.Name)는 부름이 아니라 빠진다. enhancement E : T 는 T 를 부모로 두어 몸 안의 받는 쪽 없는 부름을 T 에서도 찾는다. construct(...) 는 이름 노드가 없어 정의로 잡지 않고 new Foo() 는 클래스 Foo 로 잇는다. .gst(템플릿)는 crate 의 다른 문법(LANGUAGE_TEMPLATES) 몫이라 맡지 않는다. 끝에 ; 를 붙인 package 줄은 꾸러미 이름을 읽지 않는다. 못 읽은 자리가 있는 파일 114 개 가운데 79 개는 일부러 틀리게 쓴 Errant 시험 파일이고, 나머지 35 개에는 단위를 붙인 값(45 deg — AngleConstants.gs 는 그런 줄 32 개와 못 읽은 자리 32 개로 수가 같다)과 annotation 선언 파일(annotation MyCtorAnno { … })도 있다. 12-15 표본 gosu-lang(맡은 .gs · .gsx · .gsp 2850 파일, 못 읽은 자리가 있는 파일 114)에서 방식마다 30 줄(적으면 전부)을 에이전트 검사: alias 30/30 · import-module 30/30 · item 30/30 · qualified 30/30 · imported 2/2 · same-package 30/30 · imported-scope 30/30 맞음, inherited 30/30(검사 쪽이 따로 고른 30 줄에서는 8 줄이 겹이름 assertEquals 를 첫 겹이름 (float, float) 줄로 보냈다 — 아래 typed_overload 로 지금은 파일까지만) · typed-var 25/30(틀린 5 줄은 같은 꾸러미의 다른 파일에 같은 이름 안쪽 interface 가 또 있어 부모를 그쪽으로 찾은 것) · unique-method 19/30(enhancement 안 this.keySet() 처럼 늘린 타입이 저장소 밖인 부름이 저장소의 같은 이름 메서드로 감) · imported-method 4/5 · self-type 0/1 · alias-file 0/1 · ambiguous 4/30 — 이 방식들은 짐작(INFERRED · AMBIGUOUS) 그대로 둔다. uses 한 Java 클래스로 간 EXTRACTED 줄(alias · import-module · item · qualified)은 방식마다 30 줄을 맞춰 보아 파일과 이름이 모두 맞다. 다만 과녁 클래스에 같은 이름 겹이름(오버로드)이 더 있는 EXTRACTED 줄 88 개(Gosu→Java alias 54 · qualified 30, Gosu→Gosu item 4) 가운데 31 줄은 정의 줄이 다른 겹이름이었다(검사 쪽 에이전트 검사 — Rational.get(\"1/3\") 이 get(String) 이 아니라 첫 겹이름 get(int) 줄로). 대부분 인자 수가 같고 타입만 다른 겹이름인데 이 질의는 인자 타입을 읽지 않는다. 그래서 typed_overload 를 켰다: 고른 정의와 같은 파일 · 같은 클래스에 같은 이름 정의가 더 있으면 정의 줄을 비우고 파일까지만 잇는다(방식 overload-file, 등급은 원래 것). 표본(Java 와 함께 읽음)에서 EXTRACTED 88 줄과 짐작 73506 줄(inherited assertEquals 66150 줄 포함)이 overload-file 로 바뀌고 줄 수는 307580 그대로다. 인자 수(@args)는 달지 않아 인자 수로 가를 수 있는 겹이름도 파일까지만 간다. 맞는 겹이름이 부모의 부모에 있으면(BigDecimal 인자 assertEquals 는 TestClass 것) 파일도 틀리는데, 짐작(inherited) 줄이라 그리지 않는다. type_imports 를 켜 같은 파일 안쪽 클래스를 먼저 본다(typed_overload 를 켜기 전 typed-var 325→250 줄, 다른 파일의 같은 이름 안쪽 클래스로 가던 줄이 빠짐). 정의 손검사(에이전트 검사, 종류마다 30 개): class 30/30 · interface 30/30 · method 30/30 맞음, function 13/29 — 틀린 16 개는 문법이 클래스 몸을 끝까지 못 읽은 파일(일부러 틀리게 쓴 Errant_ 시험 파일 · 문법에 없는 annotation 선언이 든 파일)에서 그 뒤 메서드가 클래스 밖 function 으로 나온 것(이름은 맞음). .gs 는 Google Apps Script(JavaScript) · Genie 도, .gsp 는 Grails 의 Groovy Server Pages 도 쓰는 확장자라 sniff_alone 으로 둘 다 앞 8KB 에 Gosu 낱말(package · 줄 머리 uses · uses java. · uses gw. · enhancement · construct( · property get/set · override function)이 있어야 맡는다. 표본에서 .gs 15 개(꾸러미 줄 없는 class Bar {} 같은 빌드 도구 시험 자료) · .gsp 12 개(print 만 하는 예제 프로그램)를 맡지 않게 되었고, 파일 맨 첫 줄이 곧바로 uses com.… 인 프로그램도 맡지 않는다. .gsx 는 겹치는 쓰임을 몰라 늘 맡는다."
+}

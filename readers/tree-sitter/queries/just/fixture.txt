@@ -1,0 +1,46 @@
+=== justfile
+import 'just/common.just'
+import? 'local.just'
+mod deploy
+mod docs 'tools/docs'
+version := `cat VERSION`
+
+alias b := build
+
+build: clean (fmt "x") && notify
+    just lint
+    echo {{env_var('HOME')}}
+
+release: deploy::push docs::build
+=== just/common.just
+clean:
+    rm -rf target
+
+fmt x:
+    echo {{x}}
+
+notify:
+env_var:
+ci: release
+=== deploy.just
+push:
+    scp a b
+=== tools/docs/mod.just
+build:
+    mdbook build
+=== other/justfile
+test: lint
+lint:
+    true
+--- expect
+justfile 1 just/common.just common import import-path
+justfile 3 deploy.just deploy import import-path
+justfile 4 tools/docs/mod.just mod import import-path
+justfile 9 just/common.just:1 clean call imported
+justfile 9 just/common.just:4 fmt call imported
+justfile 9 just/common.just:7 notify call imported
+justfile 13 deploy.just:1 push call alias
+justfile 13 tools/docs/mod.just:1 build call alias
+# import 는 글을 끼워 넣는 것이라 넣은 파일도 넣은 쪽 레시피를 쓴다 — 거꾸로는 모르니 이름이 하나뿐인 것으로 짐작
+just/common.just 9 justfile:13 release call unique-global INFERRED
+# 이으면 안 되는 것: import? 'local.just'(없는 파일) · 본문의 just lint(글) · env_var()(just 내장 함수, 같은 이름 레시피가 아니다)

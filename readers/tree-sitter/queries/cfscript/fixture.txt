@@ -1,0 +1,89 @@
+=== models/Base.cfc
+component {
+}
+=== inc/util.cfs
+function formatName( x ) { return x; }
+=== app.cfs
+include "inc/util.cfs";
+include "/inc/util.cfs";
+include "#skin#/util.cfs";
+x = FORMATNAME( "a" );
+s = createObject( "component", "models.Base" );
+j = createObject( "java", "other" );
+n = new models.Base();
+k = new java:models.Base();
+len( "x" );
+save();
+=== other.cfc
+component {
+}
+=== lib/other.cfs
+function len( x ) {}
+function save() {}
+=== boot.cfs
+component extends="models.Base" implements="a.IFoo,a.IBar" accessors="true" {
+  import models.Base;
+}
+=== dollar/util.cfs
+function save() {}
+function $find() {}
+function find() {}
+=== dollar/main.cfs
+include "util.cfs";
+function $save() {}
+$save();
+$find();
+find();
+=== gm/Greeter.cfc
+component {
+  function greet() {}
+}
+=== grades/main.cfs
+x = new gm.Greeter();
+greeter.greet();
+=== grades/var.cfs
+$g = new gm.Greeter();
+$g.greet();
+=== svc/IRender.cfc
+interface {
+  public string function render(required string t);
+  public void function reset();
+}
+=== svc/Page.cfc
+component implements="svc.IRender" {
+  public string function render(required string t) { return t; }
+}
+=== svc/use.cfs
+p = new svc.Page();
+p.render("a");
+function go( x ) {
+  x.render("b");
+}
+--- expect
+app.cfs 1 inc/util.cfs util import import-path
+app.cfs 2 inc/util.cfs util import import-path
+# 3줄 #skin#/util.cfs 는 값이 섞인 경로 — 줄 없음
+# 큰 · 작은 글자를 가리지 않는다. 넣은 파일의 함수는 받는 쪽 없이 부른다
+app.cfs 4 inc/util.cfs:1 FORMATNAME call imported
+app.cfs 5 models/Base.cfc Base import import-module
+# createObject("java", "other") 는 Java 클래스(other.cfc 가 아니다) · new java:… 도 마찬가지
+app.cfs 7 models/Base.cfc Base import import-module
+# len() · save() 는 들이지 않은 파일(lib/other.cfs)의 같은 이름이 아니다
+boot.cfs 1 models/Base.cfc Base import import-module
+# implements 의 쉼표 목록 · accessors="true" 는 가져오기가 아니다
+boot.cfs 2 models/Base.cfc Base import import-module
+# `$` 도 이름 글자다 — 3줄 $save() 는 이 파일 것
+dollar/main.cfs 1 dollar/util.cfs util import import-path
+dollar/main.cfs 4 dollar/util.cfs:2 $find call imported
+dollar/main.cfs 5 dollar/util.cfs:3 find call imported
+# 만든 적 있는 컴포넌트와 같은 이름의 받는 쪽은 짐작(lang.json grades.alias)
+grades/main.cfs 1 gm/Greeter.cfc Greeter import import-module
+grades/main.cfs 2 gm/Greeter.cfc:2 greet call alias INFERRED
+# `$g` 라는 변수에 적은 타입도 그 이름 그대로 찾는다
+grades/var.cfs 1 gm/Greeter.cfc Greeter import import-module
+grades/var.cfs 2 gm/Greeter.cfc:2 greet call typed-var
+# interface 의 몸 없는 선언은 찾기에는 나오지만 받는 쪽 후보가 되지 않는다 — 부름은 구현(Page.cfc)으로 간다
+svc/Page.cfc 1 svc/IRender.cfc IRender import import-module
+svc/use.cfs 1 svc/Page.cfc Page import import-module
+svc/use.cfs 2 svc/Page.cfc:2 render call typed-var
+svc/use.cfs 4 svc/Page.cfc:2 render call unique-method

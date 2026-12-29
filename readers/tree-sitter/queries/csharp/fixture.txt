@@ -1,0 +1,465 @@
+=== src/Store/Repo.cs
+namespace Shop.Store;
+
+public class Repo : Base
+{
+    public Item Get(string id)
+    {
+        return Load(id);
+    }
+}
+=== src/Store/Base.cs
+namespace Shop.Store
+{
+    public abstract class Base
+    {
+        protected Item Load(string id)
+        {
+            return new Item();
+        }
+    }
+}
+=== src/Store/Item.cs
+namespace Shop.Store;
+
+public class Item
+{
+    public static string Fmt(string s) => s;
+    public void Mark() { }
+}
+=== src/Util/Clock.cs
+namespace Shop.Util;
+
+public static class Clock
+{
+    public static long Now() => 0;
+}
+=== src/Api/Handler.cs
+using System;
+using Shop.Store;
+using static Shop.Store.Item;
+using UtcClock = Shop.Util.Clock;
+
+namespace Shop.Api;
+
+public partial class Handler
+{
+    private readonly Repo repo = new Repo();
+
+    public void Handle(string id)
+    {
+        Item it = repo.Get(id);
+        it.Mark();
+        Item.Fmt(id);
+        Fmt(id);
+        var fresh = new Item();
+        fresh.Mark();
+        UtcClock.Now();
+        Console.WriteLine(id);
+        Log(id);
+        Helper();
+    }
+
+    private void Helper() { }
+}
+=== src/Api/Handler.Log.cs
+namespace Shop.Api;
+
+public partial class Handler
+{
+    private void Log(string msg)
+    {
+        System.Console.WriteLine(msg);
+    }
+}
+=== src/Api/Other.cs
+using R = Shop.Store.Repo;
+
+namespace Shop.Api;
+
+public class Other
+{
+    public void Run(string id)
+    {
+        R r = new R();
+        r.Get(id);
+    }
+}
+--- expect
+# using R = …Repo; — R 은 Repo 의 다른 이름(alias_types): 만들기는 Repo 클래스로, R 타입 변수의 메서드는 Repo 에서
+src/Api/Other.cs 1 src/Store/Repo.cs Repo import import-module
+src/Api/Other.cs 9 src/Store/Repo.cs R call item EXTRACTED
+src/Api/Other.cs 10 src/Store/Repo.cs:5 Get call typed-recv EXTRACTED
+# Repo 의 Load() 는 부모 Base 의 것
+src/Store/Repo.cs 7 src/Store/Base.cs:5 Load call typed-self EXTRACTED
+# 같은 이름공간 Shop.Store 의 Item
+src/Store/Base.cs 7 src/Store/Item.cs Item call new-same-package EXTRACTED
+# using Shop.Store; 는 파일 셋에 걸친 이름공간이라 줄 없이 연다 · using System; 은 밖
+src/Api/Handler.cs 3 src/Store/Item.cs Item import import-module
+src/Api/Handler.cs 4 src/Util/Clock.cs Clock import import-module
+src/Api/Handler.cs 10 src/Store/Repo.cs Repo call new-imported-scope EXTRACTED
+src/Api/Handler.cs 14 src/Store/Repo.cs:5 Get call typed-recv EXTRACTED
+src/Api/Handler.cs 15 src/Store/Item.cs:6 Mark call typed-recv EXTRACTED
+src/Api/Handler.cs 16 src/Store/Item.cs Fmt call alias
+# using static 로 연 Item.Fmt — 받는 쪽 없는 부름은 자기 클래스 · 부모 · 고른 이름만 본다
+? src/Api/Handler.cs 17 src/Store/Item.cs Fmt call item
+# new Item() — using static Shop.Store.Item 이 Item 이름을 가리킨다
+src/Api/Handler.cs 18 src/Store/Item.cs Item call item
+src/Api/Handler.cs 19 src/Store/Item.cs:6 Mark call typed-recv EXTRACTED
+src/Api/Handler.cs 20 src/Util/Clock.cs Now call alias
+# partial class 의 다른 쪽
+src/Api/Handler.cs 22 src/Api/Handler.Log.cs:5 Log call typed-self EXTRACTED
+# --- 타입으로 증명하기(prove): 적어 둔 타입 · 속성 · 만든 값으로 받는 쪽을 안다. 겹이름은 인자 수와 타입 인자로 가른다
+=== lib/Types.cs
+namespace Shop.Stock;
+
+public class Shelf
+{
+    public virtual void Put(string item) { }
+    public void Put(string item, int count) { }
+    public Tag Label() { return new Tag(); }
+}
+
+public class Crate : Shelf
+{
+    public override void Put(string item) { }
+}
+
+public class Tag
+{
+    public void Print() { }
+    public void Print<T>(T with) { }
+}
+
+public class Tag<T>
+{
+    public void Print() { }
+}
+
+public interface ISink
+{
+    void Put(string item);
+}
+
+public class Outer : System.IO.Stream
+{
+    public void Own() { }
+}
+=== lib/Torn.cs
+namespace Shop.Stock;
+
+public class Torn : Shelf
+{
+    public void Kept() { }
+#if A
+    public void Put(string item
+#else
+    public void Put(string item, string other
+#endif
+    ) { }
+}
+=== app/Desk.cs
+using System;
+using Shop.Stock;
+
+namespace Shop.App;
+
+public class Desk
+{
+    private Crate crate;
+    public ISink Tag { get; set; }
+    public Shelf Side { get; set; }
+
+    public void Known(Shelf shelf, Tag<int> typed, Shelf? maybe)
+    {
+        crate.Put("a");
+        crate.Put("a", 1);
+        shelf.Label().Print();
+        typed.Print();
+        maybe?.Put("a");
+        Tag.Put("a");
+        this.Side.Put("a", 2);
+        if (Find() is Crate found) found.Put("a");
+        foreach (Shelf one in All()) one.Put("a");
+        shelf.Label().Print<int>(3);
+    }
+
+    public void Hidden(Shelf shelf, Outer outer, Torn torn)
+    {
+        Each(crate => crate.Put("a"));
+        foreach (var side in All()) side.Put("a");
+        var (crate, _) = Pair();
+        crate.Put("a");
+        outer.Own();
+        outer.Flush();
+        torn.Kept();
+        torn.Put("a");
+    }
+
+    public Crate Slot
+    {
+        set { value.Put("a"); Each(Side => Side.Put("a")); }
+    }
+}
+=== app/Any.cs
+using Shop.Stock;
+
+namespace Shop.App;
+
+public class Any
+{
+    public void Generic<Shelf>(Shelf shelf)
+    {
+        shelf.Put("a");
+    }
+}
+--- expect
+# 적어 둔 필드 타입 Crate — 자기 것(override)과, 인자 둘이라 부모 Shelf 의 겹이름
+app/Desk.cs 14 lib/Types.cs:12 Put call typed-recv EXTRACTED
+app/Desk.cs 15 lib/Types.cs:6 Put call typed-recv EXTRACTED
+# 돌려주는 타입을 따라간다 · Tag 와 Tag<T> 는 다른 타입
+app/Desk.cs 16 lib/Types.cs:7 Label call typed-recv EXTRACTED
+app/Desk.cs 16 lib/Types.cs:17 Print call typed-chain EXTRACTED
+app/Desk.cs 17 lib/Types.cs:23 Print call typed-recv EXTRACTED
+app/Desk.cs 18 lib/Types.cs:5 Put call typed-recv EXTRACTED
+# 속성 이름 Tag 가 클래스 이름과 같아도 받는 쪽은 적어 둔 타입 ISink
+app/Desk.cs 19 lib/Types.cs:28 Put call typed-recv EXTRACTED
+app/Desk.cs 20 lib/Types.cs:6 Put call typed-recv EXTRACTED
+# is 무늬 · foreach 가 정한 변수
+app/Desk.cs 21 lib/Types.cs:12 Put call typed-recv EXTRACTED
+app/Desk.cs 22 lib/Types.cs:5 Put call typed-recv EXTRACTED
+# 타입 인자를 적은 부름은 타입 매개변수가 있는 겹이름으로
+app/Desk.cs 23 lib/Types.cs:7 Label call typed-recv EXTRACTED
+app/Desk.cs 23 lib/Types.cs:18 Print call typed-chain EXTRACTED
+# 람다 매개변수 · 타입을 안 적은 foreach · 튜플로 푼 이름은 필드 crate · 속성 Side 가 아니다 — 확정하지 않는다
+app/Desk.cs 28 lib/Types.cs:12 Put call typed-var INFERRED
+app/Desk.cs 29 lib/Types.cs:5 Put call unique-method INFERRED
+app/Desk.cs 31 lib/Types.cs:12 Put call typed-var INFERRED
+# 자기 것은 있고, 저장소 밖 부모의 것(Flush)은 줄이 없다
+app/Desk.cs 32 lib/Types.cs:33 Own call typed-recv EXTRACTED
+# 멤버 자리에 못 읽은 데가 있는 클래스 — 보이는 것은 잇고, 안 보이는 것을 부모 것으로 확정하지 않는다
+app/Desk.cs 34 lib/Torn.cs:5 Kept call typed-recv EXTRACTED
+app/Desk.cs 35 lib/Types.cs:5 Put call typed-var INFERRED
+# setter 의 value 는 속성 타입을 모르는 이름이다
+app/Desk.cs 40 lib/Types.cs:5 Put call typed-var INFERRED
+# 타입 매개변수 Shelf 는 클래스 Shelf 가 아니다
+app/Any.cs 9 lib/Types.cs:5 Put call typed-var INFERRED
+# --- 같은 이름공간에 같은 클래스가 두 벌 있다(옮긴 사본). 한 벌은 Twin.Parts 를 열지 않아 필드 타입 Valve 가 무엇인지 모른다 — 두 벌이 한 클래스로 보이니 읽는 차례와 상관없이 확정하지 않는다
+=== twin/one/Panel.cs
+namespace Twin.App;
+
+public class Panel
+{
+    private Valve valve;
+
+    public void Run()
+    {
+        valve.Turn(1);
+    }
+}
+=== twin/two/Panel.cs
+using Twin.Parts;
+
+namespace Twin.App;
+
+public class Panel
+{
+    private Valve valve;
+
+    public void Run()
+    {
+        valve.Turn(1);
+    }
+}
+=== twin/Valve.cs
+namespace Twin.Parts;
+
+public class Valve
+{
+    public void Turn(int by) { }
+}
+--- expect
+twin/two/Panel.cs 1 twin/Valve.cs Valve import import-module
+twin/one/Panel.cs 9 twin/Valve.cs:5 Turn call typed-var INFERRED
+twin/two/Panel.cs 11 twin/Valve.cs:5 Turn call typed-var INFERRED
+# --- 확장 메서드: 같은 인자 수를 받는 확장이 있으면 인자 타입이 가르니 짐작에 둔다. 인자 없는 부름 · 수가 다른 부름은 멤버의 것이다
+=== ask/Asker.cs
+namespace Ask;
+
+public class Asker {
+    public void Check(int id, int limit) {}
+    public void Reset() {}
+    public void Close(int code) {}
+}
+=== ask/AskerExtensions.cs
+namespace Ask;
+
+public static class AskerExtensions {
+    public static void Check(this Asker asker, int id, string why) {}
+    public static void Reset(this Asker asker) {}
+    public static void Close(this Asker asker, int code, string why) {}
+}
+=== ask/Use.cs
+namespace Ask;
+
+public class Use {
+    public void Go(Asker asker) {
+        asker.Check(1, "late");
+        asker.Reset();
+        asker.Close(2);
+    }
+}
+--- expect
+ask/Use.cs 5 ask/Asker.cs:4 Check call typed-var INFERRED
+ask/Use.cs 6 ask/Asker.cs:5 Reset call typed-recv EXTRACTED
+ask/Use.cs 7 ask/Asker.cs:6 Close call typed-recv EXTRACTED
+# --- 인터페이스는 부모 인터페이스의 것을 재정의하지 못한다: 인자 수가 같아도 따로 있는 겹이름이라, 인자 타입을 모르면 짐작에 둔다
+=== stock/IReads.cs
+namespace Stock;
+
+public interface IReads {
+    string Fetch(int id);
+    int Tally();
+}
+=== stock/IBooks.cs
+namespace Stock;
+
+public interface IBooks : IReads {
+    string Fetch(string title);
+    void Shelve(string title);
+}
+=== stock/Use.cs
+namespace Stock;
+
+public class Use {
+    public void Go(IBooks books) {
+        books.Fetch(7);
+        books.Shelve("a");
+        books.Tally();
+    }
+}
+--- expect
+stock/Use.cs 5 stock/IBooks.cs:4 Fetch call typed-var INFERRED
+stock/Use.cs 6 stock/IBooks.cs:5 Shelve call typed-recv EXTRACTED
+stock/Use.cs 7 stock/IReads.cs:5 Tally call typed-recv EXTRACTED
+# --- 문법이 못 읽는 파일의 이름공간은 글자로 읽는다: 같은 이름공간의 파일이 그래서 둘이 되면, using 은 둘 다 짐작으로 적는다
+=== wire/Client.cs
+namespace Wire.Logs;
+
+public class Client {
+    public void Post(string body) {}
+}
+=== wire/Request.cs
+namespace Wire.Logs {
+    public class Request {
+#if A
+        public void Pack(string item) {
+#else
+        public void Pack(string item, string other) {
+#endif
+        }
+    }
+}
+=== wire/Use.cs
+using Wire.Logs;
+
+public class Use {
+    public void Go(Client client) {
+        client.Post("a");
+    }
+}
+--- expect
+wire/Use.cs 1 wire/Client.cs Client import import-many AMBIGUOUS
+wire/Use.cs 1 wire/Request.cs Request import import-many AMBIGUOUS
+wire/Use.cs 5 wire/Client.cs:4 Post call typed-recv EXTRACTED
+# --- `IPick<T>` 와 `IPick` 은 이름이 같아 부모를 따라가면 저 자신이 나온다 — 찾은 것과 같은 정의면 따로 있는 겹이름이 아니니 확정이다
+=== pick/IPick.cs
+namespace Picking;
+
+public interface IPick<T> {
+    void Grab(int count);
+}
+
+public interface IPick : IPick<object> {
+}
+=== pick/Use.cs
+namespace Picking;
+
+public class Use {
+    public void Go(IPick pick) {
+        pick.Grab(3);
+    }
+}
+--- expect
+pick/Use.cs 5 pick/IPick.cs:4 Grab call typed-recv EXTRACTED
+
+# --- 겹이름은 인자 수로: 이름 댄 타입(X.f)으로 찾은 줄도 그 타입 안에서 이 인자 수를 받는 첫 정의로 간다. 받는 것이 없으면(3 개) 줄은 그대로 두되 짐작이다.
+#     안쪽 클래스(Inner)의 같은 이름은 수가 맞아도 X 의 것이 아니다
+=== fit/Shaper.cs
+namespace Fitting;
+
+public static class Shaper {
+    public static string Shape(object source) => "";
+    public static string Shape(object source, object target) => "";
+    public static string Shape(object source, object target, int depth, int width, bool strict = false) => "";
+    public static void Join(string head) { }
+    public static void Join(params string[] all) { }
+    public class Inner {
+        public static string Shape(object a, object b, object c) => "";
+    }
+}
+=== fit/UseShaper.cs
+namespace Fitting;
+
+public class UseShaper {
+    public void Go(object a) {
+        Shaper.Shape(a);
+        Shaper.Shape(a, a);
+        Shaper.Shape(a, a, 1, 2);
+        Shaper.Shape(a, a, 1, 2, true);
+        Shaper.Join("a");
+        Shaper.Join("a", "b");
+        Shaper.Shape(a, a, 1);
+    }
+}
+--- expect
+fit/UseShaper.cs 5 fit/Shaper.cs:4 Shape call qualified EXTRACTED
+fit/UseShaper.cs 6 fit/Shaper.cs:5 Shape call typed-static EXTRACTED
+fit/UseShaper.cs 7 fit/Shaper.cs:6 Shape call typed-static EXTRACTED
+fit/UseShaper.cs 8 fit/Shaper.cs:6 Shape call typed-static EXTRACTED
+fit/UseShaper.cs 9 fit/Shaper.cs:7 Join call qualified EXTRACTED
+fit/UseShaper.cs 10 fit/Shaper.cs:8 Join call typed-static EXTRACTED
+fit/UseShaper.cs 11 fit/Shaper.cs:4 Shape call qualified INFERRED
+# using 을 프로젝트 파일이 한꺼번에 여는 곳(<Using>)은 타입으로 증명하지 못해 이름만으로 잇는다 — 그 줄도 수가 맞는 정의로 간다. Pair 와 Pair<T> 는 이름이 같은 두 클래스다
+=== tests/Fit.Tests.csproj
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Using Include="Fitting" />
+  </ItemGroup>
+</Project>
+=== fit/Pair.cs
+namespace Fitting;
+
+public class Pair {
+    public static Pair Good(string note) => new Pair();
+}
+
+public class Pair<T> {
+    public static Pair<T> Good(T value, string note) => new Pair<T>();
+}
+=== tests/ShaperTests.cs
+namespace Checks;
+
+public class ShaperTests {
+    public void Go(object a) {
+        Shaper.Shape(a, a);
+        Shaper.Join("a", "b");
+        Shaper.Shape(a, a, 1);
+        Pair<int>.Good(1, "a");
+    }
+}
+--- expect
+tests/ShaperTests.cs 5 fit/Shaper.cs:5 Shape call qualified EXTRACTED
+tests/ShaperTests.cs 6 fit/Shaper.cs:8 Join call qualified EXTRACTED
+tests/ShaperTests.cs 7 fit/Shaper.cs:4 Shape call qualified INFERRED
+tests/ShaperTests.cs 8 fit/Pair.cs:8 Good call qualified EXTRACTED

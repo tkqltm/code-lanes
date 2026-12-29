@@ -1,0 +1,60 @@
+{
+  "grammar": "lp",
+  "exts": [
+    ".lp"
+  ],
+  "sniff": [
+    "\nSubject To",
+    "\nSubject to",
+    "\nsubject to\n",
+    "\nsubject to\r",
+    "\nSUBJECT TO",
+    "\nSuch That",
+    "\nsuch that\n",
+    "\nsuch that\r",
+    "\nSUCH THAT",
+    "\nMinimize",
+    "\nMaximize",
+    "\nMINIMIZE",
+    "\nMAXIMIZE",
+    "\nMinimise",
+    "\nMaximise",
+    "\nMINIMISE",
+    "\nMAXIMISE",
+    "\nminimize",
+    "\nmaximize",
+    "\nminimise",
+    "\nmaximise",
+    "Minimize\n",
+    "Maximize\n",
+    "MINIMIZE\n",
+    "MAXIMIZE\n",
+    "Minimise\n",
+    "Maximise\n",
+    "\nmin\n",
+    "\nmax\n",
+    "\nMIN\n",
+    "\nMAX\n",
+    "\nMin\n",
+    "\nMax\n",
+    "\nst\n",
+    "\nST\n",
+    "\ns.t.\n",
+    "\nS.T.\n",
+    "\nst.\n",
+    "\\Problem name",
+    "\\* ",
+    "\n\\ "
+  ],
+  "sniff_alone": [
+    ".lp"
+  ],
+  "priority": 1,
+  "seps": [
+    "\n"
+  ],
+  "ident": ".?!@$&*'",
+  "scope": "file",
+  "note": "선형 계획(LP, CPLEX 꼴) 파일. 이름 붙은 목표식(obj:) · 제약식(Subject To · Lazy Constraints · User Cuts 안의 c1:) · 일반 제약식(General Constraints) · SOS 묶음 이름을 상수 정의로 읽는다. 변수는 쓰는 자리에서 생기는 것이라 정의로 잡지 않는다. LP 파일은 다른 파일을 가져오거나 부르지 않으므로 줄(가져오기 · 부름)은 내지 않는다. 이름 속 . 은 이름 글자로 둔다(kb2 의 BAL...BW). 못 하는 것: ' ( [ { 가 든 이름(obj(1) · c[1] · R_{a} · c'x · 앞뒤에 붙은 c1' · 'c1 · 'q')은 읽개가 식으로 보아 정의에서 빠진다(작은 파일로 확인, 표본에는 없음). \" 는 이 문법에서 이름 글자가 아니다: \"q\": 는 못 읽은 자리가 생기고 정의 q 로, c\"x: 는 못 읽은 자리가 생기고 이름 c\"x 가 아닌 엉뚱한 정의 x 로 잡힌다(작은 파일로 확인, 표본에는 없음). .lp 는 clingo(답 집합 프로그래밍)와 확장자가 같다: LP 낱말(줄 머리 Subject To · Minimize/Maximize · st · \\Problem name · 줄 머리 \\ 주석 따위)이 앞 8KB 에 있을 때만 맡고(sniff), 그때는 clingo 보다 먼저다(priority 1). clingo 는 sniff 가 없어 늘 맡으므로 lp 가 뒤에 서면 LP 파일까지 모두 clingo 가 가져간다(scip 105df05 의 .lp 40 개가 그랬다). 낱말은 줄 머리에서만 본다 — clingo 주석과 허가 글에도 subject to 가 있다(kr-domains 531ad59 3 개 · asprin e5bd070 1 개). 12-15 에이전트 검사(lp 만 담은 질의 폴더로): dandxy89/lp_parser_rs be52d5f(.lp 98 개, 너무 커서 건너뜀 1 · 못 읽은 자리가 있는 파일 3 — corrupt · invalid · broken 이란 이름의 시험 파일) 정의 2108 — 앞 · 가운데 · 뒤 30 개를 소스와 맞춰 30/30, 모두를 '이름:' 줄과 견줘 2108/2108 맞음. sniff 견줌(12-22, 줄 머리로 바꾼 뒤 · 모든 언어를 함께 둠): .lp 파일 LP 154 개(scip 105df05 40 · lp_parser_rs cf7f469 98 · HiGHS ae2dc9e 16)는 모두 lp 가, clingo 675 개(clingo 2189415 322 · guide 26fba89 81 · kr-domains 531ad59 157 · asprin e5bd070 115)는 모두 clingo 가 맡는다.",
+  "keep_ends": true
+}

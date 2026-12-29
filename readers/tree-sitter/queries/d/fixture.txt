@@ -1,0 +1,254 @@
+=== source/store/base.d
+module store.base;
+
+class Base {
+    void reset() {}
+}
+=== source/store/item.d
+module store.item;
+
+struct Item {
+    string id;
+    void touch() {}
+}
+
+string fmt(string s) { return s; }
+=== source/store/repo.d
+module store.repo;
+
+import store.item;
+import store.base;
+
+class Repo : Base {
+    Item get(string id) {
+        return new Item(id);
+    }
+    static Repo create() {
+        return new Repo();
+    }
+}
+
+void load(string id) {}
+=== source/app/handler.d
+module app.handler;
+
+import std.stdio;
+import store.repo : Repo, load;
+import store.item;
+import fmtmod = store.item;
+
+class Handler {
+    private Repo repo;
+
+    void handle(string id) {
+        Item it = repo.get(id);
+        it.touch();
+        load(id);
+        fmt(id);
+        fmtmod.fmt(id);
+        writeln(id);
+        auto r = Repo.create();
+        this.helper();
+        repo.reset();
+    }
+
+    private void helper() {}
+}
+=== source/diag.d
+module diag;
+
+class Analyzer {
+    void addError(size_t line, string msg) {}
+    void addError(string key, string msg, int[] fixes = null) {}
+    void addError(size_t a, size_t b, size_t c, string msg) {}
+}
+=== source/check.d
+module check;
+
+import diag;
+
+class Check : Analyzer {
+    void run() {
+        addError(1, "a");
+        addError("k", "m", null);
+        addError(1, 2, 3, "m");
+    }
+}
+--- expect
+# module 이름으로 파일을 찾는다(std.stdio 는 저장소 밖)
+source/store/repo.d 3 source/store/item.d item import import-module
+source/store/repo.d 4 source/store/base.d base import import-module
+source/app/handler.d 4 source/store/repo.d repo import import-module
+source/app/handler.d 5 source/store/item.d item import import-module
+source/app/handler.d 6 source/store/item.d item import import-module
+# new Item — import store.item 이 연 이름
+source/store/repo.d 8 source/store/item.d Item call imported
+# 필드 Repo repo · 지역 변수 Item it 의 메서드, reset 은 부모 Base 것
+source/app/handler.d 12 source/store/repo.d get call typed-var-strict EXTRACTED
+source/app/handler.d 13 source/store/item.d touch call typed-var-strict
+source/app/handler.d 20 source/store/base.d reset call typed-var-strict
+# 고른 이름 load · 다 연 모듈의 fmt · 이름 붙인 모듈 fmtmod.fmt
+source/app/handler.d 14 source/store/repo.d load call item
+source/app/handler.d 15 source/store/item.d fmt call imported
+source/app/handler.d 16 source/store/item.d fmt call alias
+# 고른 이름 Repo 의 정적 메서드
+source/app/handler.d 18 source/store/repo.d create call alias
+# 덮어쓰기(overload): 인자 수가 맞는 부모 메서드 줄 — 둘이 맞으면(4줄 · 기본값 있는 5줄) 타입을 봐야 알므로 정의 줄을 비운다
+source/check.d 3 source/diag.d diag import import-module
+source/check.d 7 source/diag.d:- addError call overload-file EXTRACTED
+source/check.d 8 source/diag.d:5 addError call inherited EXTRACTED
+source/check.d 9 source/diag.d:6 addError call inherited
+# writeln 은 std.stdio, this.helper() 는 이 파일 것 — 줄 없음
+
+# --- 변수의 타입은 부른 자리에서 보이는 가장 가까운 선언의 것
+=== yard/parts.d
+module yard.parts;
+
+class Crate {
+    void weigh() {}
+    void label(string text) {}
+    int count(int[] marks...) { return 0; }
+}
+class Pallet {
+    void weigh() {}
+}
+void stack(string a, string b, string c) {}
+void stack(string a, string b) {}
+=== yard/floor.d
+module yard.floor;
+
+import yard.parts;
+
+class Floor {
+    Crate first;
+    Crate[] row;
+
+    void walk(Pallet base, Crate* near) {
+        base.weigh();
+        near.weigh();
+        first.weigh();
+        foreach (Crate one; row) one.weigh();
+        foreach (one; row) one.weigh();
+        auto made = new Pallet();
+        made.weigh();
+        auto found = pick();
+        found.label("x");
+        row.label("x");
+        near.label("wait... = done");
+        near.label("a", "b");
+        near.count(1, 2, 3);
+    }
+    void again(Crate base) {
+        base.weigh();
+    }
+    void tell() {
+        stack("one... two", "b");
+    }
+}
+--- expect
+yard/floor.d 3 yard/parts.d parts import import-module
+# 같은 이름 base 가 walk 에서는 Pallet, again 에서는 Crate · 포인터 · 필드 · 타입 적은 foreach · new
+yard/floor.d 10 yard/parts.d:9 weigh call typed-var-strict EXTRACTED
+yard/floor.d 11 yard/parts.d:4 weigh call typed-var-strict
+yard/floor.d 12 yard/parts.d:4 weigh call typed-var-strict
+yard/floor.d 13 yard/parts.d:4 weigh call typed-var-strict
+yard/floor.d 15 yard/parts.d:8 Pallet call imported
+yard/floor.d 16 yard/parts.d:9 weigh call typed-var-strict
+yard/floor.d 25 yard/parts.d:4 weigh call typed-var-strict
+# 타입을 적지 않은 foreach (one; row) · auto found = pick() · 배열 Crate[] row 는 타입을 모른다 — 확정하지 않는다
+yard/floor.d 14 yard/parts.d weigh call typed-var INFERRED
+yard/floor.d 18 yard/parts.d label call unique-method INFERRED
+yard/floor.d 19 yard/parts.d label call unique-method INFERRED
+# 글자 안의 ... 과 = 는 인자 수를 흐리지 않고, 인자 수가 안 맞으면 확정하지 않는다. 남는 인자(int[] marks...)는 몇 개든 맞다
+yard/floor.d 20 yard/parts.d label call typed-var-strict EXTRACTED
+yard/floor.d 21 yard/parts.d label call typed-var-strict INFERRED
+yard/floor.d 22 yard/parts.d count call typed-var-strict EXTRACTED
+yard/floor.d 28 yard/parts.d:12 stack call imported EXTRACTED
+
+# --- 물려받은 메서드(inherited): 한 파일에 부모와 할아버지가 함께 있고 둘 다 refresh 를 적으면 가까운 부모(SwitchMenu, 6)의 것이다
+=== source/app/menu.d
+module app.menu;
+class Menu {
+    void refresh() {}
+}
+class SwitchMenu : Menu {
+    override void refresh() {}
+}
+=== source/app/nfc.d
+module app.nfc;
+import app.menu;
+class Nfc : SwitchMenu {
+    void run() {
+        this.refresh();
+    }
+}
+--- expect
+source/app/nfc.d 2 source/app/menu.d menu import import-module
+source/app/nfc.d 5 source/app/menu.d:6 refresh call inherited EXTRACTED
+
+# --- 매개변수의 타입은 몸이 있는 함수의 것만: delegate · function 타입 속의 cur(Store)는 이 자리의 변수가 아니고, 함수 글자의 cur 는 그 글자 안에서만 보인다.
+#     타입 없는 매개변수(cur) 가 바깥 cur 를 가리면 확정하지 않는다. auto x = cast(Foo) y 의 x 는 Foo 이고, cast(Foo[]) 는 Foo 가 아니다
+=== source/m/a.d
+module m.a;
+class Store {
+    void save() {}
+}
+class Other {
+    void save() {}
+}
+=== source/m/b.d
+module m.b;
+import m.a;
+void around(Other cur, void delegate(Store cur) done) {
+    cur.save();
+}
+void after(Other cur, Store[] rows) {
+    rows.each!((Store cur) { cur.save(); });
+    rows.map!((cur) => cur.save());
+    cur.save();
+}
+class K {
+    Other cur;
+    void delegate(Store cur) cb;
+    void run() { cur.save(); }
+}
+void casted(Object raw, Object[] all) {
+    auto cur = cast(Store) raw;
+    auto many = cast(Store[]) all;
+    cur.save();
+    many.save();
+}
+--- expect
+source/m/b.d 2 source/m/a.d a import import-module
+source/m/b.d 4 source/m/a.d:6 save call typed-var-strict EXTRACTED
+source/m/b.d 7 source/m/a.d:3 save call typed-var-strict EXTRACTED
+source/m/b.d 8 source/m/a.d:3 save call unique-method INFERRED
+source/m/b.d 9 source/m/a.d:6 save call typed-var-strict EXTRACTED
+source/m/b.d 14 source/m/a.d:6 save call typed-var-strict EXTRACTED
+source/m/b.d 19 source/m/a.d:3 save call typed-var-strict EXTRACTED
+source/m/b.d 20 source/m/a.d:3 save call unique-method INFERRED
+=== source/io/disk.d
+module io.disk;
+
+interface Disk {
+    void format(int n);
+    int size();
+}
+=== source/io/mock.d
+module io.mock;
+
+import io.disk;
+
+class Mock : Disk {
+    override void format(int n) {}
+}
+
+unittest {
+    scope d = new Mock();
+    d.format(1);
+    d.size();
+}
+--- expect
+source/io/mock.d 3 source/io/disk.d disk import import-module
+# 제 파일의 Mock 이 덮어쓴 format 은 이 파일 것이다 — 부모의 선언으로 넘어가지 않는다(11 줄 없음). 덮어쓰지 않은 size 는 부모 것
+source/io/mock.d 12 source/io/disk.d size call typed-var-strict EXTRACTED

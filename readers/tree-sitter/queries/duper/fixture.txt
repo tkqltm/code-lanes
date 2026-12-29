@@ -1,0 +1,28 @@
+=== config/app.duper
+// 앱 설정
+AppConfig({
+  name: "demo",
+  server: {
+    host: "localhost",
+    port: 8080,
+    tls: Tls({ cert: "certs/server.pem" }),
+  },
+  "log-level": { level: "info" },
+  r#"raw key"#: { on: true },
+  "": { empty: true },
+  extends: "base.duper",
+  include: "./base.duper",
+  plugins: [ { name: "a" } ],
+  pair: ({ x: 1 }, 2),
+})
+=== config/base.duper
+{
+  server: { host: "0.0.0.0" },
+  database: { url: "postgres://db" },
+}
+=== certs/server.pem
+x
+--- expect
+# Duper 에는 가져오기 · 부름이 없다 — 어떤 줄이 나와도 틀림이다
+# app.duper 13 · 14줄 "base.duper" · "./base.duper" 는 그냥 글 값 — 그 파일이 있어도 잇지 않는다
+# 6줄 tls 의 cert 경로 글도 잇지 않는다. 두 파일에 같은 절 이름 server 가 있어도 서로 잇지 않는다

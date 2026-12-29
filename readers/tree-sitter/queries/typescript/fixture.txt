@@ -1,0 +1,297 @@
+=== package.json
+{ "name": "acme", "private": true, "workspaces": ["packages/*"] }
+=== packages/kit/package.json
+{ "name": "@acme/kit", "version": "2.1.0", "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }, "./date": "./src/date.ts" } }
+=== packages/kit/src/index.ts
+export * from './core.js'
+export { clone } from './clone.js'
+export { up as raise } from './text.js'
+export * as text from './text.js'
+=== packages/kit/src/core.ts
+export function clone(x: number) { return x }
+export function open(x: number) { return x }
+=== packages/kit/src/clone.ts
+import { clone as base } from './core.js'
+export function clone(x: string) { return x }
+export const twice = (x: number) => base(base(x))
+=== packages/kit/src/text.ts
+export function up(s: string) { return s }
+export function down(s: string) { return s }
+=== packages/kit/src/date.ts
+export function today() { return 1 }
+=== packages/app/package.json
+{ "name": "app", "dependencies": { "@acme/kit": "workspace:*" } }
+=== packages/app/src/main.ts
+import { clone, open as start, raise, text } from '@acme/kit'
+import * as kit from '@acme/kit'
+import { today } from '@acme/kit/date'
+import { hidden } from '@acme/kit/src/core'
+import { twice } from '@acme/other'
+clone('a')
+start(1)
+raise('a')
+text.down('a')
+kit.open(1)
+kit.text.up('a')
+today()
+hidden()
+twice(1)
+=== packages/old/package.json
+{ "name": "old", "dependencies": { "@acme/kit": "^1.0.0" } }
+=== packages/old/main.ts
+import { open } from '@acme/kit'
+open(1)
+=== def/store.ts
+function makeStore() { return 1 }
+export default makeStore
+export function reset() {}
+=== def/shape.ts
+export default class Shape { area() { return 1 } }
+=== def/text.ts
+function upper(s: string) { return s }
+function plain(s: string) { return s }
+export { upper as default, plain as raw }
+=== def/wrap.ts
+import { memo } from 'react'
+function Card() {}
+export default memo(Card)
+=== def/old.js
+function build() {}
+function other() {}
+module.exports = build
+=== def/index.ts
+export { default } from './store.js'
+export { default as Box } from './shape.js'
+export * from './text.js'
+import paint from './text.js'
+export { paint }
+=== def/use.ts
+import create, { Box, raw, paint } from './index.js'
+import up from './text.js'
+import Card from './wrap.js'
+import Tile from './wrap.js'
+import { default as fresh } from './store.js'
+create()
+new Box()
+raw('a')
+paint('a')
+up('a')
+Card()
+Tile()
+fresh()
+=== def/use.js
+const make = require('./old')
+make()
+=== def/all.js
+export { default as Sq } from './shape.js'
+export { default } from './store.js'
+=== def/uses.js
+import store, { Sq } from './all.js'
+import { default as again } from './all.js'
+store()
+new Sq()
+again()
+=== dollar/dom.ts
+export function $(s: string) {}
+export class $Box {}
+export function Box() {}
+export { $Box as b, lost as c };
+=== dollar/use.ts
+import { $, b as Box, c as $c } from './dom';
+$('#a');
+new Box();
+$c();
+=== cast/api.ts
+type Fn = (n: number) => number;
+export const paint = ((n) => n) as Fn;
+export const twice = ((n) => n) as unknown as Fn;
+export const fits = ((n) => n) satisfies Fn;
+export const old = <Fn>((n) => n);
+export const now = (() => 3)();
+=== cast/use.ts
+import { paint, twice, fits, old, now } from './api';
+paint(1);
+twice(1);
+fits(1);
+old(1);
+now.toFixed();
+--- expect
+# 괄호 · as · satisfies · <T> 만 씌운 함수도 함수다. 바로 부른 것은 값
+cast/use.ts 1 cast/api.ts api import import-path
+cast/use.ts 2 cast/api.ts paint call item EXTRACTED
+cast/use.ts 3 cast/api.ts twice call item EXTRACTED
+cast/use.ts 4 cast/api.ts fits call item EXTRACTED
+cast/use.ts 5 cast/api.ts old call item EXTRACTED
+# `$` 는 이름 글자다 — 떼면 $Box 와 Box 가 한 이름이 된다
+dollar/use.ts 1 dollar/dom.ts dom import import-path
+dollar/use.ts 2 dollar/dom.ts $ call item EXTRACTED
+dollar/use.ts 3 dollar/dom.ts Box call item EXTRACTED
+# 저쪽에서 무엇인지 모르는 이름은 우연히 같은 이름으로 잇지 않는다
+dollar/use.ts 4 dollar/dom.ts $c call item-file INFERRED
+# ./x.js 로 적은 것은 저장소의 x.ts 다
+packages/kit/src/index.ts 1 packages/kit/src/core.ts core import import-path
+packages/kit/src/index.ts 2 packages/kit/src/clone.ts clone import import-path
+packages/kit/src/index.ts 3 packages/kit/src/text.ts text import import-path
+packages/kit/src/index.ts 4 packages/kit/src/text.ts text import import-path
+packages/kit/src/clone.ts 1 packages/kit/src/core.ts core import import-path
+# 바꿔 가져온 이름은 진짜 이름의 정의로 — 이 파일에도 clone 이 있지만 base 는 core 의 것이다
+packages/kit/src/clone.ts 3 packages/kit/src/core.ts:1 base call item EXTRACTED
+# 저장소 안 꾸러미의 이름 — dist/index.js 는 빌드한 뒤에 생기니 그 바탕 src/index.ts 로
+packages/app/src/main.ts 1 packages/kit/src/index.ts index import import-package
+packages/app/src/main.ts 2 packages/kit/src/index.ts index import import-package
+packages/app/src/main.ts 3 packages/kit/src/date.ts date import import-path
+# 골라 내보낸 clone 이 export * 로 온 core 의 clone 을 가린다
+packages/app/src/main.ts 6 packages/kit/src/clone.ts:2 clone call reexport EXTRACTED
+packages/app/src/main.ts 7 packages/kit/src/core.ts:2 start call reexport EXTRACTED
+packages/app/src/main.ts 8 packages/kit/src/text.ts:1 raise call reexport EXTRACTED
+packages/app/src/main.ts 9 packages/kit/src/text.ts:2 down call reexport EXTRACTED
+packages/app/src/main.ts 10 packages/kit/src/core.ts:2 open call reexport EXTRACTED
+packages/app/src/main.ts 11 packages/kit/src/text.ts:1 up call reexport EXTRACTED
+packages/app/src/main.ts 12 packages/kit/src/date.ts:1 today call item EXTRACTED
+# exports 에 없는 @acme/kit/src/core · 저장소에 없는 @acme/other · 다른 판을 바라는 packages/old 는 줄 없음
+# 기본 내보내기 — 받은 이름이 무엇이든 내보낸 정의로. export { default } · export { default as Box } 도 따라간다
+def/index.ts 1 def/store.ts store import import-path
+def/index.ts 2 def/shape.ts shape import import-path
+def/index.ts 3 def/text.ts text import import-path
+def/index.ts 4 def/text.ts text import import-path
+def/use.ts 1 def/index.ts index import import-path
+def/use.ts 2 def/text.ts text import import-path
+def/use.ts 3 def/wrap.ts wrap import import-path
+def/use.ts 4 def/wrap.ts wrap import import-path
+def/use.ts 5 def/store.ts store import import-path
+def/use.js 1 def/old.js old import import-path
+def/use.ts 6 def/store.ts:1 create call reexport EXTRACTED
+def/use.ts 7 def/shape.ts:1 Box call reexport EXTRACTED
+def/use.ts 8 def/text.ts:2 raw call reexport EXTRACTED
+def/use.ts 9 def/text.ts:1 paint call reexport EXTRACTED
+def/use.ts 10 def/text.ts:1 up call item EXTRACTED
+# memo(Card) 처럼 감싼 것은 받은 이름이 그 파일의 정의와 같을 때만 정의로 간다
+def/use.ts 11 def/wrap.ts:2 Card call item EXTRACTED
+def/use.ts 12 def/wrap.ts Tile call item-file INFERRED
+def/use.ts 13 def/store.ts:1 fresh call item EXTRACTED
+def/use.js 2 def/old.js:1 make call item EXTRACTED
+# 자바스크립트 문법은 default 를 이름이 아니라 낱말로 준다
+def/all.js 1 def/shape.ts shape import import-path
+def/all.js 2 def/store.ts store import import-path
+def/uses.js 1 def/all.js all import import-path
+def/uses.js 2 def/all.js all import import-path
+def/uses.js 3 def/store.ts:1 store call reexport EXTRACTED
+def/uses.js 4 def/shape.ts:1 Sq call reexport EXTRACTED
+def/uses.js 5 def/store.ts:1 again call reexport EXTRACTED
+=== src/schemas.ts
+export const make = (inst: any) => {
+  inst._zod.parse = (payload: any) => payload;
+  return inst;
+};
+function format(v: any) { return v; }
+export const log = (v: any) => format(v);
+function deflt() {}
+const ext = make(1);
+export default ext;
+=== src/parse.ts
+const build = (n: number) => (v: any) => v;
+export const parse = build(1);
+export const format = build(2);
+=== src/core.ts
+export function transform() {}
+export function input() {}
+export function $input() {}
+=== src/local.ts
+export function transform() {}
+=== src/index.ts
+import { transform } from './local';
+export const use = () => transform();
+export * from './schemas';
+export * from './parse';
+export * from './core';
+export { default as deflt } from './schemas';
+=== src/both.ts
+export { transform } from 'ext';
+export * from './core';
+=== src/use.ts
+import * as z from './index';
+import { parse as p, format, transform, deflt, $input, input } from './index';
+import { transform as far } from './both';
+z.parse(1);
+p(1);
+format(1);
+z.format(1);
+transform();
+z.transform();
+deflt();
+$input();
+input();
+far();
+=== src/hide.ts
+import { input, transform as t } from './core';
+import * as c from './core';
+export const one = (input: () => void) => input();
+export function two({ t }: any) { return t(); }
+export function three(list: any[]) {
+  for (const c of list) c.input();
+  try { t(); } catch (t) { t(); }
+  { const input = list[0]; input(); }
+  return input();
+}
+=== src/again.ts
+export { transform as fetch } from './core';
+fetch('/x');
+=== src/shapes.ts
+export interface Emitter { on(): void }
+export class Panel {}
+=== src/makers.ts
+export function Emitter() { return 1; }
+export function Panel() { return 2; }
+=== src/shared.ts
+export * from './makers';
+export * from './shapes';
+=== src/shared2.ts
+export * from './makers';
+export type * from './shapes';
+=== src/draw.ts
+import { Emitter } from './shared';
+import { Panel } from './shared2';
+Emitter();
+Panel();
+--- expect
+# 모듈이 내놓은 것만 밖에서 보인다. schemas.ts 의 parse(함수 안에서 속성에 넣은 것) · format · deflt(내놓지 않은 함수)는 과녁이 아니다 —
+# parse.ts 가 내놓은 parse · format 은 함수를 돌려받은 값이라 그 파일까지, default 로 내놓은 ext 도 값이다
+src/index.ts 1 src/local.ts local import import-path
+src/index.ts 2 src/local.ts:1 transform call item EXTRACTED
+src/index.ts 3 src/schemas.ts schemas import import-path
+src/index.ts 4 src/parse.ts parse import import-path
+src/index.ts 5 src/core.ts core import import-path
+src/index.ts 6 src/schemas.ts schemas import import-path
+src/both.ts 2 src/core.ts core import import-path
+src/use.ts 1 src/index.ts index import import-path
+src/use.ts 2 src/index.ts index import import-path
+src/use.ts 3 src/both.ts both import import-path
+src/use.ts 4 src/parse.ts parse call alias-file INFERRED
+src/use.ts 5 src/parse.ts p call item-file INFERRED
+src/use.ts 6 src/parse.ts format call item-file INFERRED
+src/use.ts 7 src/parse.ts format call alias-file INFERRED
+# index.ts 가 제가 쓰려고 가져온 transform 은 내놓은 것이 아니다 — `export *` 로 온 core.ts 의 것
+src/use.ts 8 src/core.ts:1 transform call reexport EXTRACTED
+src/use.ts 9 src/core.ts:1 transform call reexport EXTRACTED
+src/use.ts 10 src/schemas.ts deflt call item-file INFERRED
+# $ 는 이름 글자다
+src/use.ts 11 src/core.ts:3 $input call reexport EXTRACTED
+src/use.ts 12 src/core.ts:2 input call reexport EXTRACTED
+# 밖에서 받아 내놓은 이름이 `export *` 의 같은 이름을 가린다 — core.ts 의 transform 이 아니다
+src/use.ts 13 src/both.ts far call item-file INFERRED
+src/hide.ts 1 src/core.ts core import import-path
+src/hide.ts 2 src/core.ts core import import-path
+# 가져온 이름을 매개변수 · 꺼낸 이름 · for 의 이름 · catch · 블록 안 const 가 가린 자리(3 · 4 · 6줄, 7줄의 뒤 것, 8줄)는 줄 없음
+src/hide.ts 7 src/core.ts:1 t call item EXTRACTED
+src/hide.ts 9 src/core.ts:2 input call item EXTRACTED
+# `export { a as fetch } from` 은 이 파일에 이름을 묶지 않는다 — 2줄 fetch 는 전역 함수다
+src/again.ts 1 src/core.ts core import import-path
+src/shared.ts 1 src/makers.ts makers import import-path
+src/shared.ts 2 src/shapes.ts shapes import import-path
+src/shared2.ts 1 src/makers.ts makers import import-path
+src/shared2.ts 2 src/shapes.ts * use import-path
+src/draw.ts 1 src/shared.ts shared import import-path
+src/draw.ts 2 src/shared2.ts shared2 import import-path
+# 두 모듈이 같은 이름을 내놓아도 하나가 타입뿐이거나 `export type *` 로 왔으면 부르는 것은 하나다
+src/draw.ts 3 src/makers.ts:1 Emitter call reexport EXTRACTED
+src/draw.ts 4 src/makers.ts:2 Panel call reexport EXTRACTED

@@ -1,0 +1,98 @@
+{
+  "grammar": "swift",
+  "walk": true,
+  "new_assign": true,
+  "new_assign_home": "global",
+  "exts": [
+    ".swift"
+  ],
+  "self_names": [
+    "self",
+    "Self",
+    "super"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "global",
+  "bare": "both",
+  "func_values": {
+    "literal": [
+      "lambda_literal"
+    ],
+    "block": [
+      "function_body",
+      "lambda_literal",
+      "computed_property",
+      "willset_didset_block"
+    ]
+  },
+  "note": "모듈 = 타깃 통째라 가져오지 않은 이름도 저장소 전체에서 찾는다(그 이름이 하나뿐일 때). import 는 모듈 이름이라 파일로 풀지 않고, 가져온 모듈 이름을 받는 쪽으로 쓴 부름(Foundation.x)은 밖으로 본다. extension 몸의 func 은 그 타입의 메서드. let x: Foo · let x = Foo() · 매개변수 타입으로 x.m() 을 찾는다. 프로토콜 기본 구현 · 오버로드 · .init 같은 암묵 멤버 · 클로저 받는 쪽은 못 가린다. 만든 값 대입(new-assign): `let x = Foo(…)` · `var x = Foo()` 로 이름을 정한 자리가 부름을 둘러싼 함수 안(없으면 바깥 함수 · 파일 맨 위)에서 모두 같은 타입을 만든 것이면 `x.m()` 을 그 타입에 직접 정의된 m(extension 포함) 하나로 확정한다. 타입은 저장소에 그 이름의 정의가 하나뿐일 때만. 적어 둔 타입 · 매개변수 · 클로저 매개변수 · if/guard let · for in · 패턴 · 다시 대입이 섞이면 쓰지 않는다. 오버로드(겹이름) · 물려받은 메서드는 잇지 않는다. 잰 값(손 채점 + 글자 훑기 확인, 컴파일러 정답 없음): Alamofire 940 줄 가운데 손으로 본 약 54 줄과 글자 훑기에서 틀림 0(940 줄 중 774 줄이 시험 도우미 클래스 하나라 넓게 퍼진 값은 아님). 같은 말뭉치에서 변수가 새로 만든 타입의 메서드를 부르는 곳 250 중 확정 0 → 128. 타입으로 증명하기(prove, 12-22): 적어 둔 타입 · 속성 타입 · 만든 값 · if/guard let 으로 벗긴 값의 타입을 따라가 받는 쪽 타입을 하나로 정하고, 그 타입(extension 포함)과 부모에서 인자 수(뒤따르는 클로저 포함)가 맞는 정의가 하나일 때만 확정한다. 클로저 매개변수 · 튜플로 푼 이름 · 타입 매개변수 · 저장소 밖 부모가 끼면 증명하지 않는다. 증명한 과녁이 부른 파일 자신이면 다른 파일을 가리키던 짐작 줄은 뺀다. 잰 값(소스를 직접 열어 봄, 컴파일러 정답 없음): Alamofire 와 맞추는 데 쓰지 않은 vapor 에서 무작위로 typed-recv 70 · typed-func 62 · typed-new 62 · typed-self 62 · typed-static 69 줄, 틀림 0. 부름 결과를 따라가는 typed-chain 은 본 52 줄이 다 맞았지만 60 줄이 안 돼 짐작으로 둔다. 확정 몫: Alamofire 22% → 73%, vapor 5% → 48%. 아직 짐작: 인자 이름표만 다른 겹이름, 프로토콜 기본 구현, 시험 매크로 안의 부름.",
+  "grades": {
+    "new-assign": "EXTRACTED",
+    "typed-new": "EXTRACTED",
+    "typed-self": "EXTRACTED",
+    "typed-recv": "EXTRACTED",
+    "typed-static": "EXTRACTED",
+    "typed-func": "EXTRACTED"
+  },
+  "arity": {
+    "after_eq": true,
+    "kinds": [
+      "parameter",
+      "value_argument",
+      "lambda_literal"
+    ],
+    "inherit": [
+      "override"
+    ]
+  },
+  "prove": {
+    "types": "swift",
+    "scopes": [
+      "function_declaration",
+      "init_declaration",
+      "deinit_declaration",
+      "subscript_declaration",
+      "protocol_function_declaration",
+      "lambda_literal",
+      "function_body",
+      "statements",
+      "if_statement",
+      "for_statement",
+      "while_statement",
+      "repeat_while_statement",
+      "do_statement",
+      "catch_block",
+      "switch_entry",
+      "computed_property",
+      "computed_getter",
+      "computed_setter",
+      "computed_modify",
+      "willset_clause",
+      "didset_clause"
+    ],
+    "through": [
+      "try_expression",
+      "await_expression"
+    ],
+    "supers": [
+      "super"
+    ],
+    "type_words": [
+      "any ",
+      "some ",
+      "inout ",
+      "borrowing ",
+      "consuming ",
+      "__owned "
+    ],
+    "not_types": [
+      "Any",
+      "AnyObject"
+    ],
+    "self_types": [
+      "Self"
+    ]
+  }
+}

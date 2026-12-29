@@ -1,0 +1,14 @@
+{
+  "grammar": "dshl",
+  "exts": [".dshl"],
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "exts": [""],
+    "roots": [""],
+    "suffix": true,
+    "dup_tail": true
+  },
+  "note": "Dagor 셰이더 말(DSHL). 표본: DagorEngine(9639942d, .dshl 243 파일 · 못 읽은 파일 1). 정의: 셰이더 · 블록 · 렌더 패스(class), 매크로(macro), 전역 · 셰이더 변수와 sampler · bool(const — local 변수는 빼고, interval 은 변수에 붙는 값 나눔이라 따로 정의로 세지 않음). 이름이 여럿인 셰이더(shader a, b { … })는 이름마다 정의지만 안 변수의 담는 곳은 두지 않는다. 줄: include \"x.dshl\"(쓴 파일 폴더에 있고 그 꼬리의 파일이 저장소에 하나뿐이면 import-path, 아니면 경로 꼬리로 찾은 짐작 import-suffix — 꼬리가 같은 파일이 둘 이상이면 쓴 파일 폴더에 있어도 짐작이다: path.dup_tail), 매크로 부름 X(…), supports 블록 이름. 에이전트 검사(소스와 맞춤): 방식마다 앞 · 가운데 · 뒤 30 줄씩 150 줄 틀림 0, supports 줄 39 줄 틀림 0, 정의 90 개 틀림 0. 못 하는 것: 컴파일러 설정(_build/*.blk 의 incDir)의 넣기 폴더 차례는 읽지 않는다 — 그래서 같은 꼬리 파일이 둘 이상이면 어느 것이 들어가는지 모르고(실제 저장소 DagorEngine 에서 이 꼴의 확정 import 4 줄과 그 파일로 가는 부름 2 줄이 틀린 것이 확인됐다 — 검사에서 확인됨) 짐작으로 둔다. 쓴 파일 폴더에 없으면 저장소에서 꼬리가 같은 파일이 하나일 때만 짐작으로 잇는다. hlsl { … } 안 HLSL 코드(함수 · 부름)는 읽지 않는다. 셰이더 변수를 쓰는 자리(a@f4 = b)와 interval 조건은 잇지 않는다. 넣는 쪽이 먼저 넣어 줄 것으로 믿고 스스로 넣지 않는 _inc 파일의 매크로 부름은 이름이 저장소에 하나뿐일 때만 짐작(unique-global)."
+}

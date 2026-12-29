@@ -1,0 +1,17 @@
+=== policy/allow.cel
+// 사람 확인 규칙
+request.auth.claims.email.endsWith('@example.com') &&
+  size(request.path) > 1 &&
+  isAdmin(request.auth) ? [1, 2].map(x, x * 2) : has(request.headers.x)
+=== policy/limits.cel
+resource.labels.all(k, k.startsWith('app')) && int(resource.size) < 10u
+=== host/funcs.go
+package host
+
+func isAdmin(a any) bool { return true }
+
+func size(v any) int { return 0 }
+--- expect
+# CEL 파일에는 정의 · 가져오기가 없다. 함수는 품은 프로그램이 이름 글로 등록한다(cel.Function("isAdmin", …)) — 지도 선이 나오면 틀림이다
+# policy/allow.cel 3 의 size · 4 의 isAdmin 은 host/funcs.go 의 같은 이름 Go 함수로 잇지 않는다(이름만 같다 — 등록을 읽지 않는다) — 줄 없음
+# policy/limits.cel 의 startsWith · all · int 는 CEL 기본 함수다 — 줄 없음

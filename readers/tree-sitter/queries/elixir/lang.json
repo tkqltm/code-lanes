@@ -1,0 +1,24 @@
+{
+  "grammar": "elixir",
+  "exts": [
+    ".ex",
+    ".exs"
+  ],
+  "seps": [
+    ".",
+    ":"
+  ],
+  "ident": "?!",
+  "scope": "file",
+  "overload": true,
+  "arity": { "opt": ["\\\\"] },
+  "arity_unsure": true,
+  "module": {
+    "seps": [
+      "."
+    ],
+    "by_def": true
+  },
+  "value_once": true,
+  "note": "defmodule A.B 의 이름으로 모듈을 찾는다(파일 이름과 상관없이). defmodule 이름은 find 에도 나온다(이름만 보임 · 부름 과녁은 아님). A.B.f() · B.f() 는 끝 이름이 B 인 모듈의 f 로, 같은 끝 이름이 여럿이면 alias · import 한 쪽으로 좁힌다. import A.B 는 그 파일 이름을 열고 only: 는 고른 이름만. def · defp · defmacro · defdelegate 를 정의로, %A.B{} 는 그 모듈로 잇는다. 받는 쪽이 변수 · :erlang 모듈 · __MODULE__ 인 부름, use 가 넣는 이름, alias A.{B, C} 는 못 읽는다. 받는 쪽 끝 조각만 견줘 Mix.Project 가 저장소의 X.Project 로 갈 수 있고(파일만 맞으면 INFERRED), 핵심 코드가 이름 끝 ! · ? 를 떼어 f! 와 f 를 한 이름으로 본다."
+}

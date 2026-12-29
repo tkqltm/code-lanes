@@ -1,0 +1,33 @@
+{
+  "grammar": "alloy",
+  "exts": [
+    ".als"
+  ],
+  "seps": [
+    "/"
+  ],
+  "scope": "file",
+  "open_import": true,
+  "self_names": [
+    "this"
+  ],
+  "path": {
+    "exts": [
+      ".als"
+    ],
+    "suffix": true
+  },
+  "module": {
+    "by_path": true,
+    "seps": [
+      "/"
+    ]
+  },
+  "grades": {
+    "import-module": "INFERRED",
+    "imported": "INFERRED"
+  },
+  "ident": "\"",
+  "keep_ends": true,
+  "note": "sig(class) · 필드(const) · enum 과 그 값 · pred · fun · assert · 이름 있는 fact · let 을 정의로 읽는다. 가져오기: open a/b/c [T] as x. Alloy 는 module 선언 이름에 든 / 수만큼 쓴 파일 폴더에서 위로 올라간 곳을 뿌리로 삼는다. module 이름에 / 가 없거나 module 선언이 없는 파일은 뿌리가 쓴 파일 폴더라 쓴 파일 폴더 + 경로 + .als 로 확정해 푼다(import-path). module chapter6/memory/x 처럼 이름에 / 가 든 파일은 질의가 파일 글의 줄 머리 module 줄을 보고 따로 받아(@module) 쓴 파일 폴더는 보지 않고, 저장소 뿌리 + 경로(import-module) → 경로 꼬리(import-suffix) 차례로 찾는다. 위 폴더 뿌리를 셈하지는 못해 저장소 뿌리가 Alloy 뿌리와 다를 수 있으므로 둘 다 짐작(INFERRED — grades 로 import-module 을 낮춤)이고, 그 가져오기로 이은 부름도 짐작(alias · imported INFERRED)이다. 그래서 이런 파일이 쓴 파일 폴더의 같은 경로 파일로 틀리게 확정(EXTRACTED) 잇지 않는다(fixture nest/x.als). module 줄이 줄 머리에 있지 않으면(/* 주석 */ module a/b 처럼 한 줄에 쓰면) 이 가름을 못 해 쓴 파일 폴더에서 확정으로 찾을 수 있고, 여러 줄 주석 안에 줄 머리가 module a/b 인 글이 있으면 / 없는 파일도 짐작 쪽으로 간다(표본에서는 둘 다 0 파일 — module 이름에 / 가 든 63 파일을 첫 module 줄로 따로 세어 같음). 파일 맨 앞 BOM 바로 뒤의 module a/b 는 줄 머리로 보아 제대로 가른다(시험으로 확인). util/ordering 같은 기본 라이브러리는 저장소 밖이라 잇지 않는다(저장소에 …/util/ordering.als 사본이 있으면 꼬리로 짐작해 이을 수 있다). 부름: 상자 잇기 f[x] · 별칭 x/f[y] 의 머리, run f · check a 의 이름, sig A extends B · sig A in B + C 의 부모 sig. open 한 모듈의 이름은 별칭이 있어도 한정어 없이 닿는다고 본다(imported — 짐작이다: Alloy 는 같은 이름 pred · fun 을 인자 타입으로 가르는데 타입을 읽지 않아 합성 입력에서 틀린 것이 확인돼 grades 로 INFERRED 로 낮췄다. 표본 23/23 은 맞았다). 같은 파일 정의(필드 포함)가 먼저라 줄을 내지 않는다. 한정어 없는 이름을 두 가져온 모듈이 함께 정의하면(Alloy 는 인자 타입으로 가른다) 하나로 정하지 않고 후보(ambiguous)로 낸다. 못 하는 것: 필드 · 매개변수 · 식 안의 sig 이름 쓰기(x: Node · n.edges)와 점 잇기로 부른 pred(x.f[y]), 이항 꼴 a fun/add b, 별칭 없는 open 의 경로 한정 이름(m/f — 별칭으로 묶지 않는다), 큰따옴표가 든 이름(c\" · m\"d — 정의 · 부름에서 통째로 빠진다. Alloy 에서 w\" 와 w 는 다른 이름이라, 끝의 \" 를 떼어 w 로 잘못 잇지 않도록 \" 를 이름 글자로 두고 떼지 않는다(ident · keep_ends — fixture quote/). 표본에서 이 때문에 빠지는 정의는 12 개(chord.als · chord2.als 의 NextCorrect\" 따위, java-map.als 의 Map.put\" 따위)이고 그은 줄은 그대로다), 작은따옴표 붙은 선언 이름(pred k' 는 k 로 적혀 다른 파일의 k[x] 가 k' 정의로 이어진다 — 같은 파일에 pred k 가 뒤에 따로 있어도 앞쪽 k' 줄로 간다. 둘 다 시험으로 확인, 표본 정의 4942 개 가운데 이런 선언 0 개). 가져온 모듈의 private 정의도 과녁이 될 수 있고, 매개변수 · 지역 이름이 가져온 모듈의 pred 와 같은 이름으로 상자 잇기를 하면 그 pred 로 잘못 잇는다(표본에서는 0 줄). 잰 값(12-15, 표본 AlloyTools/models 886447d · practicalalloy/models f45f0b3, .als 308 파일, 못 읽은 파일 0, 그은 줄 59 — module 이름 가름 · keep_ends 를 넣은 뒤 다시 돌려도 출력이 바이트까지 같다): 에이전트 검사로 import-path 15/15 · import-suffix 5/5 · alias 16/16 · imported 23/23 맞음. 가져오기 20 줄은 Alloy 의 경로 규칙(module 이름의 / 수만큼 위 폴더)을 따로 계산한 과녁과도 모두 같다."
+}

@@ -1,0 +1,120 @@
+=== llmc/cuda_common.cuh
+#pragma once
+#include <cuda_runtime.h>
+
+#define cudaCheck(err) cuda_check((err), __FILE__, __LINE__)
+void cuda_check(cudaError_t error, const char* file, int line);
+
+__device__ inline float gelu(float x) { return x * 0.5f; }
+=== llmc/cuda_common.cu
+#include "cuda_common.cuh"
+#include <cstdio>
+
+void cuda_check(cudaError_t error, const char* file, int line) {
+  if (error != cudaSuccess) {
+    printf("[CUDA ERROR] at file %s:%d\n", file, line);
+  }
+}
+=== llmc/gelu.cuh
+#pragma once
+#include "cuda_common.cuh"
+
+__global__ void gelu_forward_kernel(float* out, const float* inp, int N);
+void gelu_forward(float* out, const float* inp, int N, cudaStream_t stream);
+=== llmc/gelu.cu
+#include "gelu.cuh"
+
+__global__ void gelu_forward_kernel(float* out, const float* inp, int N) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i < N) { out[i] = gelu(inp[i]); }
+}
+
+void gelu_forward(float* out, const float* inp, int N, cudaStream_t stream) {
+  const int block_size = 128;
+  const int grid_size = (N + block_size - 1) / block_size;
+  gelu_forward_kernel<<<grid_size, block_size, 0, stream>>>(out, inp, N);
+  cudaCheck(cudaGetLastError());
+}
+=== llmc/utils.h
+#ifndef UTILS_H
+#define UTILS_H
+#include <stdlib.h>
+void* malloc_check(size_t size);
+#endif
+=== llmc/utils.c
+#include "utils.h"
+void* malloc_check(size_t size) { return malloc(size); }
+=== train_gpt2.cu
+#include "llmc/gelu.cuh"
+#include "llmc/utils.h"
+
+int main() {
+  float* d_out;
+  cudaCheck(cudaMalloc(&d_out, 1024 * sizeof(float)));
+  gelu_forward_kernel<<<1, 32>>>(d_out, d_out, 32);
+  gelu_forward(d_out, d_out, 1024, 0);
+  float* h = (float*)malloc_check(1024);
+  return 0;
+}
+=== llmc/packed.cuh
+#pragma once
+
+template <class T>
+struct Packed128 {
+  __device__ static Packed128 zeros() { return Packed128(); }
+};
+typedef Packed128<float> x128;
+
+namespace stats {
+inline int count(int n) { return n; }
+}
+=== llmc/use_packed.cu
+#include "packed.cuh"
+
+struct Counter { int count(int n) { return n; } };
+
+__device__ void run(int n) {
+  Counter stats;
+  stats::count(n);
+  x128 v = x128::zeros();
+}
+--- expect
+llmc/cuda_common.cu 1 llmc/cuda_common.cuh cuda_common import import-path
+llmc/gelu.cuh 2 llmc/cuda_common.cuh cuda_common import import-path
+llmc/gelu.cu 1 llmc/gelu.cuh gelu import import-path
+llmc/utils.c 1 llmc/utils.h utils import import-path
+train_gpt2.cu 1 llmc/gelu.cuh gelu import import-path
+train_gpt2.cu 2 llmc/utils.h utils import import-path
+# 장치 함수 · 매크로는 넣은 머리 파일(gelu.cuh 가 넣은 cuda_common.cuh 까지)
+llmc/gelu.cu 5 llmc/cuda_common.cuh gelu call imported
+llmc/gelu.cu 12 llmc/cuda_common.cuh cudaCheck call imported
+# gelu.cu 11 의 커널 부름은 같은 파일 것 — 줄 없음. cudaMalloc · cudaGetLastError 는 CUDA 런타임
+train_gpt2.cu 6 llmc/cuda_common.cuh cudaCheck call imported
+# 커널 부름 <<<…>>> — gelu.cuh 원형에서 몸(gelu.cu)으로
+train_gpt2.cu 7 llmc/gelu.cu gelu_forward_kernel call imported
+train_gpt2.cu 8 llmc/gelu.cu gelu_forward call imported
+# C 머리 파일 원형 → C 몸
+train_gpt2.cu 9 llmc/utils.c malloc_check call imported
+llmc/use_packed.cu 1 llmc/packed.cuh packed import import-path
+# 이름 자리 한정어 stats:: 는 같은 이름 지역 변수(Counter stats)가 아니라 이름공간(qual_type)
+llmc/use_packed.cu 7 llmc/packed.cuh count call qualified
+# typedef 이름 x128:: 은 아는 담는 곳이 아니어도 이름 하나뿐인 메서드로 잇는다(qual_stop 을 켜지 않은 까닭 — llm.c 18 줄)
+llmc/use_packed.cu 8 llmc/packed.cuh zeros call unique-method INFERRED
+
+# --- `struct __align__(8) SumMax { … }` 도 구조체 정의다. 이으면 안 되는 것: __align__ 는 이름이 아니다(정의 없음) · 몸 없는 앞선 선언 `struct Later;`
+=== align/reduce.cuh
+struct __align__(8) SumMax {
+  float sum;
+  __device__ static SumMax none() { return {}; }
+};
+struct Later;
+=== align/use.cu
+#include "reduce.cuh"
+__global__ void sum_kernel(float* out) {
+  SumMax s = SumMax::none();
+  auto a = new __align__();
+  auto b = new Later();
+}
+--- expect
+align/use.cu 1 align/reduce.cuh reduce import import-path
+align/use.cu 3 align/reduce.cuh:3 none call qualified EXTRACTED

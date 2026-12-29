@@ -1,0 +1,34 @@
+=== go.mod
+module example.com/app
+
+go 1.23
+
+require (
+	example.com/app/lib v0.0.0
+	example.com/plain v0.1.0
+	golang.org/x/text v0.14.0 // indirect
+)
+
+replace example.com/app/lib => ./lib
+
+replace (
+	example.com/tools v0.0.0 => ./tools
+	golang.org/x/text => example.com/fork/text v0.14.1
+	example.com/outside => ../outside
+)
+=== lib/go.mod
+module example.com/app/lib
+
+replace example.com/app => ../
+=== tools/go.mod
+module example.com/tools
+=== plain/go.mod
+module example.com/plain
+=== fork/text/go.mod
+module example.com/fork/text
+--- expect
+go.mod 11 lib/go.mod go import import-path
+go.mod 14 tools/go.mod go import import-path
+# require 만 있는 example.com/plain(7줄)은 저장소에 같은 이름 모듈이 있어도 잇지 않는다
+# 판이 붙은 다른 모듈로 바꾸는 것(15줄)은 fork/text 폴더가 있어도 밖 · ../outside(16줄)는 저장소 밖
+lib/go.mod 3 go.mod go import import-path

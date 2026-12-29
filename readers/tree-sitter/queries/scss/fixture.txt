@@ -1,0 +1,137 @@
+=== styles/main.scss
+@use "sass:math";
+@use "tokens" as t;
+@use "mixins" as *;
+@use "theme";
+@use "config";
+@import "legacy";
+@import url("https://fonts.example.com/x.css");
+.btn {
+  @include button($color: t.$brand);
+  @include theme.dark;
+  padding: math.div(t.$gap, 2) rem(4px);
+  @extend %reset;
+  background: url("../img/bg.png");
+  color: $legacy-color var(--brand);
+  margin: $nowhere $legacy-base;
+  animation: spin 1s linear;
+}
+@mixin local-thing($size) {
+  width: $size;
+}
+.x { @include local-thing(1px); }
+=== styles/tokens.scss
+$brand: #333 !default;
+$gap: 8px;
+:root { --brand: blue; }
+=== styles/mixins.scss
+@mixin button($color: null, $radius: 2px) {
+  color: $color;
+  border-radius: $radius;
+}
+@function rem($px) { @return math.div($px, 16px) * 1rem; }
+%reset { margin: 0; }
+@keyframes spin { to { opacity: 1 } }
+=== styles/theme/index.scss
+@forward "dark";
+=== styles/theme/dark.scss
+@mixin dark { color: black; }
+=== styles/_config.scss
+$x: 1;
+=== styles/legacy.scss
+@import "legacy-base";
+$legacy-color: red;
+=== styles/legacy-base.scss
+$legacy-base: 0;
+=== styles/page.scss
+@use "theme" as *;
+.p { @include dark; }
+=== other/a.scss
+$radius: 4px;
+$size: 1px;
+$color: green;
+=== img/bg.png
+=== split/same.scss
+@mixin sz { width: 1px; }
+@function sz() { @return 1px; }
+@keyframes kf { to { opacity: 1 } }
+@mixin holder {
+  %inner { margin: 0; }
+}
+=== split/use.scss
+@use "same" as *;
+.a { @include sz; }
+.b { width: sz(); }
+.c { @extend %inner; animation: kf 1s; }
+.d { @include kf; }
+--- expect
+styles/main.scss 2 styles/tokens.scss tokens import import-path
+styles/main.scss 3 styles/mixins.scss mixins import import-path
+styles/main.scss 4 styles/theme/index.scss index import import-path
+# @use "config" 는 부분 파일 _config.scss — 경로 마지막 조각 앞 _ 를 붙여 찾는 규칙이 코드에 없다
+? styles/main.scss 5 styles/_config.scss _config import import-path
+styles/main.scss 6 styles/legacy.scss legacy import import-path
+# sass:math 내장 모듈 · 바깥 주소(7줄)는 줄 없음
+styles/main.scss 9 styles/mixins.scss:1 button call imported EXTRACTED
+styles/main.scss 9 styles/tokens.scss:1 $brand call alias EXTRACTED
+# 9줄 이름 붙인 인자의 이름 $color 는 button 의 매개변수 — other/a.scss 의 $color 로 잇지 않는다
+# theme.dark — 이름공간 theme 은 theme/index.scss, 정의는 그 파일이 @forward 한 dark.scss. 지금은 파일까지만(짐작)
+styles/main.scss 10 styles/theme/index.scss dark call alias-file INFERRED
+? styles/main.scss 10 styles/theme/dark.scss dark call alias
+styles/main.scss 11 styles/mixins.scss rem call imported EXTRACTED
+styles/main.scss 11 styles/tokens.scss:2 $gap call alias EXTRACTED
+# math.div 는 내장 함수 — 줄 없음
+styles/main.scss 12 styles/mixins.scss %reset call imported EXTRACTED
+styles/main.scss 13 img/bg.png bg import import-path
+styles/main.scss 14 styles/legacy.scss:2 $legacy-color call imported EXTRACTED
+# var(--brand) 는 잇지 않는다 — 사용자 속성은 cascade 가 정한다
+# 15줄 $nowhere 는 정의가 없다. $legacy-base 는 @import 한 legacy.scss 가 다시 @import 한 파일 것(글을 끼워 넣으니 보인다)
+styles/main.scss 15 styles/legacy-base.scss:1 $legacy-base call reexport INFERRED
+# 16줄 linear 는 움직임 곡선 낱말
+styles/main.scss 16 styles/mixins.scss spin call imported EXTRACTED
+# 19줄 $size 는 local-thing 의 매개변수 — other/a.scss 의 $size 로 잇지 않는다. 21줄 local-thing 은 같은 파일
+# mixins.scss 의 $color · $radius · $px 도 매개변수 — 줄 없음
+styles/page.scss 1 styles/theme/index.scss index import import-path
+# @use "theme" as * 로 연 index.scss 가 @forward 한 dark.scss
+styles/page.scss 2 styles/theme/dark.scss:1 dark call reexport INFERRED
+styles/theme/index.scss 1 styles/theme/dark.scss dark import import-path
+styles/legacy.scss 1 styles/legacy-base.scss legacy-base import import-path
+# 같은 이름 mixin · 함수: @include 는 mixin(1줄)에만, sz() 는 함수(2줄)에만 간다
+split/use.scss 1 split/same.scss same import import-path
+split/use.scss 2 split/same.scss:1 sz call imported EXTRACTED
+split/use.scss 3 split/same.scss:2 sz call imported EXTRACTED
+# mixin 안 %inner 도 바깥에서 닿는다(flat). animation kf 는 @keyframes 로 간다
+split/use.scss 4 split/same.scss:5 %inner call imported EXTRACTED
+split/use.scss 4 split/same.scss:3 kf call imported EXTRACTED
+# 5줄 @include kf 는 @keyframes 로 잇지 않는다 — 줄 없음
+
+# --- 몸을 문법이 다 못 읽은 mixin · 함수(괄호 바로 뒤가 빈칸 · 줄 바꿈인 @include, 인자 끝의 쉼표)도 머리는 정의로 읽는다. 주석 속 @mixin 은 정의가 아니다
+=== torn/base.scss
+@mixin torn { a { @include pad( 1 ); } }
+@mixin whole { color: red; }
+// @mixin ghost { color: red; }
+=== torn/calc.scss
+@function half($n) {
+  @if $n { @include pad(
+    1
+  ); }
+  @return div(
+    1,
+    2,
+  );
+}
+@function whole($n) { @return $n; }
+=== torn/use.scss
+@use "base" as *;
+@use "calc" as *;
+.a { @include torn; }
+.b { @include whole; }
+.c { @include ghost; }
+.d { width: half(4px); }
+--- expect
+torn/use.scss 1 torn/base.scss base import import-path
+torn/use.scss 2 torn/calc.scss calc import import-path
+torn/use.scss 3 torn/base.scss:1 torn call imported EXTRACTED
+torn/use.scss 4 torn/base.scss:2 whole call imported EXTRACTED
+# 5줄 ghost 는 주석 속 이름 — 줄 없음
+torn/use.scss 6 torn/calc.scss:1 half call imported EXTRACTED

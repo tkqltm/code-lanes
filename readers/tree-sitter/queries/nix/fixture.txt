@@ -1,0 +1,86 @@
+=== default.nix
+{ pkgs ? import <nixpkgs> { } }:
+let
+  lib = import ./lib.nix { inherit pkgs; };
+in
+{
+  hello = pkgs.callPackage ./pkgs/hello { };
+  tool = pkgs.callPackage ./pkgs/tool.nix { greeting = lib.greeting; };
+  readme = builtins.readFile ./README.md;
+}
+=== README.md
+# demo
+=== lib.nix
+{ pkgs }:
+{
+  greeting = "hi";
+}
+=== pkgs/hello/default.nix
+{ stdenv, fetchurl }:
+stdenv.mkDerivation {
+  pname = "hello";
+  version = "2.12";
+  src = fetchurl {
+    url = "mirror://gnu/hello/hello-2.12.tar.gz";
+    sha256 = "0000000000000000000000000000000000000000000000000000";
+  };
+}
+=== pkgs/tool.nix
+{ writeShellScriptBin, greeting }:
+writeShellScriptBin "tool" ''
+  echo ${greeting}
+''
+=== flake.nix
+{
+  outputs = { self, nixpkgs }: {
+    nixosConfigurations.web = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [ ./hosts/web/configuration.nix ];
+    };
+  };
+}
+=== hosts/web/configuration.nix
+{ config, pkgs, ... }:
+{
+  imports = [
+    ./hardware-configuration.nix
+    ../../modules/nginx.nix
+  ];
+  services.nginx.enable = true;
+}
+=== hosts/web/hardware-configuration.nix
+{ ... }:
+{
+  boot.loader.grub.enable = true;
+}
+=== modules/nginx.nix
+{ config, lib, ... }:
+{
+  options.my.nginx.port = lib.mkOption { type = lib.types.port; default = 80; };
+}
+=== helpers.nix
+let
+  mkGreeting = name: "hi ${name}";
+  wrap = { prefix, suffix }: x: "${prefix}${x}${suffix}";
+in
+{
+  greet = mkGreeting "you";
+  mode = "plain";
+}
+=== app.nix
+let
+  helpers = import ./helpers.nix;
+in
+{ message = helpers.greet; }
+--- expect
+# import <nixpkgs>(1줄)는 저장소 밖 — 줄 없음
+default.nix 3 lib.nix lib import import-path
+# 폴더는 그 안 default.nix
+default.nix 6 pkgs/hello/default.nix default import import-path
+default.nix 7 pkgs/tool.nix tool import import-path
+# builtins.readFile ./README.md(8줄)는 글 읽기지 가져오기가 아니다 — 줄 없음
+flake.nix 5 hosts/web/configuration.nix configuration import import-path
+hosts/web/configuration.nix 4 hosts/web/hardware-configuration.nix hardware-configuration import import-path
+hosts/web/configuration.nix 5 modules/nginx.nix nginx import import-path
+# helpers.nix 의 함수 묶음(mkGreeting · wrap)은 정의로 읽을 뿐 줄을 더하지 않는다 — 가져오기 줄만 하나
+app.nix 2 helpers.nix helpers import import-path

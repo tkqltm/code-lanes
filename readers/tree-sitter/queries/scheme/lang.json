@@ -1,0 +1,56 @@
+{
+  "grammar": "scheme",
+  "exts": [
+    ".scm",
+    ".ss",
+    ".sld",
+    ".sls",
+    ".sps"
+  ],
+  "seps": [
+    " "
+  ],
+  "ident": "?!*<>&@$%+=/:^~.",
+  "keep_ends": true,
+  "scope": "file",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "ext",
+    "exts": [
+      ".scm",
+      ".ss",
+      ".sld",
+      ".sls"
+    ],
+    "roots": [
+      "",
+      "src",
+      "lib"
+    ],
+    "suffix": true
+  },
+  "module": {
+    "seps": [
+      " ",
+      "(",
+      ")",
+      "\n",
+      "\t",
+      "\r"
+    ],
+    "exts": [
+      ".sld",
+      ".scm",
+      ".sls",
+      ".ss"
+    ],
+    "by_path": true,
+    "roots": [
+      "",
+      "src",
+      "lib"
+    ]
+  },
+  "note": "(load \"a.scm\") · (include \"a.scm\") 를 파일로, R7RS · R6RS (import (a b)) · Guile (use-modules (a b)) 의 라이브러리 이름을 a/b.sld · .scm · .sls 로 푼다(include 로 몸을 넣은 .sld 는 3 단까지 따라간다). 부름은 ( 로 연 목록의 머리 낱말만 본다([ ] 묶기 · 갈래와 define 머리 · lambda 매개변수 · 가져오기 목록은 뺀다). export 목록은 보지 않으니 가져온 파일의 내보내지 않은 이름도 보이는 것으로 친다. Chicken 의 (import foo) 같은 한 낱말 모듈 · 매크로가 만든 이름 · 글자 그대로 쓴 목록 안은 못 가린다. 이름에 든 . · < · > · $ · ? · ! 를 그대로 둔다(ident · keep_ends · 나누는 글 없음): 12-22 전에는 <? · >? 가 모두 ? 로, >=? 가 =? 로 읽혀 chibi-scheme 의 확정 부름 49 줄이 이름이 다른 정의 줄로 갔고, 지금은 부름 18689 줄 가운데 0 이다. set! 과 < > = 로만 된 이름(= · <= · >= · =>)은 부름에서 뺐다. define-record-type 의 타입 이름은 찾기에만 나오고, cond-expand 갈래 안의 (define x 값)도 정의로 읽는다. 12-22 정규식 표본에서 찾은 정의: chibi-scheme 89 → 94/100(시험 뺀 모두 5726 → 5992/6447), mal 94 → 96/100. 남은 10 은 모두 함수 안의 지역 이름이다. transitive 를 켜서(include 한 몸 파일을 따라가려고) 가져온 라이브러리가 가져온 라이브러리의 이름도 3 단까지 보인다 — R7RS 가져오기는 옮아가지 않는다(chibi-scheme imported 줄 가운데 75 쯤). lambda · let 으로 묶은 이름을 부르면(er-macro-transformer 의 rename 같은 매개변수) 가져온 같은 이름 정의로 간다. tree-sitter 질의 파일(.scm)도 이 문법으로 읽히지만 정의가 없어 줄이 나지 않는다."
+}

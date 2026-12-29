@@ -1,0 +1,106 @@
+=== R/account.R
+Account <- R6::R6Class("Account",
+  inherit = Base,
+  public = list(
+    balance = 0,
+    deposit = function(x) {
+      self$balance <- self$balance + x
+      self$log_event("deposit")
+      invisible(self)
+    }
+  )
+)
+=== R/base.R
+Base <- R6::R6Class("Base",
+  public = list(
+    log_event = function(msg) {
+      message(format_msg(msg))
+    }
+  )
+)
+
+format_msg <- function(msg) {
+  paste0("[event] ", msg)
+}
+=== R/report.R
+summarise_accounts <- function(accounts) {
+  totals <- vapply(accounts, function(a) a$balance, numeric(1))
+  format_msg(sum(totals))
+}
+=== scripts/run.R
+source("R/base.R")
+source("R/account.R")
+source("R/report.R")
+library(dplyr)
+
+acc <- Account$new()
+acc$deposit(10)
+print(summarise_accounts(list(acc)))
+is.null(acc)
+--- expect
+R/account.R 7 R/base.R log_event call inherited
+# 꾸러미 R/ 의 함수는 source 없이 서로 보인다 — 저장소에 하나뿐인 이름으로 잇는다
+R/report.R 3 R/base.R format_msg call unique-global
+scripts/run.R 1 R/base.R base import import-path
+scripts/run.R 2 R/account.R account import import-path
+scripts/run.R 3 R/report.R report import import-path
+scripts/run.R 6 R/account.R Account call imported
+scripts/run.R 7 R/account.R deposit call typed-var
+scripts/run.R 8 R/report.R summarise_accounts call imported
+# library(dplyr) 는 밖, print · is.null 은 내장
+=== R/tools.R
+count <- function(x) length(x)
+shorten <- function(x) x[1]
+=== scripts/other.R
+library(dplyr)
+orders |> count(shop)
+shorten(1:3)
+--- expect
+# 하나뿐인 이름은 확정, dplyr 에도 있는 이름(count)은 저장소에 하나 있어도 짐작까지만
+scripts/other.R 2 R/tools.R count call unique-global INFERRED
+scripts/other.R 3 R/tools.R shorten call unique-global EXTRACTED
+=== R/geom.R
+GeomShelf <- ggproto("GeomShelf", Geom,
+  draw_shelf = function(data) data
+)
+shelf_ops <- list(refill = function(n) n)
+safe <- tryCatch(load_it(), error = function(e) NULL)
+=== R/draw.R
+paint <- function(g) {
+  g$draw_shelf(1)
+  shelf_ops$refill(2)
+  g$error(3)
+}
+--- expect
+# ggproto · list 로 만든 객체 안에 이름 붙인 함수도 정의다(그 객체의 것). tryCatch 의 error = function 은 정의가 아니다(4 줄 없음)
+R/draw.R 2 R/geom.R:2 draw_shelf call unique-method INFERRED
+R/draw.R 3 R/geom.R:4 refill call unique-method INFERRED
+=== R/resolve.R
+resolve <- function(name) name
+render <- function(x) x
+=== R/later.R
+wait <- function(render = NULL) {
+  resolve("a")
+  later(function(resolve, reject) {
+    resolve(1)
+  })
+  render(2)
+  shorten <- shorten(1:3)
+  shorten(4)
+}
+=== R/close.R
+finish <- function() {
+  render <- NULL
+  later(function(res) render <<- res)
+  render(3)
+}
+--- expect
+# 부른 자리를 둘러싼 함수(부름에 넘긴 함수도)의 매개변수 · 앞에서 넣은 지역 이름을 부른 것은 저장소의 같은 이름 함수라고 확정하지 않는다
+R/later.R 2 R/resolve.R resolve call unique-global EXTRACTED
+R/later.R 4 R/resolve.R resolve call unique-global INFERRED
+R/later.R 6 R/resolve.R render call unique-global INFERRED
+# 넣는 값 안의 같은 이름은 아직 바깥의 함수다
+R/later.R 7 R/tools.R shorten call unique-global EXTRACTED
+R/later.R 8 R/tools.R shorten call unique-global INFERRED
+# 안쪽 함수가 <<- 로 바깥 이름에 넣는다
+R/close.R 4 R/resolve.R render call unique-global INFERRED

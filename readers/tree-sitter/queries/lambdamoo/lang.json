@@ -1,0 +1,11 @@
+{
+  "grammar": "lambdamoo",
+  "exts": [
+    ".moo"
+  ],
+  "seps": [
+    ":"
+  ],
+  "scope": "file",
+  "note": "LambdaMOO(MOO) 파일(.moo). 이 문법은 동사(verb) 몸 코드만 읽고 객체 정의 파일(objdef 꼴: object X [ … ] … method f owner: Y … endmethod … endobject)의 머리 문법이 없어, 그런 파일은 늘 못 읽은 자리(ERROR)가 든 파일로 센다. 정의는 못 읽은 자리에 낱말로 남은 `method f` · `verb f` 만 읽는다(이름 노드만 — 동사 몸의 끝 줄은 모른다). 부름 · 가져오기는 긋지 않는다: MOO 에는 가져오기 문법이 없고, this:f() 는 객체(파일)와 그 부모 사슬에서, $x:f() 는 #0 의 속성 x 가 가리키는 객체에서, o:f() 는 실행 때 값의 객체에서 동사를 찾으므로 질의만으로는 과녁 파일을 정할 수 없다. 못 하는 것: 따옴표 이름 동사(verb \"take get\" · verb \"l*ook\" — 별명 · 줄임표), 이름이 owner 인 동사(method owner owner: X — `method verb owner: X` 에서 owner 를 이름으로 잘못 잡지 않으려고 owner 는 늘 뺀다), 객체 이름(object X) · 속성(property x) · define 상수(못 읽은 자리에서 낱말이 흩어져 잡을 수 없다), 못 읽은 자리에 `method f` · `verb f` 두 낱말이 붙어 남지 않은 동사(첫 동사만이 아니다 — 한 파일의 동사가 많이 또는 모두 빠지기도 한다. 표본에서 따옴표 없는 머리 1641개 가운데 166개를 놓쳤고, 그중 파일 첫 동사는 55개다. 왜 붙어 남지 않는지는 확인 못 함). @program 으로 시작하는 옛 동사 목록 꼴은 머리를 읽지 않는다. 같은 확장자를 Mercury 가 쓰기도 한다(읽개에 Mercury 문법이 없어 겹치지 않지만, 그런 파일은 LambdaMOO 로 맡아 못 읽은 파일로 센다 — MOO 동사 몸 파일에는 늘 있는 낱말이 없어 sniff 로 거르지 않았다)."
+}

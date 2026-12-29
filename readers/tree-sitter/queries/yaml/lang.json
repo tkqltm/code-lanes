@@ -1,0 +1,13 @@
+{
+  "grammar": "yaml",
+  "exts": [".yaml", ".yml"],
+  "seps": ["\n"],
+  "ident": ".?!@&*<>:$",
+  "scope": "file",
+  "path": {
+    "exts": [""],
+    "index": ["action.yml", "action.yaml"],
+    "prefix_map": { "./.github/": "/.github/" }
+  },
+  "note": "값 전체가 상대 파일 경로 꼴(끝에 .확장자, 맵 값 · 목록 원소)이고 쓴 파일 폴더에 그 파일이 있으면 가리킴으로 잇는다 — Ansible include · import_tasks · vars_files · include_vars file · 플레이북 옆 templates/ 의 src, docker compose extends file, OpenAPI $ref 파일, rubocop · CI 설정의 파일 목록 따위. 열쇠 · 절대 경로 · 주소 · {{ }} 틀 · 무늬 · 점 파일(.env)과 dest · subPath · mountPath 의 값은 잇지 않는다. GitHub Actions uses: ./.github/… 는 저장소 뿌리 기준(폴더면 action.yml). 정의는 Kubernetes 꼴 문서(맨 위 kind 와 metadata.name)의 자원 이름 · 닻(&이름) · 맨 위 $defs · definitions · components.schemas 항목. 별칭(*이름)은 같은 파일의 닻으로만 잇는다(same-file, 지도 선 아님). 못 하는 것: key=value 한 줄 인자(template: src=a.j2 dest=…), 역할 이름(roles: - common → roles/common/tasks/main.yml), 역할 안 src · script(그 역할의 templates/ · files/ 에서 찾아야 함 — ansible-examples 에서 그 폴더에 실제로 있는 파일 19 곳을 놓침), #조각이 붙은 $ref, 저장소 뿌리 기준으로 적은 경로를 뿌리가 아닌 폴더의 파일이 쓸 때(GitHub Actions with: 경로 따위 — 못 잇고, 그 폴더에 같은 이름 파일이 있으면 잘못 이을 수 있음), 컨테이너 command · args 목록의 파일 이름도 같은 폴더에 같은 이름 파일이 있으면 잇는다(표본에서는 못 봄). uses: ./.github/… 는 표본에 없어 시험 자료로만 확인. 12-14 에이전트 검사: kubernetes/examples 22934a0(YAML 250 개, 못 읽은 파일 0, 그은 줄 0, 자원 이름 정의 274 가운데 30 원문과 맞춤 틀림 0), ansible/ansible-examples b505865(150 개 — sites 걷기는 .github 폴더를 건너뜀, 못 읽은 파일 0, import-path 19/19 맞음). 받아 둔 다른 언어 표본 안 YAML(점 폴더 포함 1,119 개, 못 읽은 파일 2)에서 import-path 275 줄을 원문 줄과 검사 스크립트로 대조 틀림 0(그 가운데 42 줄은 뜻까지 봄), 고른 6 파일의 별칭 same-file 35 줄 전수 스크립트 대조 틀림 0."
+}

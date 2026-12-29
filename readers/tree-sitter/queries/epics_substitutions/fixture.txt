@@ -1,0 +1,54 @@
+=== iocBoot/iocxxx/motor.substitutions
+# 맨 앞 # 줄은 주석
+file "$(TOP)/db/PVAlive.db"
+{
+pattern
+{P, ENGINEER}
+{xxx:, "me"}
+}
+file "$(STD)/stdApp/Db/softMotor.db" { {P=xxx:, M=m1} }
+file "$(MOTOR)/db/motor.db"
+{
+global {P=xxx:}
+pattern
+{N, M}
+{1, "m$(N)"}
+}
+file "$(STD)/stdApp/Db/$(NAME).db" { {P=xxx:} }
+#file "$(TOP)/db/PVAlive.db" { {P=xxx:} }
+file "$(TOP)/db/twice.db" { {P=xxx:} }
+file "$(TOP)/db/none.db" { {P=xxx:} }
+file $(TOP)/db/PVAlive.db { {P=b} }
+=== xxxApp/Db/PVAlive.db
+record(ai, "$(P)alive") {}
+=== xxxApp/Db/twice.db
+record(ai, "$(P)a") {}
+=== yyyApp/Db/twice.db
+record(ai, "$(P)b") {}
+=== motorApp/Db/motor.db
+record(motor, "$(P)$(M)") {}
+=== stdApp/Db/softMotor.db
+record(ai, "$(P)$(M)soft") {}
+=== xxxApp/Db/local.substitutions
+file "foo.template" { {P=a, R=b} }
+file bar.template
+{
+pattern { "Q", R }
+{ 1, 2 }
+}
+file "missing.template" { {P=a} }
+=== xxxApp/Db/foo.template
+record(ai, "$(P)$(R)") {}
+=== other/bar.template
+record(ai, "$(P)$(R)") {}
+--- expect
+iocBoot/iocxxx/motor.substitutions 2 xxxApp/Db/PVAlive.db PVAlive import import-suffix INFERRED
+iocBoot/iocxxx/motor.substitutions 20 xxxApp/Db/PVAlive.db PVAlive import import-suffix INFERRED
+iocBoot/iocxxx/motor.substitutions 8 stdApp/Db/softMotor.db softMotor import import-suffix INFERRED
+# 같은 이름 파일이 두 App 에 있으면 어느 것인지 모른다
+iocBoot/iocxxx/motor.substitutions 18 xxxApp/Db/twice.db twice import import-many AMBIGUOUS
+iocBoot/iocxxx/motor.substitutions 18 yyyApp/Db/twice.db twice import import-many AMBIGUOUS
+xxxApp/Db/local.substitutions 1 xxxApp/Db/foo.template foo import import-path EXTRACTED
+xxxApp/Db/local.substitutions 2 other/bar.template bar import import-suffix INFERRED
+# 이으면 안 되는 것: $(MOTOR)/db/motor.db(다른 모듈이 까는 곳 — 저장소의 motorApp/Db/motor.db 로 가지 않는다) ·
+# 경로 안에 매크로가 또 든 것($(NAME).db) · 주석 줄 · 없는 파일(none.db · missing.template)

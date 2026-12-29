@@ -1,0 +1,124 @@
+=== src/main.asl
+DefinitionBlock ("main.aml", "DSDT", 2, "DEMO", "MAIN", 0x00000001)
+{
+    Include ("lib/decl.asl")
+    Include ("lib/full.asl")
+    Include ("missing/none.asl")
+    External (\_SB.PCI0.OTHR, MethodObj)
+    Scope (\_SB)
+    {
+        Device (PCI0)
+        {
+            Name (_ADR, Zero)
+            Method (_STA, 0, NotSerialized)
+            {
+                If (_OSI ("Darwin"))
+                {
+                    Return (0x0F)
+                }
+                Return (Zero)
+            }
+        }
+    }
+    Method (MAIN, 0, NotSerialized)
+    {
+        HELP (1)
+        deep ()
+        FRAG ()
+        If (CondRefOf (\_SB.PCI0.OTHR))
+        {
+            \_SB.PCI0.OTHR ()
+        }
+        \_SB.PCI0._STA ()
+        Local0 = ONE
+        \_SB.PCI0.SCPM ()
+        \_SB.PCI0.DEVA.DEVM ()
+        \_SB.PCI0.LPCB.SCPL ()
+    }
+    Scope (\_SB.PCI0)
+    {
+        Method (CALR, 0, NotSerialized)
+        {
+            SCPM ()
+        }
+    }
+}
+=== src/lib/decl.asl
+    Method (FRAG, 0, NotSerialized)
+    {
+        Return (Zero)
+    }
+=== src/lib/full.asl
+DefinitionBlock ("", "SSDT", 2, "DEMO", "FULL", 0)
+{
+    Include ("deep.asl")
+    Name (ONE, One)
+    Method (HELP, 1, NotSerialized)
+    {
+        Return (Arg0)
+    }
+    Scope (\_SB.PCI0)
+    {
+        Method (SCPM, 0, NotSerialized)
+        {
+            Return (One)
+        }
+        Device (DEVA)
+        {
+            Method (DEVM, 0, NotSerialized)
+            {
+                Return (One)
+            }
+        }
+    }
+    Scope (\_SB.PCI0.LPCB)
+    {
+        Method (SCPL, 0, NotSerialized)
+        {
+            Return (One)
+        }
+    }
+}
+=== src/lib/deep.asl
+DefinitionBlock ("", "SSDT", 2, "DEMO", "DEEP", 0)
+{
+    Method (DEEP, 0, NotSerialized)
+    {
+        Return (One)
+    }
+}
+=== src/other.dsl
+DefinitionBlock ("", "SSDT", 2, "DEMO", "OTHR", 0)
+{
+    Scope (\_SB.PCI0)
+    {
+        Method (OTHR, 0, NotSerialized)
+        {
+            Return (One)
+        }
+    }
+    Method (HELP, 1, NotSerialized)
+    {
+        Return (Zero)
+    }
+}
+--- expect
+# Include 는 쓴 파일 폴더에서 푼다. 없는 파일(missing/none.asl)은 줄이 없다
+src/main.asl 3 src/lib/decl.asl decl import import-path
+src/main.asl 4 src/lib/full.asl full import import-path
+src/lib/full.asl 3 src/lib/deep.asl deep import import-path
+# 넣은 파일의 메서드(큰 · 작은 글자를 가리지 않는다 — deep () 는 DEEP), 넣은 파일이 넣은 파일까지. 이름 칸은 쓴 글 그대로
+# imported 는 INFERRED: Scope · Device 안 이름만 쓴 부름도 맨 위 같은 이름으로 가 틀릴 수 있다(note). 이 틀린 꼴은 기대에 없는 줄이 나와 여기 넣지 못한다
+src/main.asl 24 src/lib/full.asl HELP call imported INFERRED
+src/main.asl 25 src/lib/deep.asl deep call imported INFERRED
+# 문법이 DefinitionBlock 없는 조각 파일을 읽지 못해 그 안의 메서드로 잇지 못한다(한계)
+? src/main.asl 26 src/lib/decl.asl FRAG call imported
+# 경로 부름: 경로의 담는 것이 Device 로 이 파일(PCI0)이나 넣은 파일(DEVA)에 정의돼 있으면 qualified 로 잇는다(Scope (\_SB.PCI0) 로 넣은 메서드까지)
+# qualified 도 INFERRED: 부른 자리를 보지 않고 경로 끝이 맞는 첫 메서드로 가 틀릴 수 있다(note). 이 틀린 꼴도 기대에 없는 줄이 나와 여기 넣지 못한다
+src/main.asl 33 src/lib/full.asl SCPM call qualified INFERRED
+src/main.asl 34 src/lib/full.asl DEVM call qualified INFERRED
+# 한계: Scope 로만 연 경로(LPCB 는 어디에도 Device 정의가 없다, SSDT 에서 흔한 꼴) 아래 메서드와, Scope 안에서 이름만 쓴 부름(위쪽 이름 칸 찾기, full.asl 에 맨 위 SCPM 이 없을 때)은 잇지 못한다
+? src/main.asl 35 src/lib/full.asl SCPL call qualified
+? src/main.asl 41 src/lib/full.asl SCPM call imported
+# 잇지 않는 것: _OSI(정의 없음) · External 로만 적고 넣지 않은 다른 파일의 \_SB.PCI0.OTHR(그 파일에 Scope (\_SB.PCI0) 가 있어도) · 넣지 않은 other.dsl 의 같은 이름 HELP ·
+# CondRefOf 안 이름 · 괄호 없는 이름 읽기(ONE) · 같은 파일 안 _STA

@@ -1,0 +1,147 @@
+=== lib/util/util.tcl
+package provide util 1.0
+
+namespace eval ::util {
+    namespace export fmt
+    proc helper {} { return 1 }
+}
+
+proc ::util::fmt {x} {
+    return [helper]
+}
+
+proc util_log {msg} {
+    puts $msg
+}
+
+oo::class create ::util::Base {
+    method greet {} { return hi }
+}
+=== lib/util/pkgIndex.tcl
+package ifneeded util 1.0 [list source [file join $dir util.tcl]]
+=== app/helpers.tcl
+if {![package vsatisfies [package provide Tcl] 8.6-]} {return}
+
+proc app_helper {a {b 2}} {
+    return [list $a $b]
+}
+
+namespace eval ::inner {
+    proc hidden {} {}
+}
+=== app/main.tcl
+source [file join [file dirname [info script]] helpers.tcl]
+package require Tcl 8.6
+package require util 1.0
+source missing.tcl
+
+proc run {} {
+    util::fmt 1
+    ::util::helper
+    app_helper x
+    util_log "start"
+    set files [glob -types {app_helper f} *]
+    lappend todo {util_log later}
+    .top.f configure -bg red
+    $obj greet
+    list a b
+    hidden
+    if {[app_helper y] eq ""} { util_log empty }
+    set b [::util::Base new]
+}
+
+oo::class create Dog {
+    superclass ::util::Base
+    method bark {} { my greet }
+}
+Dog new
+
+proc ::util::extra {} {
+    helper
+}
+=== tests/main.test
+package require tcltest
+namespace import ::tcltest::*
+source [file join [file dirname [info script]] .. app helpers.tcl]
+package require util
+
+proc list args { return fake }
+
+test main-1.1 {app_helper desc} {
+    app_helper 1
+} {1 2}
+test main-1.2 {needs app} {util_log} {
+    util_log x
+} {}
+test main-1.3 {option form} -setup {
+    namespace eval util { proc fake {} {} }
+} -body {
+    app_helper 2
+} -result {util_log}
+test main-1.4 {one line body} { app_helper 0 } {0 2}
+package ifneeded other 1 {package require util 1}
+proc probe {} { ::inner::hidden }
+=== app/broken.tcl
+package require util
+proc scan_a {t} {
+    scan $t "<%\[^>]>%c<%\[^>]>"
+}
+proc note_a {} {
+    # say "hi" and
+    # call [util::fmt 1] here
+    # done "x"
+}
+=== app/broken2.tcl
+package require util
+proc scan_b {t} {
+    scan [string trim $t] "<%\[^>]>%c<%\[^>]>"
+}
+proc note_b {} {
+    # and [util::fmt -t] is
+}
+--- expect
+# source [file join [file dirname [info script]] x.tcl] — 쓴 파일 폴더의 x.tcl
+app/main.tcl 1 app/helpers.tcl helpers import import-path
+# package require util — package provide util 1.0 을 적은 파일. package require Tcl 은 저장소 밖
+app/main.tcl 3 lib/util/util.tcl util import import-module
+# pkgIndex.tcl 의 package ifneeded … [list source [file join $dir util.tcl]]
+lib/util/pkgIndex.tcl 1 lib/util/util.tcl util import import-path
+# util::fmt · ::util::helper — 가져온 꾸러미 이름공간의 proc
+app/main.tcl 7 lib/util/util.tcl:8 fmt call alias
+app/main.tcl 8 lib/util/util.tcl:5 helper call alias
+# 넣은 파일 · 실은 꾸러미의 전역 proc
+app/main.tcl 9 app/helpers.tcl:3 app_helper call imported
+app/main.tcl 10 lib/util/util.tcl:12 util_log call imported
+# if 조건의 [ … ] 와 if 몸
+app/main.tcl 17 app/helpers.tcl app_helper call imported
+app/main.tcl 17 lib/util/util.tcl util_log call imported
+# ::util::Base new — 클래스 만들기
+app/main.tcl 18 lib/util/util.tcl:16 Base call alias
+# my greet — superclass ::util::Base 의 메서드(부모에서 찾음, 짐작)
+app/main.tcl 23 lib/util/util.tcl:17 greet call inherited INFERRED
+# proc ::util::extra 안의 helper — 부름이 든 이름공간(util)의 proc 이 먼저(다른 파일이라 짐작)
+app/main.tcl 28 lib/util/util.tcl:5 helper call self-type INFERRED
+# 이으면 안 되는 것(줄이 없어야 함): source missing.tcl(없는 파일) · package require Tcl · package provide Tcl(묻기 꼴 — 꾸러미 이름이 아니다)
+#  glob -types {app_helper f} · lappend todo {util_log later}(글 목록) · .top.f configure(창 경로) · $obj greet(변수)
+#  list a b(내장 명령 — 시험이 proc list 를 덮어써도) · Dog new(같은 파일)
+#  hidden — 전역 proc run 에서 받는 쪽 없이 부른 이름은 전역 · 지금 이름공간에서만 찾는다. 넣은 파일의 ::inner::hidden 은
+#  namespace import · path 없이는 보이지 않는다
+
+# 시험 파일: [file join … .. app helpers.tcl] 은 끝 조각 helpers.tcl 만 읽어 경로 꼬리로 찾는다(짐작)
+tests/main.test 3 app/helpers.tcl helpers import import-suffix INFERRED
+tests/main.test 4 lib/util/util.tcl util import import-module
+# test 이름 설명 { 몸 } 결과 — 몸은 스크립트. 짐작으로 넣은 파일의 것이라 짐작
+tests/main.test 9 app/helpers.tcl app_helper call imported INFERRED
+# test 이름 설명 {util_log} { 몸 } 결과 — 셋째 {util_log} 는 조건 목록이라 잇지 않고, 몸의 util_log 만
+tests/main.test 12 lib/util/util.tcl util_log call imported
+# -setup 안 namespace eval util { … } 는 담는 곳일 뿐 꾸러미 util 의 과녁이 아니다(위 4 줄이 하나로 남는다). -result {util_log} 은 글
+tests/main.test 17 app/helpers.tcl app_helper call imported INFERRED
+# 한 줄짜리 몸 { app_helper 0 } 은 조건 목록 꼴과 가리지 못해 놓친다
+? tests/main.test 19 app/helpers.tcl app_helper call imported INFERRED
+# package ifneeded other 1 { … } 의 글 안 package require util 은 꾸러미 other 를 실을 때 도는 other 의 것 — 이 파일의 가져오기가 아니다(줄 없음)
+# ::inner::hidden — 넣은 helpers.tcl 의 이름공간 inner 의 proc. 이름 길(qualified)은 절대 이름도 담는 곳 꼬리로만 견주어 표본에서 틀린 줄이 나와 짐작으로 내렸다
+tests/main.test 21 app/helpers.tcl:8 hidden call qualified INFERRED
+# 따옴표 안 ] 를 문법이 못 읽어 뒤 따옴표 짝이 어긋난 파일: 주석 줄의 [util::fmt …] 는 부름이 아니다(줄 없음).
+#  broken.tcl 은 주석이 가짜 따옴표 글(quoted_word) 안에, broken2.tcl 은 못 읽은 자리(ERROR) 바로 밑에 든다(tcl tests/http.test:665 와 같은 꼴)
+app/broken.tcl 1 lib/util/util.tcl util import import-module
+app/broken2.tcl 1 lib/util/util.tcl util import import-module

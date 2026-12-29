@@ -1,0 +1,32 @@
+{
+  "grammar": "epics_db",
+  "exts": [
+    ".db",
+    ".dbd",
+    ".template",
+    ".vdb"
+  ],
+  "sniff": [
+    "record(",
+    "record (",
+    "alias(",
+    "alias ("
+  ],
+  "sniff_alone": [
+    ".db",
+    ".template",
+    ".vdb"
+  ],
+  "seps": [
+    "\n"
+  ],
+  "ident": ":-+;",
+  "scope": "file",
+  "path": {
+    "exts": [
+      ""
+    ],
+    "suffix": true
+  },
+  "note": "EPICS 데이터베이스(.db · .template · .vdb)와 데이터베이스 정의(.dbd)를 읽는다. 정의: recordtype(클래스)과 그 안 field, menu(타입)와 그 안 choice, breaktable, record 인스턴스와 별칭(alias). 레코드 종류 자리에 \"#\" 를 쓴 record(\"#\", \"이름\") 는 그 레코드를 지우는 문이라(몸통도 버려진다) 정의로 잡지 않는다. 가져오기: include \"x.dbd\" 를 쓴 파일 폴더의 그 파일로(import-path), 없으면 저장소에서 이름이 같은 파일이 하나뿐일 때 그것으로(import-suffix, 짐작 — 실제 빌드는 -I 로 준 dbd 폴더에서 찾는다). 부름은 없다. 못 하는 것: 이름에 매크로 $(P) · ${P} 가 든 레코드는 정의로 잡지 않는다(매크로를 풀기 전에는 이름을 모른다 — asyn 같은 모듈의 .db 는 대부분 이 꼴이다), 필드 링크(INP · OUT · FLNK 의 다른 레코드 이름), device · driver · registrar · function · variable 이 가리키는 C 심볼, record(ai, …) 의 레코드 타입, menu(…) 필드 설명의 메뉴 이름은 잇지 않는다. path · addpath 는 폴더라 잇지 않는다. .dbd.pod 는 맡지 않는다. 문법(tree-sitter-epics-db 0.2.0)은 필드 값 JSON 배열 [1, 2], 필드 값을 싼 홑따옴표 field(TSEL, 'x'), 따옴표 글 안에서 매크로가 아닌 $(뒤에 ( · { 가 오지 않는 $, 예: \"$thrad\" · transform 레코드의 식)를 못 읽는다 — 마지막 것은 이 언어 표본에는 없고 다른 표본 snl/optics 의 MLLV_soft.vdb 에서 못 읽은 자리 263 개로 나왔다. .db · .template · .vdb 는 다른 쓰임(데이터 파일 · 다른 틀 파일)도 있어 앞 8KB 에 record( · record ( · alias( · alias ( 가 있어야 맡는다(sniff_alone). 확장자가 기존 언어와 겹치지 않는다. 12-15 에이전트 검사: epics-base 153b04c(94 개, 못 읽은 파일 4) · asyn 76f6164(69 개, 0) — 가져오기 32 줄(import-path 5 · import-suffix 27) 32/32 맞음, 정의 649 개를 모두 소스 줄과 맞춤(record 391 · field 135 · choice 84 · menu 19 · alias 13 · recordtype 7) 649/649 맞음."
+}

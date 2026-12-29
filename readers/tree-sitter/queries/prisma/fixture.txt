@@ -1,0 +1,86 @@
+=== prisma/schema/config.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+=== prisma/schema/user.prisma
+/// 사용자
+model User {
+  id      Int      @id @default(autoincrement())
+  email   String   @unique @db.VarChar(255)
+  role    Role     @default(USER)
+  posts   Post[]
+  address Address?
+  profile Profile?
+  geo     Unsupported("geometry")?
+}
+
+model Profile {
+  id     Int  @id
+  user   User @relation(fields: [userId], references: [id])
+  userId Int  @unique
+}
+=== prisma/schema/post.prisma
+model Post {
+  id        Int       @id
+  title     String
+  author    User      @relation(fields: [authorId], references: [id])
+  authorId  Int
+  tags      Tag[]
+  createdAt DateTime  @default(now())
+}
+
+model Tag {
+  id    Int    @id
+  posts Post[]
+}
+=== prisma/schema/enums.prisma
+enum Role {
+  USER
+  ADMIN
+}
+=== prisma/schema/types.prisma
+type Address {
+  street String
+  city   City
+}
+
+type City {
+  name String
+}
+=== prisma/schema/views.prisma
+view UserInfo {
+  id    Int    @unique
+  email String
+  role  Role
+}
+=== other/schema.prisma
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.db"
+}
+
+model Comment {
+  id     Int    @id
+  author User
+  post   Post?
+}
+
+model User {
+  id Int @id
+}
+--- expect
+# 같은 폴더 prisma/schema/ 의 파일들은 한 스키마(여러 파일 스키마) — 같은 폴더 안 정의로 잇는다(datasource 는 config.prisma 하나)
+prisma/schema/user.prisma 5 prisma/schema/enums.prisma:1 Role call same-package EXTRACTED
+prisma/schema/user.prisma 6 prisma/schema/post.prisma:1 Post call same-package EXTRACTED
+prisma/schema/user.prisma 7 prisma/schema/types.prisma:1 Address call same-package EXTRACTED
+# user.prisma 8줄 Profile · 14줄 User 는 같은 파일 — 줄 없음. String · Int 같은 기본 스칼라, Unsupported("…"), @db.VarChar 속성은 잇지 않는다
+prisma/schema/post.prisma 4 prisma/schema/user.prisma:2 User call same-package EXTRACTED
+# post.prisma 6줄 Tag · 12줄 Post 는 같은 파일 — 줄 없음
+# types.prisma 4줄 City 는 같은 파일 — 줄 없음
+prisma/schema/views.prisma 4 prisma/schema/enums.prisma:1 Role call same-package EXTRACTED
+# other/ 는 다른 스키마 — 8줄 User 는 같은 파일, 9줄 Post 는 prisma/schema/ 에만 있으니 줄 없음

@@ -1,0 +1,41 @@
+=== index.html
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="js/util.js"></script>
+  <script src="https://cdn.example.com/lib.min.js"></script>
+  <script type="module">
+    import { mount } from './js/app.js';
+    mount(document.body);
+  </script>
+  <script type="text/x-template">
+    import { mount } from './js/app.js';
+  </script>
+  <script>
+    helper();
+  </script>
+</head>
+<body></body>
+</html>
+=== editor/popup/index.html
+<script src="./js/util.js"></script>
+<script src="../../js/app.js"></script>
+<script src="./local.js"></script>
+=== editor/popup/local.js
+function local() { return 2; }
+=== js/util.js
+function helper() { return 1; }
+=== js/app.js
+export function mount(el) { return el; }
+--- expect
+index.html 4 js/util.js util import import-path
+# CDN 주소(5줄)는 저장소 밖 — 줄 없음
+index.html 7 js/app.js app import import-path
+index.html 8 js/app.js mount call item
+# text/x-template 몸(11줄)은 코드가 아니다 — 줄 없음
+# 고전 <script> 는 전역을 함께 쓴다: helper 는 4줄 script src 가 실은 js/util.js 의 것. 끼워 넣은 JS 몫은 HTML 몫의 가져오기를 못 본다
+? index.html 14 js/util.js helper call imported
+# 문서 기준 ./js/util.js(editor/popup/js/)는 없고 저장소 맨 위 js/util.js 만 있다 — 뿌리로만 맞은 짐작이라 INFERRED
+editor/popup/index.html 1 js/util.js util import import-root INFERRED
+editor/popup/index.html 2 js/app.js app import import-path EXTRACTED
+editor/popup/index.html 3 editor/popup/local.js local import import-path EXTRACTED

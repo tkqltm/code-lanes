@@ -1,0 +1,48 @@
+=== binding.gyp
+# 주석
+{
+  'variables': { 'use_x%': 0, 'out_dir': 'build' },
+  'includes': ['common.gypi', 'missing.gypi'],
+  'targets': [
+    {
+      'target_name': 'addon',
+      'sources': [ 'src/addon.cc', "src/util.cc", '<(out_dir)/gen.cc', 'src/none.cc' ],
+      'dependencies': [ 'helper', 'shared', 'other/other.gyp:lib', "<!(node -p \"require('node-addon-api').gyp\")", 'nothing' ],
+      'conditions': [
+        ['OS=="win"', { 'sources': ['src/win.cc'] }],
+      ],
+    },
+    {
+      'target_name': 'helper',
+      'type': 'static_library',
+      'sources!': [ 'src/addon.cc' ],
+    },
+  ],
+}
+=== common.gypi
+{
+  'targets': [ { 'target_name': 'shared', 'type': 'none' } ],
+}
+=== other/other.gyp
+{ 'targets': [ { 'target_name': 'lib', 'type': 'none' } ] }
+=== src/addon.cc
+void nothing() {}
+void addon() {}
+=== src/util.cc
+int util() { return 0; }
+=== src/win.cc
+int win() { return 0; }
+--- expect
+binding.gyp 4 common.gypi common import import-path
+# missing.gypi 는 저장소에 없다 — 줄 없음
+binding.gyp 8 src/addon.cc addon import import-path
+binding.gyp 8 src/util.cc util import import-path
+# <(out_dir)/gen.cc 는 변수가 들어 있고 src/none.cc 는 없는 파일이다 — 줄 없음
+# 같은 파일 과녁 helper 는 쓰임 표(sites)가 아니라 같은 파일 부름(local)이 맡는다 — 여기 줄 없음
+binding.gyp 9 common.gypi:2 shared call imported
+# 'nothing' 은 어느 GYP 과녁도 아니다. 가리킨 소스 src/addon.cc 안 같은 이름 C++ 함수로 가면 안 된다 — 줄 없음
+# <!(node …) 명령 글도 줄 없음
+# 빈틈: 'x.gyp:과녁' 은 경로와 과녁 이름을 나누지 못해 잇지 않는다
+? binding.gyp 9 other/other.gyp other import import-path
+binding.gyp 11 src/win.cc win import import-path
+# 'sources!' 는 빼는 목록이라 가리킴이 아니다 — 줄 없음

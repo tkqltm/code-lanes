@@ -1,0 +1,20 @@
+=== scripts/lib/log.sh
+log_info() {
+  echo "[info] $*"
+}
+=== scripts/build.sh
+#!/usr/bin/env bash
+setup_repo
+=== images/node.ks
+lang en_US.UTF-8
+%packages
+vim-enhanced
+%end
+%post --log=/root/post.log
+. /etc/profile.d/site.sh
+setup_repo() { echo ready; }
+setup_repo
+log_info "installed"
+%end
+--- expect
+# 킥스타트의 %post 는 설치되는 기계에서 돈다 — 저장소의 scripts/lib/log.sh 와 잇지 않고, scripts/build.sh 의 setup_repo 도 %post 의 정의로 가지 않는다

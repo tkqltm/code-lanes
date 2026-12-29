@@ -1,0 +1,21 @@
+{
+  "grammar": "haskell",
+  "exts": [
+    ".hs"
+  ],
+  "seps": [
+    "."
+  ],
+  "ident": "'",
+  "keep_ends": true,
+  "scope": "file",
+  "flat": true,
+  "open_import": true,
+  "module": {
+    "seps": [
+      "."
+    ],
+    "by_def": true
+  },
+  "note": "import 를 module 머리 이름으로 파일에 푼다(경로 꼬리는 쓰지 않는다 — import Prelude 가 저장소의 X/Prelude.hs 로 잘못 가서). import M · import M hiding 은 그 파일 이름을 다 열고, import M (f) 는 고른 이름만, import qualified M as X 는 X.f 로만 잇는다. 맨 위 함수 · data · newtype · class 와 class 안 메서드 원형, 레코드 필드를 정의로 본다. where · let 안 이름은 가리기만 한다. 부름은 f x 의 머리 · do 안 홀로 선 동작 · f $ x · a `f` b. 모듈 내보내기 목록(export)은 보지 않아 내보내지 않은 같은 이름에 이을 수 있고, T(..) 로 들어온 메서드 · 생성자, instance 메서드, 인자로 넘긴 함수는 못 잇는다. 받는 쪽이 값인 메서드 부름(x.m())이 없는 언어라(한정어는 모듈 이름) 변수 타입(@var) · 부모(@base)는 쓰지 않는다."
+}

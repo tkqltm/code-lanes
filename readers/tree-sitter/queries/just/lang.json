@@ -1,0 +1,33 @@
+{
+  "grammar": "just",
+  "exts": [
+    ".just"
+  ],
+  "names": [
+    "justfile",
+    "Justfile",
+    ".justfile",
+    ".Justfile",
+    "JUSTFILE"
+  ],
+  "seps": [
+    "::"
+  ],
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "ext",
+    "exts": [
+      ".just"
+    ],
+    "index": [
+      "mod.just",
+      "justfile",
+      "Justfile",
+      ".justfile"
+    ],
+    "suffix": true
+  },
+  "note": "레시피 · 변수 정의, 레시피 의존과 alias 과녁 부름, import '경로' · mod 이름 가져오기를 읽는다. import 는 글을 끼워 넣는 것이라 그 파일 레시피를 받는 쪽 없이 잇고(imported), mod 는 이름::레시피 로만 잇는다(alias). import 경로는 쓴 파일 폴더, 없으면 경로 꼬리(짐작 — /usr/share/… 처럼 설치 자리로 적은 것). 끼워 넣은 쪽 레시피를 거꾸로 쓰는 것은 이름이 하나뿐일 때 짐작(unique-global). 못 하는 것: 본문 줄의 just 이름(셸 글), 식 속 함수 부름(env_var() 따위는 내장이라 잡지 않는다), mod 이름과 같은 확장자 없는 파일이 옆에 있으면 그 파일로 간다. 12-14 손검사: optimism 167f670(justfile · .just 만 받음, 40 개, 못 읽은 파일 0) import-path 27/27 · imported 30/30, bluefin 3ca3349(8 개, 0) import-suffix 6/6, casey/just c03e634(8 개, 0) 파일을 건너는 줄 없음. mod · alias 방식은 표본에 없어 시험 자료로만 확인."
+}

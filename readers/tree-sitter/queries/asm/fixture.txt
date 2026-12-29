@@ -1,0 +1,143 @@
+=== main.asm
+INCLUDE "macros/farcall.asm"
+INCLUDE "home/text.asm"
+INCLUDE "engine/menu.asm"
+
+SECTION "bank1", ROMX
+
+Start::
+	call PrintText
+	farcall ShowMenu
+	call nz, PrintText
+	jp hl
+	jr .loop
+.loop
+	ret
+
+Font_Gfx: INCBIN "gfx/font.bin"
+Tiles_Gfx: INCBIN "gfx/tiles.2bpp"
+PrintBox::
+	call .PlaceChars
+.PlaceChars
+	ret
+=== macros/farcall.asm
+MACRO farcall
+	ld b, BANK(\1)
+	ld hl, \1
+	call Bankswitch
+ENDM
+
+MACRO label_for
+\1_Label:
+	ret
+ENDM
+=== home/text.asm
+PrintText::
+	push hl
+	call .PlaceChars
+	pop hl
+	ret
+
+.PlaceChars:
+	ret
+
+Bankswitch::
+	ret
+
+DEF TEXT_DELAY EQU 3
+wTextBuffer:: ds 20
+=== engine/menu.asm
+ShowMenu::
+	ld a, TEXT_DELAY
+.loop
+	dec a
+	jr nz, .loop
+	ret
+=== engine/battle.asm
+; main.asm 이 넣지 않은 파일(다른 단위 — 링커로만 이어짐)
+Battle::
+	call PrintText
+	call Helper
+	jp Battle
+	call Battle_
+=== engine/helper_a.asm
+Helper::
+	ret
+=== engine/helper_b.asm
+Helper:
+	ret
+=== engine/helper_c.asm
+Helper:
+	ret
+=== engine/helper_d.asm
+Helper:
+	ret
+=== gfx/font.bin
+(그림 자료)
+=== gas/boot.S
+#include "common.h"
+.include "gas/lib.s"
+.incbin "gas/blob.bin"
+.globl _start
+_start:
+	call print
+	jmp 1f
+1:
+	call print.done
+	hlt
+=== gas/lib.s
+print:
+	ret
+print.done:
+	ret
+.Ltmp:
+	ret
+=== gas/common.h
+/* C 머리 파일 — 어셈블리로 읽지 않는다 */
+=== gas/blob.bin
+(자료)
+=== nasm/boot.asm
+%include "nasm/defs.inc"
+%macro PRINT 1
+	mov si, %1
+%endmacro
+	PRINT msg
+	call far_print
+msg db "hi", 0
+=== nasm/defs.inc
+far_print:
+	ret
+--- expect
+# RGBDS: INCLUDE · INCBIN 경로는 저장소 뿌리에서 찾는다(main.asm 은 뿌리에 있다)
+main.asm 1 macros/farcall.asm farcall import import-path
+main.asm 2 home/text.asm text import import-path
+main.asm 3 engine/menu.asm menu import import-path
+main.asm 16 gfx/font.bin font import import-path
+# INCBIN "gfx/tiles.2bpp" 는 빌드 때 그림에서 만드는 파일이라 저장소에 없다 — 줄 없음
+# 넣은 파일(INCLUDE)의 정의로 잇는다: 부름 · 조건 부름 · 매크로 쓰기 · 매크로 인자의 과녁
+main.asm 8 home/text.asm PrintText call imported
+main.asm 9 macros/farcall.asm farcall call imported
+main.asm 9 engine/menu.asm ShowMenu call imported
+main.asm 10 home/text.asm PrintText call imported
+# 이으면 안 되는 것: jp hl(레지스터) · 조건 nz · jr .loop(지역 이름표 — 같은 이름 .loop 가 engine/menu.asm 에도 있다)
+# 넣은 파일 안 지역 이름표 부름(call .PlaceChars)도 다른 파일로 잇지 않는다
+# main.asm 19 call .PlaceChars 는 이 파일 PrintBox 아래 .PlaceChars(콜론 없음 — 정의로 안 잡힘)를 부른다. 넣은 home/text.asm 의 .PlaceChars: 로 가면 틀린 imported 줄이다
+# (작은 글자만 쓴 .loop: 는 문법이 meta_ident 로 읽어 거르기 없이도 정의가 안 된다 — 큰 글자 · 숫자가 든 .PlaceChars: 같은 것이 ident 라 거르기가 막는다)
+# macros/farcall.asm 의 call Bankswitch 는 넣은 파일이 없어 저장소에 하나인 이름으로만 짐작한다(그리지 않음)
+macros/farcall.asm 4 home/text.asm Bankswitch call unique-global INFERRED
+# 매크로 인자로 만든 이름표(\1_Label:)는 정의가 아니다 — engine/battle.asm 의 call Battle_ 이 거기로 가지 않는다
+# engine/menu.asm 의 TEXT_DELAY 는 값(const)이라 부름이 아니다(ld 인자는 잡지 않는다)
+# 넣지 않은 파일의 부름은 이름이 저장소에 하나일 때만 짐작(INFERRED)으로 — 링커 단위를 모른다
+engine/battle.asm 3 home/text.asm PrintText call unique-global INFERRED
+# Helper 는 네 파일에 있어 어느 것인지 모른다 — 줄 없음. jp Battle 은 같은 파일이라 지도 선이 아니다
+# GNU as: .include · .incbin 은 경로 그대로(뿌리 기준)
+gas/boot.S 2 gas/lib.s lib import import-path
+gas/boot.S 3 gas/blob.bin blob import import-path
+gas/boot.S 6 gas/lib.s print call imported
+gas/boot.S 9 gas/lib.s print.done call imported
+# C 전처리기 #include 는 문법이 주석으로 읽어 경로를 못 꺼낸다
+? gas/boot.S 1 gas/common.h common import import-path
+# jmp 1f 의 1: 은 숫자 지역 이름표라 정의가 아니다
+# NASM: %include · 콜론 없는 자료 이름표 · %macro
+nasm/boot.asm 1 nasm/defs.inc defs import import-path
+? nasm/boot.asm 6 nasm/defs.inc far_print call imported

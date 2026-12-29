@@ -1,0 +1,71 @@
+=== src/Api/Endpoint.elm
+module Api.Endpoint exposing (Endpoint, url, render)
+
+type Endpoint
+    = Endpoint String
+
+url : String -> Endpoint
+url path =
+    Endpoint path
+
+render : Endpoint -> String
+render (Endpoint path) =
+    path
+=== src/Page/Shared.elm
+module Page.Shared exposing (title, defaultName)
+
+defaultName : String
+defaultName =
+    "anon"
+
+title : String -> String
+title name =
+    "Hello " ++ name
+=== src/Session.elm
+module Session exposing (..)
+
+type alias Session =
+    { user : String }
+
+guest : Session
+guest =
+    { user = "guest" }
+
+userName : Session -> String
+userName session =
+    session.user
+=== src/Page/Home.elm
+module Page.Home exposing (view)
+
+import Api.Endpoint as Endpoint exposing (url)
+import Html exposing (Html, div, text)
+import Page.Shared
+import Session exposing (..)
+
+
+view : Session.Session -> Html msg
+view session =
+    div []
+        [ text (Page.Shared.title (userName session))
+        , text (Endpoint.render (url "/home"))
+        , userName guest |> String.toUpper |> text
+        , text <| helper 2
+        ]
+
+
+helper : Int -> String
+helper n =
+    let
+        pad s = s
+    in
+    pad (String.fromInt n)
+--- expect
+src/Page/Home.elm 3 src/Api/Endpoint.elm Endpoint import import-module
+src/Page/Home.elm 5 src/Page/Shared.elm Shared import import-module
+src/Page/Home.elm 6 src/Session.elm Session import import-module
+src/Page/Home.elm 12 src/Page/Shared.elm title call alias
+src/Page/Home.elm 12 src/Session.elm userName call imported
+src/Page/Home.elm 13 src/Api/Endpoint.elm render call alias
+src/Page/Home.elm 13 src/Api/Endpoint.elm url call item
+src/Page/Home.elm 14 src/Session.elm userName call imported
+# 못 이어야 하는 것: div · text(Html), String.toUpper · String.fromInt(기본 모듈), 같은 파일 helper, let 안 pad

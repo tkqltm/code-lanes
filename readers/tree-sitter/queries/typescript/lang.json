@@ -1,0 +1,141 @@
+{
+  "grammar": "typescript",
+  "family": "js",
+  "exts": [
+    ".ts",
+    ".mts",
+    ".cts"
+  ],
+  "self_names": [
+    "this",
+    "super"
+  ],
+  "new_assign": true,
+  "field_types": true,
+  "seps": [
+    "."
+  ],
+  "ident": "$",
+  "scope": "file",
+  "decl_files": [
+    ".d.ts",
+    ".d.mts",
+    ".d.cts"
+  ],
+  "qual_proof": true,
+  "es_exports": true,
+  "self_scoped": true,
+  "path": {
+    "exts": [
+      ".ts",
+      ".tsx",
+      ".js",
+      ".jsx",
+      ".mjs",
+      ".cjs",
+      ".d.ts",
+      ".vue"
+    ],
+    "index": [
+      "index.ts",
+      "index.tsx",
+      "index.js",
+      "index.jsx",
+      "index.mjs",
+      "index.vue"
+    ],
+    "decl_exts": [
+      ".ts",
+      ".tsx",
+      ".d.ts",
+      ".js",
+      ".jsx",
+      ".mjs",
+      ".cjs"
+    ],
+    "decl_index": [
+      "index.ts",
+      "index.tsx",
+      "index.d.ts",
+      "index.js",
+      "index.jsx",
+      "index.mjs"
+    ],
+    "dot_relative": true,
+    "tsconfig": true,
+    "built_exts": {
+      ".js": [
+        ".ts",
+        ".tsx",
+        ".d.ts"
+      ],
+      ".jsx": [
+        ".tsx",
+        ".d.ts"
+      ],
+      ".mjs": [
+        ".mts",
+        ".d.mts"
+      ],
+      ".cjs": [
+        ".cts",
+        ".d.cts"
+      ]
+    },
+    "built_first": true
+  },
+  "func_values": {
+    "literal": [
+      "arrow_function",
+      "function_expression",
+      "generator_function"
+    ],
+    "call": [
+      "call_expression"
+    ],
+    "member": [
+      "member_expression"
+    ],
+    "gives": [
+      "map",
+      "flatMap",
+      "filter",
+      "find",
+      "findIndex",
+      "findLast",
+      "findLastIndex",
+      "some",
+      "every",
+      "forEach",
+      "reduce",
+      "reduceRight",
+      "sort",
+      "toSorted",
+      "then",
+      "catch",
+      "finally"
+    ],
+    "peel": [
+      "parenthesized_expression",
+      "as_expression",
+      "satisfies_expression",
+      "non_null_expression"
+    ],
+    "block": [
+      "statement_block"
+    ]
+  },
+  "value_block": [
+    "statement_block",
+    "for_statement",
+    "for_in_statement"
+  ],
+  "note": "import · export … from · require(이름을 묶는 것 · 함수 안에서 부르는 것) · import() 의 상대 경로를 파일로 푼다(적은 경로에 파일이 없으면 빌드 전 이름으로도 찾는다 — `./x.js` 는 `x.ts`(built_exts). 꾸러미 이름은 같은 저장소의 package.json 이 그 이름을 쓰고 판이 맞을 때 그 들머리 파일로 가고(src/pkgjson.rs) 그 밖은 밖으로 본다. 다시 내보낸 이름 · 바꿔 묶은 이름 · 기본 내보내기는 ECMAScript 의 차례대로 정의까지 따라간다(es_exports). `@/x` 같은 별칭은 가장 가까운 tsconfig · jsconfig 의 paths 로 푼다 — 과녁이 하나일 때만 · Rails 는 config/importmap.rb 의 pin 이 저장소 안 파일을 가리킬 때. 타입 자리의 import() 는 불러오지 않으니 뺀다). JSX 부품과 값으로 넘긴 가져온 함수도 잇는다. 동적 속성 · 전역 스크립트 함수는 못 푼다. 부름 결과를 거치는 받는 쪽(`Foo.getInstance().run()` · `Foo.of().add(1).add(2)`)은 앞 부름이 확정으로 한 정의로 풀리고 그 메서드가 자기 클래스 이름을 돌려줄 때만 잇는다(return_type, 방식 return-type — tags.scm 의 @ret 는 메서드 반환형이 둘러싼 클래스 이름과 같을 때만 붙는다). 일부러 좁혔다: 읽개의 반환형 풀이는 가져온 타입을 `import a.B` 꼴로만 풀고 TS 의 `import { B } from`(고른 이름)은 건너뛰며, 그 뒤 '같은 폴더 맨 위 타입' 단계가 가져오지도 않은 같은 폴더의 같은 이름 클래스로 틀리게 이었다(지어 본 시험: Pool.widget() 이 ../c/Widget 에서 가져온 Widget 을 돌려주는데 같은 폴더 Widget.ts 로 감). 코드를 고치기 전에는 다른 반환형을 읽지 않는다. 공개 저장소의 새 확정 줄 66 줄을 모두 따져 틀림 0(12-15): fava 1 줄 손검사 맞음 · ArkTS 저장소(applications_settings · applications_launcher)의 .ts 호출자 65 줄은 원문에서 만든 기대와 기계 대조 맞음 65. 65 줄은 한 계열(HarmonyOS)의 코드라는 한계가 있다. 호출 파일이 첫 부름의 클래스를 가져온 곳도 모두 확인했다: 상대 경로로 정의 파일이거나 저장소 안 모듈 이름(oh-package.json5 의 이름이 가리키는 폴더 안 파일)이고 그 밖 0. typescript 에는 qual_visible 이 없어 밖 꾸러미에서 가져온 같은 이름 클래스가 저장소에 있으면 첫 부름부터 틀릴 수 있다(옛 줄과 같은 위험). starlight · astro-paper · vite · carbon · openzeppelin · opentelemetry-demo 는 새 줄 0. tsx 는 새 줄이 없어(표본 0) 따로 INFERRED 로 둔다. 필드 타입(field_types, 방식 field-type — 짐작): `constructor(private x: Foo)` · `private x: Foo` · `this.x = new Foo()` · `this.x = x`(x: Foo)로 한 클래스 안에서 필드에 쓰는 자리가 모두 같은 한 타입일 때 `this.x.f()` 를 그 클래스의 메서드로 잇는다(유니온 · null 허용 · 다른 부름 재대입 · 타입 없는 매개변수는 잇지 않음). 필드 타입은 12-16 채점된 줄이 117(맞춰 본 100 + 처음 보는 17, 틀림 0)이라 200 줄 문턱 아래여서 확정으로 올리지 않았다. 12-16 item-file(가져온 이름이 그 파일에 정의로 안 잡혀 파일까지만 잇는 길 — 값으로 감싼 함수 · export default)은 확정으로 올리려다 되돌렸다: 처음 보는 저장소 정답표(tsc)로 채점하면 가져온 파일이 index.* 가 아닌 줄은 맞춰 본 434 줄 · 처음 보는 일곱 곳 329 줄이 모두 맞고 틀림 0 이지만, 정답표에 부름 지점이 없는 줄까지 틀림으로 세는 bench/score/eval.py E1s 로 확정 줄만 다시 재면 처음 보는 쪽 틀린 부름 지점이 fava 0→12 · starlight 0→1 · anthropic-sdk 0→1 로 늘고 틀린 파일 쌍도 starlight 에서 0→1 이 된다. 늘어난 14 줄은 `$` 로 시작하는 지역 이름(Svelte 저장소 값 `const $x = get(x)` 의 `$x` — 11 줄)을 가져온 이름 `x` 로 잇거나, 같은 이름의 지역 변수로 가려진 이름(1 줄), 밖 꾸러미 `satteri` 를 같은 폴더 `satteri.ts` 로 잇는 것(1 줄), 전역 `ReadableStream` 을 타입 파일로 잇는 것(1 줄)이다. 이 모양을 좁히는 조건은 시간 안에 시험하지 못했다. 그래서 item-file 은 INFERRED 로 남긴다.",
+  "grades": {
+    "inherited": "EXTRACTED",
+    "reexport": "EXTRACTED",
+    "return-type": "EXTRACTED",
+    "new-assign": "EXTRACTED"
+  },
+  "return_type": true
+}

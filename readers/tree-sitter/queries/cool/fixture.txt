@@ -1,0 +1,57 @@
+=== lib/list.cl
+class List {
+  head : Int;
+  init(h : Int) : List { { head <- h; self; } };
+  get() : Int { head };
+  length() : Int { 1 };
+};
+=== lib/shape.cl
+class Shape inherits IO {
+  area() : Int { 0 };
+  describe() : Object { out_string("shape") };
+};
+=== src/main.cl
+-- 받는 쪽 없는 부름은 self 의 것, e@T.f() 는 T 의 것, 변수는 적어 둔 타입의 것
+class Square inherits Shape {
+  side : Int;
+  items : List;
+  name : String;
+  area() : Int { side * side };
+  run() : Object {
+    {
+      describe();
+      items.get();
+      (new List).init(1);
+      self@Shape.area();
+      let l : List <- new List in l.init(2);
+      case items of x : List => x.get(); esac;
+      out_string("x");
+      name.length();
+      area();
+      missing();
+      (new Old).ping();
+    }
+  };
+};
+=== lib/old.cl
+Class Old { ping() : Int { 0 }; };
+=== lisp/util.cl
+;; Common Lisp 파일 — COOL 클래스 낱말이 없어 읽지 않는다
+(defun get () (init 1))
+--- expect
+# 2줄 inherits 는 선을 긋지 않는다
+src/main.cl 9 lib/shape.cl:3 describe call inherited
+src/main.cl 10 lib/list.cl:4 get call typed-var INFERRED
+src/main.cl 11 lib/list.cl:1 List call unique-global EXTRACTED
+# qualified 는 짐작이다 — 문법이 큰 글자 Class 를 못 읽어 이 파일의 같은 이름 클래스가 사라지면 다른 파일로 간다
+src/main.cl 11 lib/list.cl:3 init call qualified INFERRED
+src/main.cl 12 lib/shape.cl:2 area call qualified INFERRED
+src/main.cl 13 lib/list.cl:1 List call unique-global
+src/main.cl 13 lib/list.cl:3 init call typed-var
+src/main.cl 14 lib/list.cl:4 get call typed-var
+# 15줄 out_string 은 IO(내장) 것 — 저장소에 없다
+# 16줄 name 은 String(내장) — 저장소의 List.length 로 잇지 않는다
+# 17줄 area 는 이 파일 것 · 18줄 missing 은 어디에도 없다
+# 19줄 — 문법이 큰 글자로 시작한 낱말(Class)을 못 읽어 Old 정의가 없다(문법 한계)
+? src/main.cl 19 lib/old.cl Old call unique-global
+? src/main.cl 19 lib/old.cl ping call qualified

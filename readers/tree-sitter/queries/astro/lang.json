@@ -1,0 +1,17 @@
+{
+  "grammar": "astro",
+  "family": "js",
+  "exts": [
+    ".astro"
+  ],
+  "seps": [
+    "."
+  ],
+  "ident": "$",
+  "scope": "file",
+  "page_lang": "typescript",
+  "page_scripts": [
+    "frontmatter_js_block"
+  ],
+  "note": "--- 앞머리와 <script> 몸을 typescript 로 읽어 import · 정의 · 부름을 그 풀이로 잇는다(.astro 를 가져오는 쪽도 같음 — 부품은 파일 전체가 정의). 마크업의 부품 태그와 식은 앞머리 가 가져온 이름을 빌려 하나의 글로 읽는다(src/markup.rs — 자리는 그대로 두고 나머지를 빈칸으로). 가져온 부품은 방식 component(그 파일까지, 확정)로 가고, 가져오지 않은 태그는 줄을 내지 않는다. <Card /> 와 { } 안 식(그 안의 태그까지)을 읽는다. 못 하는 것: tsconfig paths 별칭(@/ · ~/)과 astro:content 같은 가상 모듈은 밖으로 본다(typescript 풀이와 같음). 잰 값(12-14 starlight 36d2f08 · astro-paper 217c4e3, .astro 126 파일 못 읽은 파일 0): .astro 에서 나간 줄을 손으로 대조해 import-path 30/30 · item 19/19 · item-file 5/5 맞음, unique-method 5 중 2 틀림(dialog.close · 정규식 test — 추정 등급이라 지도에는 안 그림). astro-paper 는 .astro 안 `@/` 별칭 import 142 곳이 밖으로 빠진다."
+}

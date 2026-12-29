@@ -1,0 +1,51 @@
+=== main.beancount
+include "accounts.beancount"
+include "txn/2024.beancount"
+include "txn/*.beancount"
+include "missing.beancount"
+plugin "beancount.plugins.auto_accounts"
+
+2024-01-01 * "Cafe" "lunch"
+  Assets:Bank:Checking  -10.00 USD
+  Expenses:Food          10.00 USD
+=== accounts.beancount
+2024-01-01 open Assets:Bank:Checking USD
+2024-01-01 open Expenses:Food
+2024-01-01 open Equity:Opening
+2024-01-01 commodity USD
+=== txn/2024.beancount
+; Expenses:Food in a comment is not a use
+2024-02-01 * "Market"
+  Assets:Bank:Checking  -5.00 USD
+  Expenses:Food          5.00 USD
+  Expenses:Never:Opened  0.00 USD
+
+2024-02-02 pad Assets:Bank:Checking Equity:Opening
+2024-02-03 balance Assets:Bank:Checking 0 USD
+2024-02-04 price HOOL 5.00 USD
+2024-02-05 close Expenses:Food
+=== other/ledger.beancount
+2024-01-01 open Assets:Cash
+=== other2/ledger.beancount
+2024-01-01 open Assets:Cash
+=== third.beancount
+2024-03-01 * "Which ledger?"
+  Assets:Cash  -1.00 EUR
+--- expect
+main.beancount 1 accounts.beancount accounts import import-path
+main.beancount 2 txn/2024.beancount 2024 import import-path
+# glob include · 없는 파일 · plugin 은 줄 없음
+main.beancount 8 accounts.beancount:1 Assets:Bank:Checking call imported EXTRACTED
+main.beancount 9 accounts.beancount:2 Expenses:Food call imported EXTRACTED
+# 거래 파일은 계정 파일을 include 하지 않는다(main 이 함께 넣는다) — 이름이 하나라는 짐작
+txn/2024.beancount 3 accounts.beancount Assets:Bank:Checking call unique-global INFERRED
+txn/2024.beancount 4 accounts.beancount Expenses:Food call unique-global INFERRED
+# open 없는 계정(5줄)은 줄 없음. 분개 금액의 통화는 가리킴으로 내지 않는다
+txn/2024.beancount 7 accounts.beancount Assets:Bank:Checking call unique-global INFERRED
+txn/2024.beancount 7 accounts.beancount Equity:Opening call unique-global INFERRED
+txn/2024.beancount 8 accounts.beancount Assets:Bank:Checking call unique-global INFERRED
+txn/2024.beancount 9 accounts.beancount USD call unique-global INFERRED
+txn/2024.beancount 10 accounts.beancount Expenses:Food call unique-global INFERRED
+# 두 장부가 같은 계정을 열면 후보로만
+third.beancount 2 other/ledger.beancount Assets:Cash call ambiguous AMBIGUOUS
+third.beancount 2 other2/ledger.beancount Assets:Cash call ambiguous AMBIGUOUS

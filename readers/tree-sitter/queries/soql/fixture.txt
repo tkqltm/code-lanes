@@ -1,0 +1,55 @@
+=== force-app/main/default/objects/Merchandise__c/Merchandise__c.object-meta.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Merchandise</label>
+</CustomObject>
+=== force-app/main/default/objects/Line_Item__c/Line_Item__c.object-meta.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Line Item</label>
+</CustomObject>
+=== force-app/main/default/objects/Invoice__c/Invoice__c.object-meta.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Invoice</label>
+</CustomObject>
+=== force-app/main/default/objects/Notes/Notes.object-meta.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>이름이 자식 관계 Notes 와 우연히 같은 객체(규칙 시험용)</label>
+</CustomObject>
+=== force-app/main/default/objects/Lead/fields/Rating__c.field-meta.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Rating__c</fullName>
+</CustomField>
+=== src/objects/Opportunity.object
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Opportunity</label>
+</CustomObject>
+=== scripts/soql/merch.soql
+// Merchandise__c 와 그 줄
+SELECT Id, Name, (SELECT Name FROM Line_Items__r), (SELECT Body FROM Notes)
+FROM Merchandise__c
+WHERE Id IN (SELECT Merchandise__c FROM Line_Item__c WHERE Qty__c > 1)
+=== scripts/soql/alias.soql
+SELECT i.Name FROM Invoice__c i WHERE i.Total__c > 100
+=== scripts/soql/semi.soql
+SELECT Id FROM Account WHERE Id IN (SELECT AccountId FROM Opportunity)
+=== scripts/soql/typeof.soql
+SELECT TYPEOF What WHEN Merchandise__c THEN Name WHEN Account THEN Phone END FROM Event
+=== scripts/soql/lead.soql
+SELECT Id, Rating__c FROM Lead
+=== scripts/soql/lower.soql
+select Id from merchandise__c
+--- expect
+scripts/soql/merch.soql 3 force-app/main/default/objects/Merchandise__c/Merchandise__c.object-meta.xml Merchandise__c import import-suffix INFERRED
+scripts/soql/merch.soql 4 force-app/main/default/objects/Line_Item__c/Line_Item__c.object-meta.xml Line_Item__c import import-suffix INFERRED
+scripts/soql/alias.soql 1 force-app/main/default/objects/Invoice__c/Invoice__c.object-meta.xml Invoice__c import import-suffix INFERRED
+scripts/soql/semi.soql 1 src/objects/Opportunity.object Opportunity import import-suffix INFERRED
+scripts/soql/typeof.soql 1 force-app/main/default/objects/Merchandise__c/Merchandise__c.object-meta.xml Merchandise__c import import-suffix INFERRED
+# SOQL 은 큰 · 작은 글자를 가리지 않지만 경로 꼬리 찾기는 가린다 — 아직 못 잇는다
+? scripts/soql/lower.soql 1 force-app/main/default/objects/Merchandise__c/Merchandise__c.object-meta.xml merchandise__c import import-suffix
+# 이으면 안 되는 것: 머리 주석의 Merchandise__c, SELECT 목록 하위 질의의 자식 관계 이름(Line_Items__r · Notes — 같은 이름 객체 파일이 있어도),
+# 저장소에 객체 파일이 없는 표준 객체(Account · Event), 필드 파일만 있는 Lead(objects/Lead/fields/…), 필드 이름(Rating__c · Qty__c)

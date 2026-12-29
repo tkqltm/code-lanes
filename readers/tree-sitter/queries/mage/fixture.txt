@@ -1,0 +1,26 @@
+=== lib/io.ms
+io.print : { 0 };
+io.read : { 1 };
+=== app/main.ms
+add : { a + b };
+limit : 10;
+main : {
+  total = add 1, 2;
+  shown : io.print total;
+  local : { 3 };
+  local 4;
+  helper 5
+};
+count = 0;
+=== app/util.ms
+helper = { 7 };
+=== other/shadow.ms
+x : { 1 };
+x.len : { 2 };
+y : x.len 3
+--- expect
+# 이 문법에는 가져오기(import) 꼴이 없고, Mage 파일끼리 이름을 어떻게 보는지는 확인 못 함 — 받는 쪽 있는 부름(io.print)은 읽개의 '이름 정의가 하나뿐' 짐작으로만 잇는다
+app/main.ms 5 lib/io.ms print call unique-method INFERRED
+# 이으면 안 되는 것: app/main.ms 4 의 add(같은 파일 정의 — 파일 사이 줄이 아니다),
+# 8 의 helper(app/util.ms 에 있지만 scope 를 file 로 두어 받는 쪽 없는 부름은 같은 파일에서만 찾는다), 7 의 local(블록 안 지역 이름 — 정의로 잡지 않는다),
+# other/shadow.ms 3 의 x.len(같은 파일 정의), count = 0(변수 — 정의 아님)

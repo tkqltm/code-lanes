@@ -1,0 +1,44 @@
+=== lib/str.awk
+function trim(s) {
+  gsub(/^[ \t]+|[ \t]+$/, "", s)
+  return s
+}
+=== lib/log.awk
+@include "str.awk"
+function log_msg(m) {
+  printf "%s\n", trim(m) > "/dev/stderr"
+}
+=== lib/hist.awk
+func hist(v,   i) {
+  return v
+}
+=== bin/report.awk
+#!/usr/bin/awk -f
+@include "lib/log"
+@load "ordchr"
+function helper(x) { return x }
+{
+  log_msg($1)
+  print helper($2)
+  print length($3), substr($0, 1), ord("a")
+  fn = "trim"; print @fn($4)
+}
+=== lib/ord.awk
+function ord(c) { return index("abc", c) }
+=== bin/count.awk
+@load "ordchr"
+{ n += hist($1); k += ord(hist($2)) }
+END { print n }
+--- expect
+lib/log.awk 1 lib/str.awk str import import-path
+lib/log.awk 3 lib/str.awk:1 trim call imported
+# 확장자 없는 @include 는 gawk 처럼 .awk 를 붙여 본다
+bin/report.awk 2 lib/log.awk log import import-path
+bin/report.awk 6 lib/log.awk:2 log_msg call imported
+# awk -f lib/hist.awk -f bin/count.awk 처럼 넣은 말 없이 함께 읽는 파일 — 안 정한 함수를 부르면 awk 가 아예 돌지 않으니, 이름이 하나뿐이면 그것이다
+bin/count.awk 2 lib/hist.awk:1 hist call unique-global EXTRACTED
+bin/count.awk 2 lib/hist.awk:1 hist call unique-global EXTRACTED
+# ord 는 @load "ordchr" 의 것일 수 있어 lib/ord.awk 로 확정하지 않는다
+bin/count.awk 2 lib/ord.awk:1 ord call unique-global INFERRED
+bin/report.awk 8 lib/ord.awk:1 ord call unique-global INFERRED
+# 이으면 안 되는 것: helper(같은 파일) · length/substr(내장) · @fn(…)(이름이 변수에 든 간접 부름)

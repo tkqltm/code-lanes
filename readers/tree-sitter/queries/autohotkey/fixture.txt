@@ -1,0 +1,98 @@
+=== Lib/Shape.ahk
+class Shape {
+    Area() {
+        return 0
+    }
+    Describe() {
+        return this.Area()
+    }
+}
+=== Lib/Circle.ahk
+#Include Shape.ahk
+class Circle extends Shape {
+    Area() {
+        return 3 * super.Area()
+    }
+    Show() {
+        this.Describe()
+    }
+}
+=== Lib/Tools.ahk
+Clamp(x) {
+    return Min(x, 10)
+}
+Twice(x) => x * 2
+Odd(x)  ; 머리 뒤 주석
+{
+    return x
+}
+class Gfx {
+    static Make() {
+        return Gfx()
+    }
+}
+class Broken {
+  Head()  ; 머리 뒤 주석 — 문법이 이 클래스 몸을 못 읽어 아래 Gui 메서드가 맨 위 함수로 잡힌다
+  {
+    For i,v in [1]
+    if (a := 1)
+    && (b := 2)
+      return this.F(a)
+  }
+  Gui(cmd) {
+    return 1
+  }
+}
+=== Lib/Dual.ahk
+class Dual {
+    P(v) {
+        return 1
+    }
+    static P(v?) {
+        return 2
+    }
+}
+=== main.ahk
+#Requires AutoHotkey v2.0
+#Include Lib\Circle.ahk
+#include <Tools>
+#Include ImagePut.ahk
+#Include ..\Other\Lib\UIA.ahk
+c := Circle()
+c.Show()
+n := Clamp(5)
+Twice 3
+g := Gui()
+h := gui()
+MsgBox "done"
+Describe()
+Gfx.Make()
+Odd(1)
+#Include %A_ScriptDir%\Lib\Shape.ahk
+Dual.P(1)
+clamp(5)
+--- expect
+# 부모 클래스(extends) 의 메서드 — this. · super. 는 부모에서 찾는다
+Lib/Circle.ahk 1 Lib/Shape.ahk Shape import import-path
+Lib/Circle.ahk 4 Lib/Shape.ahk Area call inherited
+Lib/Circle.ahk 7 Lib/Shape.ahk Describe call inherited
+# 역빗금 경로 · <Lib 이름>(Lib 폴더의 이름.ahk)
+main.ahk 2 Lib/Circle.ahk Circle import import-path EXTRACTED
+main.ahk 3 Lib/Tools.ahk Tools import import-path
+# 없는 파일(ImagePut.ahk) · 저장소 밖(..\Other) 은 잇지 않는다(4 · 5 줄 없음)
+# v2 에서 클래스를 부르면 새 값 — 그 클래스로
+main.ahk 6 Lib/Circle.ahk Circle call imported EXTRACTED
+main.ahk 7 Lib/Circle.ahk Show call typed-var
+main.ahk 8 Lib/Tools.ahk Clamp call imported EXTRACTED
+main.ahk 9 Lib/Tools.ahk Twice call imported
+# Gui() · gui() · MsgBox 는 내장 — 깨진 클래스 몸 때문에 맨 위 함수로 잡힌 Broken 의 Gui 로 잇지 않는다(10 · 11 · 12 줄 없음)
+# 받는 쪽 없는 Describe() 는 클래스 안 메서드에 닿지 않는다(13 줄 없음)
+main.ahk 14 Lib/Tools.ahk Make call qualified
+# 머리와 { 사이에 주석이 있으면 문법이 함수 정의로 읽지 못한다(부름 + 블록으로 읽음)
+? main.ahk 15 Lib/Tools.ahk Odd call imported
+# %A_ScriptDir%\ 는 쓴 파일 폴더로 본다
+main.ahk 16 Lib/Shape.ahk Shape import import-path
+# 같은 클래스에 같은 이름의 인스턴스 · static 메서드 — Dual.P() 는 본디 static 것인데 읽개가 둘을 가르지 못하니 정의 줄을 비우고 파일까지만(typed_overload)
+main.ahk 17 Lib/Dual.ahk:- P call overload-file EXTRACTED
+# 이름은 큰 · 작은 글자를 가리지 않는다(case_insensitive) — clamp 는 Clamp
+main.ahk 18 Lib/Tools.ahk clamp call imported EXTRACTED

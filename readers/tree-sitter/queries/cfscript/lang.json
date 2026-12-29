@@ -1,0 +1,44 @@
+{
+  "grammar": "cfscript",
+  "family": "cfml",
+  "exts": [
+    ".cfs"
+  ],
+  "case_insensitive": true,
+  "self_names": [
+    "this",
+    "variables"
+  ],
+  "seps": [
+    "."
+  ],
+  "ident": "$",
+  "scope": "file",
+  "open_import": false,
+  "transitive": true,
+  "flat": true,
+  "file_class": true,
+  "path": {
+    "unread": "any",
+    "exts": [
+      ".cfm",
+      ".cfc"
+    ],
+    "backslash": true,
+    "suffix": true
+  },
+  "module": {
+    "seps": [
+      "."
+    ],
+    "by_path": true,
+    "exts": [
+      ".cfc"
+    ]
+  },
+  "note": ".cfs 와, cfml 질의가 끼워 넣은 .cfc · .cfm 의 스크립트 컴포넌트 · <cfscript> 몸을 읽는다. .cfc · .cfm 은 cfml 이 맡는다(문법 쪽 확장자 나눔과 같다). 함수 정의(몸 없는 것은 선언), extends · include 로 물려받거나 넣은 함수의 부름, new a.b.C() · createObject(\"component\", …) · import 의 컴포넌트 파일을 잇는다. 경로 · 모듈 풀이 손잡이는 cfml 의 lang.json 과 같게 둔다. 컴포넌트를 만든 적이 있는 파일에서 같은 이름의 받는 쪽(alias)은 짐작 — CFML 은 큰 · 작은 글자를 가리지 않아 주입받은 속성 user 가 models.User 와 겹친다. 클래스 이름 부름(qualified)은 표본에서 한 줄도 나오지 않아 확인하지 못했으므로 짐작. import-module 은 40줄을 확인해 기본 등급(cfml 태그 코드는 확인이 모자라 짐작). 못 하는 것: 매핑 앞머리(coldbox.system.… 처럼 저장소 이름이 붙은 점 이름) · WireBox · inject 같은 주입 · getInstance(\"이름\") · extends/implements 에 쉼표로 여럿 적은 것 · 점 없는 이름은 같은 폴더를 먼저 보지 않아 꼬리 찾기(짐작)로만 잇는다 · 값이 #…# 으로 섞인 include. 잰 값(12-14): coldbox-modules/qb 7a94191 · ColdBox/coldbox-platform b67c0d6 (.cfc 711개, cfml 질의와 함께. .cfs 파일은 표본에 없음) 못 읽은 파일 0. 두 저장소의 그린 줄 340 가운데 cfml 질의만으로도 나오는 2줄을 뺀 338(imported 203 · import-module 130 · import-path 5)이 이 질의 몫. 손으로 원문과 대조: imported 32 · import-module 40 · import-path 7(cfml 몫 2 포함), 틀림 0. 나머지는 extends · include 사슬과 원문 글에 기계로 견줘 모두 맞음. 이름의 `$` 는 cfml 과 같이 이름 글자다. cfml 무리에는 담는 정의(클래스)가 없어 qualified 방식은 나오지 않는다(grades 의 qualified 는 쓰이지 않음).",
+  "grades": {
+    "alias": "INFERRED",
+    "qualified": "INFERRED"
+  }
+}

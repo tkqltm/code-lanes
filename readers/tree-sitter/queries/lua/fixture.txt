@@ -1,0 +1,177 @@
+=== app/util.lua
+local M = {}
+
+function M.trim(s)
+  return (s:gsub("^%s+", ""))
+end
+
+function M.join(list, sep)
+  return table.concat(list, sep)
+end
+
+return M
+=== app/cart.lua
+local util = require("app.util")
+local Cart = {}
+Cart.__index = Cart
+
+function Cart.new()
+  return setmetatable({ items = {} }, Cart)
+end
+
+function Cart:add(item)
+  table.insert(self.items, util.trim(item))
+  return self
+end
+
+function Cart:describe()
+  return util.join(self.items, ", ")
+end
+
+return Cart
+=== app/globals.lua
+function log_line(msg)
+  io.write(msg, "\n")
+end
+=== app/init.lua
+local Cart = require "app.cart"
+require("app.globals")
+
+local cart = Cart.new()
+cart:add(" apple ")
+print(cart:describe())
+log_line("done")
+=== app/fmt.lua
+return {
+  money = function(x) return string.format("%.2f", x) end,
+}
+=== spec/helper.lua
+local H = {}
+function H.with_tmp(run)
+  return handling {
+    try = run,
+    finally = function() end,
+  }
+end
+return H
+=== spec/cart_spec.lua
+local fmt = require("app.fmt")
+local helper = require("spec.helper")
+helper.with_tmp(function() end)
+finally(function() end)
+print(fmt.money(3))
+--- expect
+app/cart.lua 1 app/util.lua util import import-module
+# table.insert · setmetatable 은 표준
+app/cart.lua 10 app/util.lua trim call alias
+app/cart.lua 15 app/util.lua join call alias
+app/init.lua 1 app/cart.lua cart import import-module
+app/init.lua 2 app/globals.lua globals import import-module
+app/init.lua 4 app/cart.lua new call alias
+app/init.lua 5 app/cart.lua add call unique-method
+# print 는 내장
+app/init.lua 6 app/cart.lua describe call unique-method
+app/init.lua 7 app/globals.lua log_line call imported
+spec/cart_spec.lua 1 app/fmt.lua fmt import import-module
+spec/cart_spec.lua 2 spec/helper.lua helper import import-module
+spec/cart_spec.lua 3 spec/helper.lua with_tmp call alias
+# finally 는 busted 가 주는 전역 — 함수 인자로 넘긴 표의 칸(helper.lua 5줄)은 정의가 아니다: 줄 없음
+# return { money = function … } 의 칸은 모듈 함수
+spec/cart_spec.lua 5 app/fmt.lua money call alias
+=== app/shelf.lua
+local function norm(s)
+  return s
+end
+local fold = function(s)
+  return norm(s)
+end
+local function main(x)
+  return fold(norm(x))
+end
+return { main = main }
+=== app/use_shelf.lua
+local shelf = require("app.shelf")
+shelf.main("a")
+--- expect
+# local function · local f = function 은 찾기에 이름만 나열한다 — 부름 표는 그대로: 밖 파일은 내보낸 main 만 본다(norm · fold 는 같은 파일 부름)
+app/use_shelf.lua 1 app/shelf.lua shelf import import-module
+app/use_shelf.lua 2 app/shelf.lua main call alias-file INFERRED
+=== src/core/dir.lua
+local dir = {}
+function dir.path(...) return ... end
+function dir.normalize(name) return name end
+function dir.base(name) return name end
+function dir.quiet(name) return name end
+return dir
+=== src/tool/dir.lua
+local dir = {}
+local core = require("core.dir")
+dir.path = core.path
+dir.tidy = core.normalize
+dir.base = core.base
+if os.getenv("X") then
+  dir.base = function_from_env
+end
+function dir.join(a, b)
+  return dir.path(a, b) .. dir.exists(a)
+end
+function dir.exists(a) return a end
+return dir
+=== src/tool/top.lua
+local top = {}
+local dir = require("tool.dir")
+top.path = dir.path
+local late = require("core.dir")
+top.quiet = late.quiet
+late = {}
+return top
+=== src/tool/use.lua
+local dir = require("tool.dir")
+local top = require("tool.top")
+local ok, fast = pcall(require, "tool.fast")
+dir.path("a", "b")
+dir.tidy("a")
+dir.base("a")
+top.path("a")
+top.quiet("a")
+fast.exists("a")
+=== src/tool/fast.lua
+local fast = {}
+function fast.exists(a) return a end
+function fast:write(a) return a end
+local function save(name, sink)
+  local out, err = io.open(name, "w")
+  out:write("x")
+  local sure = assert(io.open(name))
+  sure:write("x")
+  sink:write("x")
+end
+return fast
+=== src/tool/log.lua
+local function log(name, sink)
+  local out = io.open(name, "w")
+  out:write("x")
+  local both = io.open(name)
+  both = sink
+  both:write("x")
+end
+return log
+--- expect
+src/tool/dir.lua 2 src/core/dir.lua dir import import-module
+# 돌려주는 표의 칸에 다른 모듈의 칸을 그대로 넣었으면 그 정의까지 따라간다 — 제 파일 안에서 불러도, 이름을 바꿔 넣어도, 두 단을 거쳐도
+src/tool/dir.lua 10 src/core/dir.lua path call forward
+# 제 표의 정의(dir.exists)는 같은 파일 것 — fast.lua 의 같은 이름으로 잇지 않는다: 줄 없음
+src/tool/top.lua 2 src/tool/dir.lua dir import import-module
+src/tool/top.lua 4 src/core/dir.lua dir import import-module
+src/tool/use.lua 1 src/tool/dir.lua dir import import-module
+src/tool/use.lua 2 src/tool/top.lua top import import-module
+src/tool/use.lua 3 src/tool/fast.lua fast import import-module
+src/tool/use.lua 4 src/core/dir.lua path call forward
+src/tool/use.lua 5 src/core/dir.lua tidy call forward
+# 두 번 쓴 칸(dir.base) · 다시 묶은 모듈 이름(late)을 거친 칸은 무엇이 남는지 모른다 — 파일까지만
+src/tool/use.lua 6 src/tool/dir.lua base call alias-file INFERRED
+src/tool/use.lua 7 src/core/dir.lua path call forward
+src/tool/use.lua 8 src/tool/top.lua quiet call alias-file INFERRED
+src/tool/use.lua 9 src/tool/fast.lua exists call alias
+# io.open 이 준 손잡이의 write 는 표준 것(줄 없음) — 다른 값도 넣은 이름(both)은 모른다
+src/tool/log.lua 6 src/tool/fast.lua write call unique-method INFERRED

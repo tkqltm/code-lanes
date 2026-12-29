@@ -1,0 +1,50 @@
+=== lib/util.elv
+fn dotify {|s n|
+  put $s
+}
+fn -helper { }
+var short~ = $dotify~
+=== lib/prompt.elv
+use ./util
+use ../other/far f
+use str
+fn show {|x|
+  util:dotify $x 3
+  util:short $x
+  f:go
+  str:join , [a b]
+  local-fn
+  dotify x
+  e:ls
+  $x
+}
+fn local-fn { }
+show y
+=== other/far.elv
+fn go { }
+=== tools/run.elv
+use a/b/c
+use github.com/someone/pkg/util
+c:deep
+util:dotify z
+show
+=== vendor/a/b/c.elv
+fn deep { }
+=== bin/main.elv
+# 주석 바로 뒤 use 도 제 줄로 나와야 한다
+use ../lib/util u
+u:dotify a 1
+--- expect
+bin/main.elv 2 lib/util.elv util import import-path
+bin/main.elv 3 lib/util.elv:1 dotify call alias EXTRACTED
+# use ./x · ../x 는 쓴 파일 폴더 기준이라 정확하다
+lib/prompt.elv 1 lib/util.elv util import import-path
+lib/prompt.elv 2 other/far.elv far import import-path
+lib/prompt.elv 5 lib/util.elv:1 dotify call alias EXTRACTED
+lib/prompt.elv 6 lib/util.elv:5 short call alias EXTRACTED
+lib/prompt.elv 7 other/far.elv go call alias EXTRACTED
+tools/run.elv 1 vendor/a/b/c.elv c import import-suffix INFERRED
+# 라이브러리 경로는 꼬리가 같은 파일 하나로 짐작한 가져오기라 그 안 부름도 짐작
+tools/run.elv 3 vendor/a/b/c.elv deep call alias INFERRED
+# 이으면 안 되는 것: str:join(내장 모듈) · e:ls(밖 명령) · prompt.elv 의 dotify(다른 모듈 함수는 모듈 이름: 없이 못 부른다)
+# · run.elv 의 show(가져오지 않은 파일의 함수) · run.elv 의 util:dotify(github.com/… 는 저장소 밖 라이브러리 폴더 — lib/util.elv 가 아니다) · $x(변수)

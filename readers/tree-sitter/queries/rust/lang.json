@@ -1,0 +1,23 @@
+{
+  "grammar": "rust",
+  "exts": [".rs"],
+  "self_names": ["self", "Self"],
+  "seps": ["::", "."],
+  "join": "::",
+  "value_recv": true,
+  "return_type": true,
+  "typed_items": true,
+  "new_assign": true,
+  "scope": "file",
+  "module": { "seps": ["::"], "index": ["mod.rs"], "root_word": "crate", "root_files": ["lib.rs", "main.rs"], "self_word": "self", "parent_word": "super", "relative_first": true },
+  "func_values": {
+    "literal": [
+      "closure_expression"
+    ],
+    "peel": [
+      "parenthesized_expression",
+      "reference_expression"
+    ]
+  },
+  "note": "use crate:: · super:: · self:: · mod foo; 를 파일로 푼다(뒤 조각은 모듈 안 이름이면 떼어 냄). `use a::{b, c::D as E}` 처럼 묶음 안(셋 겹까지)도 낱낱의 use 로 푼다. 다시 내보낸 타입 · 별칭 타입(`type X = Y`)의 `X::new()` 는 그 파일에 있는 소유자 impl 이 아니면 잇지 않는다(typed_items). 매개변수 · let 에 적은 타입(`c: &Circle`)으로 `c.f()` 를 잇되 그 함수 안에서 이름을 정한 자리가 모두 같은 타입일 때만(new-assign, INFERRED 로 둠 — 읽은 표본이 200 줄에 못 미쳐 확정으로 올리지 않음). impl 몸의 fn 은 그 타입의 메서드. 다른 크레이트 · 매크로 · 트레이트 부름은 못 푼다. 부름 결과를 거치는 받는 쪽(`Foo::new().tune(1).build()`)은 앞 부름이 확정으로 한 정의로 풀리고 그 반환형(Foo · Foo<T> · &Foo · Self · &mut Self)이 앞 부름 정의 파일 안의 타입으로 풀리면 같은 파일의 그 타입 impl 안 메서드로 잇는다(return-type, INFERRED 로 둠 — 공개 크레이트 51곳 새 줄 1,897 가운데 읽어 본 141 줄에서 틀림 2: 한 파일의 mod string · mod bytes 에 같은 이름 타입이 둘일 때 앞쪽으로 감. 확정으로 올리려면 resolve 가 그 경우를 풀지 않아야 한다)."
+}

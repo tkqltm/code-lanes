@@ -1,0 +1,101 @@
+=== models/graph/base.als
+module base
+
+sig Node { edges: set Node }
+pred acyclic [r: Node -> Node] { no ^r & iden }
+fun roots [r: Node -> Node]: set Node { Node - Node.r }
+assert NoSelf { no n: Node | n in n.edges }
+=== models/graph/use.als
+module use
+
+open base as b
+open util/ordering[b/Node] as ord
+open missing/thing
+
+sig Leaf extends b/Node {}
+sig Mid in Node + Leaf {}
+pred local [n: Node] { n in n.edges }
+fact {
+  b/acyclic[edges]
+  roots[edges] = Node
+  ord/next[Leaf] = Leaf
+  local[Leaf]
+  edges[Leaf] = Leaf
+}
+check NoSelf for 3
+=== models/other/base.als
+module base
+
+pred acyclic [r: univ -> univ] { no ^r & iden }
+pred local [n: univ] { some n }
+=== book/ch1/top.als
+module ch1/top
+
+open ch1/lib as l
+
+run { l/g[1] } for 2
+=== book/ch1/lib.als
+module ch1/lib
+
+pred g [x: Int] { x > 0 }
+=== amb/m1.als
+module m1
+sig A {}
+pred read [a: A] { some a }
+=== amb/m2.als
+module m2
+sig B {}
+pred read [b: B] { some b }
+pred go [b: B] { some b }
+=== amb/use.als
+module use
+open m1 as x
+open m2
+sig C { go: set C }
+fact { read[A] }
+fact { go[C] }
+=== nest/x.als
+module nest/x
+open kit
+fact { kp[univ] }
+=== nest/kit.als
+module nest/kit
+pred kp [n: univ] { some n }
+=== kit.als
+module kit
+pred kp [n: univ] { some n }
+=== quote/lib.als
+module lib
+pred w [n: univ] { some n }
+pred w" [n: univ] { no n }
+=== quote/use.als
+module use
+open lib
+fact { w"[univ] }
+fact { w[univ] }
+--- expect
+# open base 는 쓴 파일 폴더의 base.als — 다른 폴더의 같은 이름 base.als(models/other)로는 잇지 않는다
+models/graph/use.als 3 models/graph/base.als base import import-path EXTRACTED
+# util/ordering 은 Alloy 기본 라이브러리(저장소 밖), missing/thing 은 없는 파일 — 줄 없음
+models/graph/use.als 7 models/graph/base.als Node call alias EXTRACTED
+models/graph/use.als 8 models/graph/base.als Node call imported INFERRED
+models/graph/use.als 11 models/graph/base.als acyclic call alias EXTRACTED
+models/graph/use.als 12 models/graph/base.als roots call imported INFERRED
+models/graph/use.als 17 models/graph/base.als NoSelf call imported INFERRED
+# open 한 모듈의 이름을 한정어 없이 부르는 줄(imported)은 짐작이다 — Alloy 는 같은 이름 pred · fun 을 인자 타입으로 가르는데 타입을 읽지 않는다
+# ord/next(밖) · local(같은 파일 정의가 가린다) · edges(필드)는 줄 없음
+# module ch1/lib 처럼 / 가 든 모듈 이름이면 뿌리가 위 폴더라 경로 꼬리로 찾는다(짐작)
+book/ch1/top.als 3 book/ch1/lib.als lib import import-suffix INFERRED
+book/ch1/top.als 5 book/ch1/lib.als g call alias INFERRED
+# 두 가져온 모듈에 같은 이름 read — 하나로 확정하지 않고 후보(ambiguous)로만. 같은 파일 필드 go 가 가져온 pred go 를 가린다 — 줄 없음
+amb/use.als 2 amb/m1.als m1 import import-path EXTRACTED
+amb/use.als 3 amb/m2.als m2 import import-path EXTRACTED
+amb/use.als 5 amb/m1.als read call ambiguous AMBIGUOUS
+amb/use.als 5 amb/m2.als read call ambiguous AMBIGUOUS
+# module nest/x 처럼 / 가 든 모듈 이름이면 뿌리가 한 칸 위 폴더라 open kit 은 뿌리의 kit.als 다 — 쓴 파일 폴더의 nest/kit.als 로 확정하지 않는다(짐작)
+nest/x.als 2 kit.als kit import import-module INFERRED
+nest/x.als 3 kit.als kp call imported INFERRED
+# w" 는 w 와 다른 이름 — 끝의 " 를 떼어 pred w 로 잇지 않고 제 정의로 간다
+quote/use.als 2 quote/lib.als lib import import-path EXTRACTED
+quote/use.als 3 quote/lib.als:3 w" call imported INFERRED
+quote/use.als 4 quote/lib.als:2 w call imported INFERRED

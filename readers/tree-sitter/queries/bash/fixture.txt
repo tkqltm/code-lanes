@@ -1,0 +1,131 @@
+=== scripts/lib/log.sh
+log_info() {
+  echo "[info] $*"
+}
+
+log_error() {
+  echo "[error] $*" >&2
+}
+=== scripts/lib/util.sh
+source "$(dirname "${BASH_SOURCE[0]}")/log.sh"
+
+retry() {
+  local n=$1; shift
+  until "$@"; do
+    n=$((n - 1))
+    [ "$n" -le 0 ] && { log_error "gave up"; return 1; }
+    sleep 1
+  done
+}
+=== scripts/hooks/notify.sh
+notify_done() {
+  echo "done"
+}
+=== scripts/deploy.sh
+#!/usr/bin/env bash
+set -euo pipefail
+. ./scripts/lib/util.sh
+
+build() {
+  log_info "building"
+  make all
+}
+
+for hook in ./scripts/hooks/*.sh; do
+  source "$hook"
+done
+
+build
+retry 3 curl -fsS http://localhost/health
+notify_done
+=== scripts/lib/cheat.sh
+function cht.sh() {
+  echo "cheat: $1"
+}
+=== scripts/run.sh
+#!/usr/bin/env bash
+DIR="$(cd "$(dirname "$0")" && pwd)"
+. "$DIR"/lib/log.sh
+log_info "run"
+cht.sh tar
+todo.sh list
+=== tools/release
+#!/usr/bin/env bash
+. ./scripts/lib/util.sh
+publish() { :; }
+retry 3 publish
+=== scripts/lib/paths
+#!/bin/sh
+repo_root() { pwd; }
+=== scripts/where.sh
+. ./scripts/lib/paths
+repo_root
+=== tools/notes
+retry and log_info are described here
+=== tools/wrap
+#!/bin/sh
+shim() { exec /usr/bin/shim "$@"; }
+shim
+=== scripts/use-shim.sh
+shim --version
+=== test/wrap.bats
+@test "wraps" {
+  run shim --version
+  notify_done
+}
+--- expect
+# 변수로 시작한 경로는 꼬리(log.sh)로 찾는다 — 꼬리가 같은 파일이 하나뿐이면 확정이고, 그 파일의 함수로 가는 부름도 확정이다
+scripts/lib/util.sh 1 scripts/lib/log.sh log import import-suffix EXTRACTED
+scripts/lib/util.sh 7 scripts/lib/log.sh log_error call imported EXTRACTED
+# `. ./scripts/lib/util.sh` 의 ./ 는 셸이 도는 폴더 기준 — 쓴 파일 폴더(scripts/scripts/lib/)에는 없고 저장소 맨 위로만 맞는다.
+# 맨 위에서 돌린다는 짐작이라 import-root(INFERRED)
+scripts/deploy.sh 3 scripts/lib/util.sh util import import-root INFERRED
+# util.sh 가 넣은 log.sh 도 같은 셸에 든다
+scripts/deploy.sh 6 scripts/lib/log.sh log_info call imported
+scripts/deploy.sh 15 scripts/lib/util.sh retry call imported
+# 되풀이로 넣은 파일(경로를 글로 알 수 없음)의 함수는 저장소에 하나뿐인 이름으로 추정
+scripts/deploy.sh 16 scripts/hooks/notify.sh notify_done call unique-global INFERRED
+# build 는 같은 파일, make · curl 은 밖 명령
+# 따옴표로 싼 변수 뒤에 따옴표 없이 붙은 경로("$DIR"/lib/log.sh)도 꼬리로 찾는다
+scripts/run.sh 3 scripts/lib/log.sh log import import-suffix
+scripts/run.sh 4 scripts/lib/log.sh log_info call imported
+# 점이 든 함수 이름(cht.sh)은 통째로 한 이름 — 저장소에 하나뿐이라 추정으로 잇는다
+scripts/run.sh 5 scripts/lib/cheat.sh cht.sh call unique-global
+# todo.sh 는 밖 명령 — 꼬리(sh)가 같다고 cht.sh 에 잇지 않는다
+# 확장자 없는 파일은 첫 줄 #! 이 셸이면 읽는다 — 그 파일의 부름도, 그 파일을 넣는 source 도 잇는다
+tools/release 2 scripts/lib/util.sh util import import-root INFERRED
+tools/release 4 scripts/lib/util.sh retry call imported
+scripts/where.sh 1 scripts/lib/paths paths import import-root
+scripts/where.sh 2 scripts/lib/paths repo_root call imported
+# tools/notes 는 #! 가 없는 글 — 읽지 않는다(retry · log_info 라는 낱말을 부름으로 긋지 않는다)
+# scripts/use-shim.sh · test/wrap.bats 의 shim 은 밖 명령 — 확장자 없는 실행 스크립트(tools/wrap)의 함수는 source 없이는 다른 파일에서 보이지 않는다
+test/wrap.bats 3 scripts/hooks/notify.sh notify_done call unique-global
+
+# --- 이름 끝 ? · ! 도 이름이다(_empty 와 _empty? 는 다른 함수, while true 의 true 는 true? 가 아니다). pwd · sort · find 를 덮은 함수로 가는 줄은 추정에 둔다
+=== lisp/types.sh
+_empty () { r=""; }
+_empty? () { [[ -z "$1" ]]; }
+true? () { [[ "$1" == yes ]]; }
+case $(uname -s) in
+*MINGW*)
+  pwd () { builtin pwd -W; }
+  sort () { /usr/bin/sort "$@"; }
+  ;;
+esac
+=== lisp/run.sh
+source $(dirname $0)/types.sh
+while true; do
+  _empty? "$1" && break
+  _empty
+  pwd
+  sort list.txt
+done
+--- expect
+lisp/run.sh 1 lisp/types.sh types import import-suffix EXTRACTED
+lisp/run.sh 3 lisp/types.sh:2 _empty? call imported EXTRACTED
+lisp/run.sh 4 lisp/types.sh:1 _empty call imported EXTRACTED
+lisp/run.sh 5 lisp/types.sh:6 pwd call imported INFERRED
+lisp/run.sh 6 lisp/types.sh:7 sort call imported INFERRED
+# 못 하는 것: source 하지 않은 파일의 pwd 도 저장소에 하나뿐인 그 함수로 간다 — 추정이라 그리지 않는다
+scripts/run.sh 2 lisp/types.sh pwd call unique-global INFERRED
+scripts/lib/paths 2 lisp/types.sh pwd call unique-global INFERRED

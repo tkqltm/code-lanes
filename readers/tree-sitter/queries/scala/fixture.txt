@@ -1,0 +1,311 @@
+=== src/main/scala/com/shop/store/Repo.scala
+package com.shop.store
+
+class Repo extends Base {
+  def get(id: String): Item = {
+    load(id)
+  }
+}
+=== src/main/scala/com/shop/store/Base.scala
+package com.shop.store
+
+abstract class Base {
+  protected def load(id: String): Item = Item(id)
+}
+=== src/main/scala/com/shop/store/Item.scala
+package com.shop.store
+
+case class Item(id: String) {
+  def touch(): Unit = ()
+}
+
+object Item {
+  def fmt(s: String): String = s.trim
+}
+=== src/main/scala/com/shop/api/Handler.scala
+package com.shop.api
+
+import com.shop.store.{Item, Repo}
+
+class Handler(repo: Repo) {
+  def handle(id: String): Unit = {
+    val item = repo.get(id)
+    item.touch()
+    val fresh = new Item(Item.fmt(id))
+    fresh.touch
+    println(id)
+    helper()
+  }
+
+  private def helper(): Unit = ()
+}
+=== src/main/scala/com/shop/cli/Main.scala
+package com.shop.cli
+
+import com.shop.store._
+import com.shop.store.{Item => Thing}
+import com.shop.api.Handler as H
+
+object Main {
+  def run(): Unit = {
+    val t = Thing("a")
+    val h = new H(new Repo())
+    Item.fmt("x")
+  }
+}
+=== src/main/scala/com/shop/fmt/Printer.scala
+package com.shop.fmt
+
+class Printer(indent: String) {
+  def print(s: String): String = indent + s
+}
+
+object Printer {
+  val compact: Printer = new Printer("")
+  def make(indent: String): Printer = new Printer(indent)
+  object Styles {
+    def plain(): Printer = compact
+  }
+  object syntax {
+    def bold(): Printer = compact
+  }
+}
+=== src/main/scala/com/shop/cli/Show.scala
+package com.shop.cli
+
+import com.shop.fmt.Printer
+
+object Show {
+  def run(): Unit = {
+    Printer.make("  ")
+    Printer.Styles.plain()
+    Printer.syntax.bold()
+    Printer.compact.print("x")
+  }
+}
+--- expect
+# 받는 쪽 없는 load() 는 부모 Base 의 것
+src/main/scala/com/shop/store/Repo.scala 5 src/main/scala/com/shop/store/Base.scala load call inherited
+# case class 만들기 Item(id) — 같은 꾸러미
+src/main/scala/com/shop/store/Base.scala 4 src/main/scala/com/shop/store/Item.scala Item call new-same-package EXTRACTED
+# import 경로는 조각 노드뿐 — 조각마다 @module 로 잡아 join "." 으로 잇는다. {Item, Repo} 는 고른 이름마다 a.b.Item 으로도 푼다
+src/main/scala/com/shop/api/Handler.scala 3 src/main/scala/com/shop/store/Item.scala Item import import-module EXTRACTED
+src/main/scala/com/shop/api/Handler.scala 3 src/main/scala/com/shop/store/Repo.scala Repo import import-module EXTRACTED
+# 생성자 매개변수 repo: Repo — 클래스 매개변수는 필드다(prove)
+src/main/scala/com/shop/api/Handler.scala 7 src/main/scala/com/shop/store/Repo.scala get call typed-recv EXTRACTED
+# item 은 타입을 적지 않았다 — touch 가 저장소에 하나
+src/main/scala/com/shop/api/Handler.scala 8 src/main/scala/com/shop/store/Item.scala touch call unique-method
+# new Item — 가져온 클래스
+src/main/scala/com/shop/api/Handler.scala 9 src/main/scala/com/shop/store/Item.scala Item call item EXTRACTED
+# Item.fmt — 가져온 이름 Item(companion object)의 것
+src/main/scala/com/shop/api/Handler.scala 9 src/main/scala/com/shop/store/Item.scala fmt call alias EXTRACTED
+# 괄호 없는 부름, fresh 는 new Item 으로 만든 것(prove)
+src/main/scala/com/shop/api/Handler.scala 10 src/main/scala/com/shop/store/Item.scala touch call typed-recv EXTRACTED
+# import a.b._ 는 꾸러미(파일 여럿)를 연다 — 가져오기 줄은 없고, new Repo 는 연 이름공간에서
+src/main/scala/com/shop/cli/Main.scala 10 src/main/scala/com/shop/store/Repo.scala Repo call new-imported-scope EXTRACTED
+# {Item => Thing} · Handler as H — 바꾼 이름마다 a.b.Item · a.b.Handler 로 푼다(Thing · H 라는 정의는 없어 파일까지만)
+src/main/scala/com/shop/cli/Main.scala 4 src/main/scala/com/shop/store/Item.scala Item import import-module EXTRACTED
+src/main/scala/com/shop/cli/Main.scala 5 src/main/scala/com/shop/api/Handler.scala Handler import import-module EXTRACTED
+src/main/scala/com/shop/cli/Main.scala 9 src/main/scala/com/shop/store/Item.scala Thing call item-file INFERRED
+src/main/scala/com/shop/cli/Main.scala 10 src/main/scala/com/shop/api/Handler.scala H call item-file INFERRED
+# 가져온 이름이 아닌 Item.fmt — 꾸러미를 열었으니 아는 object 이름으로
+src/main/scala/com/shop/cli/Main.scala 11 src/main/scala/com/shop/store/Item.scala fmt call qualified
+# 가져온 이름 X.f · X.Inner.f(object 안 object) — X 파일에서(EXTRACTED). 작은 글자라도 X 안에 정의된 object(syntax)면 값이 아니다
+src/main/scala/com/shop/cli/Show.scala 3 src/main/scala/com/shop/fmt/Printer.scala Printer import import-module EXTRACTED
+src/main/scala/com/shop/cli/Show.scala 7 src/main/scala/com/shop/fmt/Printer.scala:9 make call alias EXTRACTED
+src/main/scala/com/shop/cli/Show.scala 8 src/main/scala/com/shop/fmt/Printer.scala:10 Styles call alias EXTRACTED
+src/main/scala/com/shop/cli/Show.scala 8 src/main/scala/com/shop/fmt/Printer.scala:11 plain call alias EXTRACTED
+src/main/scala/com/shop/cli/Show.scala 9 src/main/scala/com/shop/fmt/Printer.scala:13 syntax call alias EXTRACTED
+src/main/scala/com/shop/cli/Show.scala 9 src/main/scala/com/shop/fmt/Printer.scala:14 bold call alias EXTRACTED
+# X.v.f — v(compact)는 object 의 값이라 f 는 v 의 타입 것이다. X 파일에서 이름으로 찾은 것은 짐작(member_values → value-member, 지도에 안 그림)
+src/main/scala/com/shop/cli/Show.scala 10 src/main/scala/com/shop/fmt/Printer.scala:4 print call value-member INFERRED
+# 괄호 없는 Printer.compact 도 부름 꼴 — compact 는 val 이라 정의가 없어 파일까지만(이 손잡이와 무관)
+src/main/scala/com/shop/cli/Show.scala 10 src/main/scala/com/shop/fmt/Printer.scala compact call alias-file INFERRED
+
+# --- 같은 한정 이름 클래스가 두 벌(scala-2 · scala-3 소스 폴더)이면 가져온 파일과 앞 폴더가 가장 길게 같은 것(nearest_copy)
+=== modules/lit/src/main/scala-2/com/shop/lit/Macros.scala
+package com.shop.lit
+
+object Macros {
+  def build(s: String): String = s
+}
+=== modules/lit/src/main/scala-3/com/shop/lit/Macros.scala
+package com.shop.lit
+
+object Macros {
+  def build(s: String): String = s
+}
+=== modules/lit/src/main/scala-3/com/shop/lit/Use.scala
+package com.shop.use
+
+import com.shop.lit.Macros
+
+object Use {
+  def run(): String = Macros.build("x")
+}
+--- expect
+modules/lit/src/main/scala-3/com/shop/lit/Use.scala 3 modules/lit/src/main/scala-3/com/shop/lit/Macros.scala Macros import import-module EXTRACTED
+modules/lit/src/main/scala-3/com/shop/lit/Use.scala 6 modules/lit/src/main/scala-3/com/shop/lit/Macros.scala build call alias EXTRACTED
+
+# --- 타입으로 증명하기(prove): 적어 둔 타입 · 필드 타입이 가리키는 클래스 · 트레이트와 그 부모에서 찾는다. 같은 이름의 메서드가 여러 타입에 있어도 받는 쪽 타입으로 가른다
+=== src/main/scala/com/shop/cart/Shelf.scala
+package com.shop.cart
+
+trait Shelf {
+  def put(item: String): Unit = ()
+  def size: Int = 0
+}
+
+class Cart(val log: Log) extends Shelf {
+  def open(name: String): Cart = this
+}
+
+object Cart {
+  def open(name: String): Cart = new Cart(new Log)
+  def sweep(): Unit = ()
+}
+=== src/main/scala/com/shop/cart/Log.scala
+package com.shop.cart
+
+class Log {
+  def put(line: String): Unit = ()
+  def size: Int = 0
+}
+
+class Far extends java.io.Closeable {
+  def note(line: String): Unit = ()
+}
+=== src/main/scala/com/shop/cart/Use.scala
+package com.shop.cart
+
+class Use(cart: Cart, far: Far) {
+  def known(log: Log): Unit = {
+    log.put("a")
+    cart.put("b")
+    cart.log.put("c")
+  }
+
+  def shadow(log: Log, rows: List[String]): Unit = {
+    rows.foreach { log => log.put("d") }
+    rows match { case cart :: _ => cart.put("e") }
+    for (cart <- rows) cart.put("f")
+    cart.sweep()
+    far.close()
+  }
+}
+=== src/main/scala/com/shop/cart/Box.scala
+package com.shop.cart
+
+class Box[Log](log: Log) {
+  def run(): Unit = log.put("g")
+}
+--- expect
+src/main/scala/com/shop/cart/Shelf.scala 13 src/main/scala/com/shop/cart/Log.scala:3 Log call new-same-package EXTRACTED
+# 매개변수 log: Log — put 은 Shelf 에도 있다
+src/main/scala/com/shop/cart/Use.scala 5 src/main/scala/com/shop/cart/Log.scala:4 put call typed-recv EXTRACTED
+# 클래스 매개변수 cart: Cart — put 은 Cart 가 물려받은 트레이트 Shelf 의 것
+src/main/scala/com/shop/cart/Use.scala 6 src/main/scala/com/shop/cart/Shelf.scala:4 put call typed-recv EXTRACTED
+# 못 하는 것: 필드의 필드(cart.log)는 괄호 없는 부름으로도 읽혀 아직 증명하지 않는다
+? src/main/scala/com/shop/cart/Use.scala 7 src/main/scala/com/shop/cart/Log.scala:4 put call typed-recv EXTRACTED
+src/main/scala/com/shop/cart/Use.scala 7 src/main/scala/com/shop/cart/Log.scala:4 put call ambiguous AMBIGUOUS
+src/main/scala/com/shop/cart/Use.scala 7 src/main/scala/com/shop/cart/Shelf.scala:4 put call ambiguous AMBIGUOUS
+# 확정하면 안 되는 것: 람다 매개변수 · case 가 새로 정한 이름 · for 가 새로 정한 이름이 바깥 이름을 가린다(실은 String)
+src/main/scala/com/shop/cart/Use.scala 11 src/main/scala/com/shop/cart/Log.scala:4 put call typed-var INFERRED
+src/main/scala/com/shop/cart/Use.scala 12 src/main/scala/com/shop/cart/Shelf.scala:4 put call typed-var INFERRED
+src/main/scala/com/shop/cart/Use.scala 13 src/main/scala/com/shop/cart/Shelf.scala:4 put call typed-var INFERRED
+# 확정하면 안 되는 것: sweep 은 짝 object 의 것이라 값 cart 에는 없다. far.close() 는 저장소 밖 부모의 것이라 줄이 없어야 한다
+src/main/scala/com/shop/cart/Use.scala 14 src/main/scala/com/shop/cart/Shelf.scala:14 sweep call typed-var INFERRED
+# 확정하면 안 되는 것: Log 는 여기서 타입 매개변수다
+src/main/scala/com/shop/cart/Box.scala 4 src/main/scala/com/shop/cart/Log.scala:4 put call typed-var INFERRED
+# --- 저장소 밖 트레이트를 물려받은 것: 인자 없이 쓴 이름 · 기본값을 빌려야만 맞는 이름은 그 트레이트의 것일 수 있어 확정하지 않는다
+=== src/main/scala/com/shop/ask/Ask.scala
+package com.shop.ask
+
+import far.away.HasSize
+
+class Ask extends HasSize {
+  def size(n: Long): Ask = this
+  def mark(key: String, last: Boolean = false): Ask = this
+  def mark(key: String, at: Int, by: Int): Ask = this
+}
+=== src/main/scala/com/shop/ask/Use.scala
+package com.shop.ask
+
+class Use {
+  def go(ask: Ask): Unit = {
+    ask.size(3)
+    println(ask.size)
+    ask.mark("a", true)
+    ask.mark("a")
+  }
+}
+--- expect
+src/main/scala/com/shop/ask/Use.scala 5 src/main/scala/com/shop/ask/Ask.scala:6 size call typed-recv EXTRACTED
+src/main/scala/com/shop/ask/Use.scala 6 src/main/scala/com/shop/ask/Ask.scala:6 size call typed-var INFERRED
+src/main/scala/com/shop/ask/Use.scala 7 src/main/scala/com/shop/ask/Ask.scala:7 mark call typed-recv EXTRACTED
+src/main/scala/com/shop/ask/Use.scala 8 src/main/scala/com/shop/ask/Ask.scala:7 mark call typed-var INFERRED
+# --- 부모가 여럿이면 with 뒤의 것도 읽는다: 물려받은 메서드가 둘째 부모에 있거나, 둘째가 저장소 밖이거나
+=== src/main/scala/com/shop/plan/Plan.scala
+package com.shop.plan
+
+import far.away.HasSize
+
+trait Named {
+  def label: String
+  def label(to: String): Named
+  def rank(by: Int): Int = by
+}
+trait Dated {
+  def day(n: Int): Int = n
+}
+trait Plan extends Named with HasSize
+trait Trip extends Named with Dated
+=== src/main/scala/com/shop/plan/Use.scala
+package com.shop.plan
+
+class Use {
+  def go(plan: Plan, trip: Trip): Unit = {
+    println(plan.label)
+    plan.rank(1)
+    trip.day(2)
+  }
+}
+--- expect
+# 인자 없는 정의를 인자 없이 — 저장소 밖 HasSize 에 같은 꼴이 있으면 컴파일러가 막으니 Named 의 것이다. 겹이름이 둘이라 줄은 비운다
+src/main/scala/com/shop/plan/Use.scala 5 src/main/scala/com/shop/plan/Plan.scala label call typed-recv EXTRACTED
+# 확정하면 안 되는 것: rank(Int) 는 HasSize 가 다른 타입으로 겹쳐 두었을 수 있다
+src/main/scala/com/shop/plan/Use.scala 6 src/main/scala/com/shop/plan/Plan.scala:8 rank call typed-var INFERRED
+src/main/scala/com/shop/plan/Use.scala 7 src/main/scala/com/shop/plan/Plan.scala:11 day call typed-recv EXTRACTED
+
+# --- 겹이름은 인자 수로: 이름 댄 object(X.f)는 같은 파일 class X 의 메서드 f 와 이름이 같다 — 받는 인자 수가 맞는 쪽으로 간다
+=== src/main/scala/com/shop/fit/Task.scala
+package com.shop.fit
+
+class Task(name: String) {
+  def both(that: Task): Task = Task.both(this, that)
+}
+
+object Task {
+  def both(left: Task, right: Task): Task = left
+  def name(of: Task): String = ""
+  def name(of: Task, wide: Int, deep: Boolean = false): String = ""
+}
+=== src/main/scala/com/shop/use/UseTask.scala
+package com.shop.use
+
+import com.shop.fit.Task
+
+object UseTask {
+  def run(a: Task, b: Task): Unit = {
+    Task.both(a, b)
+    Task.name(a)
+    Task.name(a, 1)
+    Task.name(a, 1, true)
+  }
+}
+--- expect
+src/main/scala/com/shop/use/UseTask.scala 3 src/main/scala/com/shop/fit/Task.scala Task import import-module EXTRACTED
+src/main/scala/com/shop/use/UseTask.scala 7 src/main/scala/com/shop/fit/Task.scala:8 both call alias EXTRACTED
+src/main/scala/com/shop/use/UseTask.scala 8 src/main/scala/com/shop/fit/Task.scala:9 name call alias EXTRACTED
+src/main/scala/com/shop/use/UseTask.scala 9 src/main/scala/com/shop/fit/Task.scala:10 name call alias EXTRACTED
+src/main/scala/com/shop/use/UseTask.scala 10 src/main/scala/com/shop/fit/Task.scala:10 name call alias EXTRACTED

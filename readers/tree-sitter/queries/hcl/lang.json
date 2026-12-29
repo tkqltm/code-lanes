@@ -1,0 +1,17 @@
+{
+  "grammar": "hcl",
+  "exts": [
+    ".tf",
+    ".hcl"
+  ],
+  "scope": "file",
+  "path": {
+    "exts": [
+      ""
+    ],
+    "index": [
+      "main.tf"
+    ]
+  },
+  "note": "module \"x\" { source = \"./x\" } 와 Terragrunt terraform { source = \"../x\" } 의 저장소 안 폴더(./ · ../ 로 시작)를 그 폴더의 main.tf 로 잇는다(main.tf 가 없는 모듈은 못 잇는다). 레지스트리 주소 · git:: · ${…} 가 든 출처는 밖으로 본다. 리소스 · 변수 · 모듈 출력 참조(aws_x.y.id · var.x · module.x.out)와 내장 함수는 부름이 아니라 읽지 않는다."
+}

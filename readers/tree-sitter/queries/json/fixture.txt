@@ -1,0 +1,52 @@
+=== pkg/package.json
+{
+  "name": "demo",
+  "main": "./index.js",
+  "bin": { "demo": "bin/cli.js" },
+  "files": ["index.js", "dist/**/*.js"],
+  "scripts": { "main": "other.js" },
+  "dependencies": { "extends": "1.0.0" }
+}
+=== pkg/index.js
+export const a = 1
+=== pkg/bin/cli.js
+a()
+=== pkg/other.js
+export const b = 2
+=== pkg/tsconfig.json
+// 주석이 있어도 읽는다
+{
+  "extends": "../tsconfig.base.json",
+  "references": [{ "path": "../core" }],
+}
+=== tsconfig.base.json
+{ "extends": ["@tsconfig/node20/tsconfig.json", "eslint:recommended"] }
+=== core/tsconfig.json
+{}
+=== schema/pet.json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": { "Name": { "type": "string" } },
+  "properties": {
+    "name": { "$ref": "#/$defs/Name" },
+    "tag": { "$ref": "tag.json" },
+    "owner": { "$ref": "person.json#/definitions/Person" },
+    "ext": { "$ref": "https://example.com/tag.json" }
+  }
+}
+=== schema/tag.json
+{}
+=== schema/person.json
+{ "definitions": { "Person": { "type": "object" } } }
+--- expect
+pkg/package.json 3 pkg/index.js index import import-path
+pkg/package.json 4 pkg/bin/cli.js cli import import-path
+pkg/package.json 5 pkg/index.js index import import-path
+# 5줄 dist/**/*.js 는 무늬 · 6줄 scripts.main 과 7줄 dependencies.extends 는 들머리 · 이어받기가 아니다 — 줄 없음
+pkg/tsconfig.json 3 tsconfig.base.json tsconfig import import-path
+pkg/tsconfig.json 4 core/tsconfig.json tsconfig import import-path
+# tsconfig.base.json 의 @tsconfig/… 꾸러미와 eslint:recommended 는 저장소 밖 — 줄 없음
+schema/pet.json 6 schema/tag.json tag import import-path
+# 5줄 #/$defs/Name 은 같은 파일 안, 8줄 http 주소는 밖 — 줄 없음
+# 빈틈: #/… 조각이 붙은 $ref 는 조각을 못 떼어 파일을 못 찾는다
+? schema/pet.json 7 schema/person.json person import import-path

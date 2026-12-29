@@ -1,0 +1,137 @@
+=== rtl/util_pkg.vhd
+library ieee;
+use ieee.numeric_std.all;
+package util_pkg is
+  function clog2(n : natural) return natural;
+  procedure log_msg(s : string);
+  type state_t is (IDLE, RUN);
+end package;
+
+package body util_pkg is
+  function clog2(n : natural) return natural is
+    variable r : natural := 0;
+  begin
+    while (2 ** r) < n loop
+      r := r + 1;
+    end loop;
+    return r;
+  end function;
+
+  procedure log_msg(s : string) is
+  begin
+    report s;
+  end procedure;
+end package body;
+=== rtl/counter.vhd
+library ieee;
+use ieee.std_logic_1164.all;
+use work.util_pkg.all;
+
+entity counter is
+  generic (N : natural := 16);
+  port (clk : in std_logic; q : out std_logic_vector(clog2(N) - 1 downto 0));
+end entity;
+
+architecture rtl of counter is
+  signal cnt : std_logic_vector(clog2(N) - 1 downto 0);
+begin
+  q <= cnt;
+  process (clk)
+  begin
+    log_msg("tick");
+  end process;
+end architecture;
+=== rtl/fifo.vhd
+library ieee;
+use ieee.std_logic_1164.all;
+use work.util_pkg.clog2;
+
+entity fifo is
+  generic (DEPTH : natural := 8);
+  port (clk : in std_logic; level : out natural);
+end entity;
+
+architecture rtl of fifo is
+  constant AW : natural := clog2(DEPTH);
+begin
+  level <= AW;
+end architecture;
+=== rtl/top.vhd
+library ieee;
+use ieee.std_logic_1164.all;
+library work;
+use work.util_pkg;
+
+entity top is
+  port (clk : in std_logic; data : in std_logic_vector(3 downto 0); y : out std_logic);
+end entity;
+
+architecture rtl of top is
+  component fifo is
+    generic (DEPTH : natural);
+    port (clk : in std_logic; level : out natural);
+  end component;
+  signal lvl : natural;
+  signal st : util_pkg.state_t;
+begin
+  u0 : entity work.counter generic map (N => 8) port map (clk => clk, q => open);
+  u1 : fifo generic map (DEPTH => 4) port map (clk => clk, level => lvl);
+  y <= data(0);
+  process (clk)
+  begin
+    util_pkg.log_msg("top");
+  end process;
+end architecture;
+=== rtl/use_alt.vhd
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity use_alt is
+  port (clk : in std_logic);
+end entity;
+
+architecture rtl of use_alt is
+begin
+  u9 : entity work.alt port map (clk => clk);
+end architecture;
+=== rtl/clog2_arch.vhd
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity clog2_e is
+  port (clk : in std_logic);
+end entity;
+
+architecture clog2 of clog2_e is
+begin
+end architecture;
+=== rtl/alt.vhd
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity alt is
+  port (clk : in std_logic);
+end entity;
+
+architecture alt of alt is
+begin
+end architecture;
+--- expect
+# use work.pkg.all — 꾸러미 이름(정의)으로 파일을 찾는다. ieee.* 는 저장소 밖
+rtl/counter.vhd 3 rtl/util_pkg.vhd util_pkg import import-module
+rtl/fifo.vhd 3 rtl/util_pkg.vhd util_pkg import import-module
+rtl/top.vhd 4 rtl/util_pkg.vhd util_pkg import import-module
+# .all 로 연 이름 — 꾸러미 명세의 선언을 거쳐 몸으로
+rtl/counter.vhd 7 rtl/util_pkg.vhd clog2 call imported
+rtl/counter.vhd 11 rtl/util_pkg.vhd clog2 call imported
+rtl/counter.vhd 16 rtl/util_pkg.vhd log_msg call imported
+# use work.pkg.f — 고른 이름 하나
+rtl/fifo.vhd 11 rtl/util_pkg.vhd clog2 call item
+# use work.pkg 뒤 pkg.f
+rtl/top.vhd 23 rtl/util_pkg.vhd log_msg call alias
+# entity work.counter · 부품(component) fifo 넣기 — 같은 파일의 component 선언이 아니라 entity 로
+rtl/top.vhd 18 rtl/counter.vhd counter call unique-global
+rtl/top.vhd 19 rtl/fifo.vhd fifo call unique-global
+# data(0) 은 같은 파일의 포트(배열)라 부름이 아니다
+rtl/use_alt.vhd 10 rtl/alt.vhd alt call unique-global
+# 구조(architecture)와 꾸러미 선언 · 몸은 찾기에 나오는 정의 줄이다 — 구조 이름이 함수 이름(rtl/clog2_arch.vhd 의 clog2)이나 entity 이름(rtl/alt.vhd 의 alt)과 같아도 그 함수 부름 · 부품 넣기는 그대로 이어진다

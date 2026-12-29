@@ -1,0 +1,102 @@
+=== spec/Common.asn1
+Common-Types { iso 1 } DEFINITIONS ::= BEGIN
+EXPORTS Name, maxLen, ID-CLASS, Ids;
+Name ::= UTF8String (SIZE(1..maxLen))
+maxLen INTEGER ::= 64
+ID-CLASS ::= CLASS { &id INTEGER UNIQUE } WITH SYNTAX { ID &id }
+Ids ID-CLASS ::= { { ID 1 } | { ID 2 } }
+Unused ::= INTEGER
+END
+=== spec/Other.asn1
+Other-Types DEFINITIONS ::= BEGIN
+Name ::= PrintableString
+Wrapper { T } ::= SEQUENCE { value T }
+END
+=== spec/v1/Shared.asn1
+Shared-Types { iso 5 1 } DEFINITIONS ::= BEGIN
+Code ::= INTEGER (0..9)
+END
+=== spec/v2/Shared.asn1
+Shared-Types { iso 5 2 } DEFINITIONS ::= BEGIN
+Code ::= INTEGER (0..99)
+END
+=== spec/Order.asn1
+Order-Module DEFINITIONS AUTOMATIC TAGS ::= BEGIN
+IMPORTS Name, maxLen,
+        ID-CLASS, Ids FROM Common-Types { iso 1 }
+        Wrapper FROM Other-Types
+        Code FROM Shared-Types
+        Timestamp FROM Outside-Module;
+Order ::= SEQUENCE {
+  customer Name,
+  note UTF8String (SIZE(1..maxLen)),
+  created Timestamp,
+  copy Common-Types.Name,
+  alt Other-Types.Name,
+  extra Unused,
+  wrapped Wrapper { Name },
+  kind ID-CLASS.&id ({Ids}),
+  code Code
+}
+orderId ID-CLASS ::= { ID 1 }
+Local ::= SEQUENCE { o Order }
+END
+=== spec/Use.asn1
+-- 앞 주석
+/* 덩이 주석 */
+Use-Module DEFINITIONS ::= BEGIN
+IMPORTS Name FROM Common-Types;
+Use ::= SEQUENCE { n Name }
+END
+=== spec/Tail.asn1
+Tail-Module DEFINITIONS ::= BEGIN
+IMPORTS Name FROM Common-Types;
+Tail ::= SEQUENCE { n Name }
+END
+-- 끝 주석
+=== spec/Multi.asn1
+Multi-A DEFINITIONS ::= BEGIN
+IMPORTS Name FROM Common-Types;
+UA ::= SEQUENCE { n Name, c Common-Types.Name }
+END
+Multi-B DEFINITIONS ::= BEGIN
+IMPORTS Name FROM Other-Types;
+UB ::= SEQUENCE { n Name }
+END
+--- expect
+# IMPORTS … FROM 모듈 — 모듈 이름(ModuleDefinition 머리)을 정의한 파일로. 줄은 FROM 뒤 모듈 이름 자리(목록이 2줄에서 시작해도 3줄)
+spec/Order.asn1 3 spec/Common.asn1 Common import import-module EXTRACTED
+spec/Order.asn1 4 spec/Other.asn1 Other import import-module EXTRACTED
+# Shared-Types(5줄)는 두 파일(v1 · v2 사본)이 같은 이름으로 정의한다 — 가져오기 줄 없음, 그 안의 Code 는 둘 다 후보(ambiguous)
+# Outside-Module 은 저장소에 없다 — 6줄 가져오기 · 10줄 Timestamp 모두 줄 없음
+# 가져온 타입 · 클래스 · 객체 모음은 그 모듈 파일의 정의로(item)
+spec/Order.asn1 8 spec/Common.asn1 Name call item EXTRACTED
+# 가져온 값(maxLen)은 const 라 부름 과녁이 아니다 — 파일까지만(item-file)
+spec/Order.asn1 9 spec/Common.asn1 maxLen call item-file INFERRED
+# 모듈 이름으로 한정한 타입(Common-Types.Name · Other-Types.Name) — 그 모듈의 정의로(qualified)
+spec/Order.asn1 11 spec/Common.asn1 Name call qualified INFERRED
+spec/Order.asn1 12 spec/Other.asn1 Name call qualified INFERRED
+# Unused(13줄)는 Common-Types 에 있지만 가져오지 않았다 — 줄 없음
+# 매개변수 타입 Wrapper { Name } — Wrapper 는 Other-Types, 인자 Name 은 가져온 Common-Types 것(같은 이름의 Other-Types.Name 이 아님)
+spec/Order.asn1 14 spec/Common.asn1 Name call item
+spec/Order.asn1 14 spec/Other.asn1 Wrapper call item
+spec/Order.asn1 15 spec/Common.asn1 ID-CLASS call item
+spec/Order.asn1 15 spec/Common.asn1 Ids call item
+spec/Order.asn1 16 spec/v1/Shared.asn1 Code call ambiguous AMBIGUOUS
+spec/Order.asn1 16 spec/v2/Shared.asn1 Code call ambiguous AMBIGUOUS
+spec/Order.asn1 18 spec/Common.asn1 ID-CLASS call item
+# Order(19줄)는 같은 파일 — 줄 없음. Other.asn1 3줄의 T 는 매개변수 — 줄 없음
+# 앞에 주석이 붙은 모듈 하나짜리 파일 — 고른 이름도 잇는다
+spec/Use.asn1 4 spec/Common.asn1 Common import import-module EXTRACTED
+spec/Use.asn1 5 spec/Common.asn1 Name call item EXTRACTED
+# END 뒤에 주석이 있으면 모듈이 하나뿐인지 질의로 빠르게 가리지 못해 고른 이름을 달지 않는다 — 모듈 줄만
+spec/Tail.asn1 2 spec/Common.asn1 Common import import-module EXTRACTED
+? spec/Tail.asn1 3 spec/Common.asn1 Name call item
+# 한 파일에 모듈이 둘(Multi-A · Multi-B)이고 같은 이름 Name 을 서로 다른 모듈에서 가져온다 — 모듈 줄만 낸다.
+# 읽개가 가져오기를 파일 전체에 펴서 3줄 Name 이 Other-Types 로 잘못 가므로 고른 이름을 달지 않는다(가져오기를 모듈마다 가르는 코드가 생기면 아래 ? 줄이 나와야 한다)
+spec/Multi.asn1 2 spec/Common.asn1 Common import import-module EXTRACTED
+spec/Multi.asn1 6 spec/Other.asn1 Other import import-module EXTRACTED
+? spec/Multi.asn1 3 spec/Common.asn1 Name call item
+# 고른 이름 없는 가져오기는 모듈 이름을 받는 쪽 이름으로 묶는다 — 한정한 Common-Types.Name 은 qualified 대신 alias 로 나온다(짐작으로 둔다)
+spec/Multi.asn1 3 spec/Common.asn1 Name call alias INFERRED
+? spec/Multi.asn1 7 spec/Other.asn1 Name call item

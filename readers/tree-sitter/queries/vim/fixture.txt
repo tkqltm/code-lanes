@@ -1,0 +1,99 @@
+=== autoload/foo.vim
+" foo 의 autoload 함수
+function! foo#Top() abort
+  return s:Helper()
+endfunction
+
+function! s:Helper() abort
+  return 1
+endfunction
+
+function! s:GetName() abort
+  return 'x'
+endfunction
+=== autoload/other/foo.vim
+function! other#foo#Top() abort
+endfunction
+
+function! s:get(x) abort
+endfunction
+=== autoload/foo/bar.vim
+function! foo#bar#Get(x) abort
+  call foo#Top()
+  let l:Cb = function('foo#Top')
+  return {'callback': 'foo#bar#Handle', 'n': len(a:x)}
+endfunction
+
+function! foo#bar#Handle(buffer, lines) abort
+  return get(a:lines, 0, '')
+endfunction
+
+function! g:FooGlobal() abort
+endfunction
+
+let s:builder = {}
+function! s:builder.add_section(name) dict abort
+  return self
+endfunction
+
+function! foo#bar#New() abort
+  return copy(s:builder)
+endfunction
+=== plugin/foo.vim
+" foo 플러그인
+if exists('g:loaded_foo')
+  finish
+endif
+runtime autoload/foo/bar.vim
+source autoload/foo.vim
+call foo#bar#Get([])
+call GetName()
+call external#Thing()
+call FooGlobal()
+let s:b = foo#bar#New()
+call s:b.add_section('a')
+if exists('*foo#bar#Handle')
+  call sort(s:items, 'foo#bar#Handle')
+endif
+command! -nargs=0 FooGo call foo#bar#Get(1)
+autocmd BufEnter * call foo#Top()
+nnoremap <silent> <Plug>(foo) :call foo#Top()<CR>
+let s:F = function('FooGlobal')
+call call('foo#Top', [])
+runtime autoload/missing.vim
+call dup#Close(1)
+=== autoload/dup.vim
+" 같은 이름을 두 번 적은 파일 — Vim 은 나중에 읽은 정의(5 줄)를 쓴다
+function! dup#Close(conn_id) abort
+endfunction
+
+function! dup#Close(buffer) abort
+  return a:buffer
+endfunction
+--- expect
+# runtime 경로는 runtimepath(저장소 뿌리) 기준
+plugin/foo.vim 5 autoload/foo/bar.vim bar import import-path EXTRACTED
+# source 는 지금 작업 폴더(cwd) 기준이라 저장소 안 파일(autoload/foo.vim)이 있어도 잇지 않는다. 없는 파일(runtime autoload/missing.vim)도 잇지 않는다
+plugin/foo.vim 7 autoload/foo/bar.vim:1 foo#bar#Get call unique-global EXTRACTED
+# GetName() 은 전역 함수 — 다른 파일의 s:GetName(그 파일 안에서만 보임)으로 잇지 않는다
+# external#Thing() 은 저장소 밖 플러그인 함수 — 잇지 않는다
+plugin/foo.vim 10 autoload/foo/bar.vim:11 FooGlobal call unique-global EXTRACTED
+plugin/foo.vim 11 autoload/foo/bar.vim:19 foo#bar#New call unique-global EXTRACTED
+# dict 함수는 받는 쪽 값의 타입을 모르니 저장소에 하나뿐인 이름으로 짐작
+plugin/foo.vim 12 autoload/foo/bar.vim:15 add_section call unique-method INFERRED
+# exists('*이름') · sort(…, '이름') 처럼 함수 이름을 글로 적은 자리
+plugin/foo.vim 13 autoload/foo/bar.vim:7 foo#bar#Handle call unique-global EXTRACTED
+plugin/foo.vim 14 autoload/foo/bar.vim:7 foo#bar#Handle call unique-global EXTRACTED
+# command! 몸 안의 부름
+plugin/foo.vim 16 autoload/foo/bar.vim:1 foo#bar#Get call unique-global EXTRACTED
+# foo#Top 은 autoload/foo.vim — 끝 조각이 같은 other#foo#Top 이 아니다
+plugin/foo.vim 17 autoload/foo.vim:2 foo#Top call unique-global EXTRACTED
+# 키 매핑 오른쪽(:call …<CR>)은 읽지 않는다 — 문법이 키 글로만 둔다
+? plugin/foo.vim 18 autoload/foo.vim foo#Top call unique-global
+plugin/foo.vim 19 autoload/foo/bar.vim:11 FooGlobal call unique-global EXTRACTED
+plugin/foo.vim 20 autoload/foo.vim:2 foo#Top call unique-global EXTRACTED
+autoload/foo/bar.vim 2 autoload/foo.vim:2 foo#Top call unique-global EXTRACTED
+autoload/foo/bar.vim 3 autoload/foo.vim:2 foo#Top call unique-global EXTRACTED
+# 'callback': 'foo#bar#Handle' 은 같은 파일 함수, len · get 은 내장 함수(다른 파일의 s:get 으로 잇지 않는다)
+# 한 파일에 같은 이름 function! 이 둘이면 어느 정의가 남는지 질의로는 모른다 — 정의 줄을 비우고 파일까지만(overload-file, 등급은 원래 것). 첫 정의(2 줄)로 가면 틀림
+plugin/foo.vim 22 autoload/dup.vim:- dup#Close call overload-file EXTRACTED

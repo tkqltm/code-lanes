@@ -1,0 +1,54 @@
+{
+  "grammar": "go",
+  "exts": [
+    ".go"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "package",
+  "qual_visible": true,
+  "qual_chain": true,
+  "qual_var": true,
+  "return_type": true,
+  "private_files": [
+    "_test.go"
+  ],
+  "module": {
+    "seps": [
+      "/"
+    ],
+    "index": [
+      "*"
+    ],
+    "by_path": true,
+    "learn_prefix": true
+  },
+  "func_values": {
+    "literal": [
+      "func_literal"
+    ],
+    "call": [
+      "call_expression"
+    ],
+    "member": [
+      "selector_expression"
+    ],
+    "peel": [
+      "parenthesized_expression",
+      "literal_element"
+    ],
+    "block": [
+      "block"
+    ]
+  },
+  "value_block": [
+    "block"
+  ],
+  "note": "꾸러미 = 폴더(package 이름은 꾸러미 열쇠로 쓰지 않는다 — 다른 폴더가 같은 이름일 수 있다). import 경로는 go.mod 모듈 이름을 배워 떼고 폴더로 푼다. 별칭 없는 import 는 과녁 폴더 파일들의 package 절 이름(@bind)으로 묶는다 — 경로가 …/hcl/v2 로 끝나도 hcl.F() 를 잇는다(12-11 hashicorp/hcl: alias 42 → 192 줄, judge.go(go/types) 채점표와 192/192 맞음). 경로 꼬리로 짐작한 import(import-suffix)는 package 이름을 묶지 않는다. 가져올 수 없는 package 이름(main · x_test)도 묶지 않는다 — 폴더에 섞인 //go:build ignore 생성 프로그램(package main) 때문에 Go 표준 라이브러리 cmd/vet/vet_test.go 의 main() 이 strconv/makeisprint.go 로 가던 틀린 item 1 줄이 없어지고 같은 꾸러미 main 으로 가는 same-package 7 줄이 돌아왔다(12-11). 받는 쪽이 타입 이름처럼 보이는 부름(아는 이름 길)은 과녁 파일이 이 파일에 보일 때만 찾는다(qual_visible — 이 파일 · 같은 꾸러미 · import . 만): 매개변수 body 가 다른 꾸러미의 body 타입으로 가지 않게. 찾은 곳을 EXTRACTED 로 내는 것은 받는 쪽이 값 이름이 아닌 이름 하나(메서드 식 T.M(x))일 때뿐이다. 받는 쪽이 값을 거치면(rt.State.F · self 를 뗀 e.Repo.F · ln.Addr().String()) qualified-chain(qual_chain), 받는 쪽 이름이 부름을 둘러싼 함수 안 · 이 파일 맨 위의 값 이름(매개변수 · 받는 쪽 · := · var · const · range · type switch · select 받기 — @value)이면 qualified-var(qual_var) — 둘 다 이름이 어떤 타입 이름과 같다는 짐작이라 INFERRED(지도에 안 그림). 함수 안 값 이름은 그 함수 전체에 걸린다(블록을 가리지 않음 — 덜 그리는 쪽). _test.go 는 남이 가져올 수 없다(private_files): 다른 꾸러미의 _test.go 는 과녁이 아니고, 시험 아닌 파일은 같은 폴더의 _test.go 도 보지 않는다. 12-11 잰 값(main c94042c → 이 판, qualified EXTRACTED 줄): Go 표준 라이브러리(testdata 뺀 5505 파일) 3528 → 0 · hcl 228 → 0 · go-sdk 15 → 0 · 모듈 캐시 9 저장소(opencensus · gonum · x/text · circl · compress · x/crypto · x/net · x/sys · gogo/protobuf) 모두 0. 바로 앞 판(4a72933)이 이름 하나 받는 쪽으로 남겼던 316 줄을 go/types 채점표(시험 파일 포함, 인터페이스는 CHA)로 보면 맞음 171 · 인터페이스 구현 맞음D 101 · 틀림 40 · 다른 OS 빌드 파일 4 — opencensus span.End() 38 줄 같은 틀림 40 을 없애려고 맞는 줄까지 INFERRED 로 내렸다(변수 타입을 읽어 되살릴 몫). 같은 채점표로 이 판의 EXTRACTED 부름 줄을 모두 보면 틀림은 표준 라이브러리 75(cmd/go 의 gover.Compare 등이 cmd/go/internal/gover 가 아니라 internal/gover 로 가는 61 줄 등) · x/text 4 · gogo/protobuf 4 이고 모두 main 에도 있던 줄이다. hcl(judge.go 직접 쓰임 + x/tools CHA 채점표) EXTRACTED 로 찾은 정답 부름 자리 406 → 440 / 1671(alias 묶기 포함), go-sdk 428 → 424 / 804. 곁효과: 막힌 부름이 변수 길로 내려가 AMBIGUOUS 줄이 는다 — 지도에는 EXTRACTED 만 그리니 선은 늘지 않는다. 받는 쪽 변수(func (r *T))의 r.m() 은 T 의 메서드로 찾는다. 인터페이스 부름 · 함수 값은 못 푼다. 부름 결과를 거치는 받는 쪽(`rt.Open().Drain()` · `errs.New(..).WithHint(..)`)은 앞 부름이 확정으로 한 정의로 풀리고 그 반환형이 소스에 `Foo` 나 `*Foo` 로 적혀 같은 꾸러미(폴더)의 타입 하나로 풀리면 그 타입 안에 직접 정의된 메서드로 잇는다(return-type, EXTRACTED). 한정 이름(*pkg.T) · 여러 값 · 제네릭 · 타입 매개변수 · 인터페이스 · 물려받은 메서드 · 타입과 다른 파일에 둔 메서드는 풀지 않는다. 12-15 잰 값: 공개 모듈 7곳에서 새 줄 79, 틀림 0, 75곳 표에서 잃은 확정 0.",
+  "grades": {
+    "same-package": "EXTRACTED",
+    "self-type": "EXTRACTED",
+    "return-type": "EXTRACTED"
+  }
+}

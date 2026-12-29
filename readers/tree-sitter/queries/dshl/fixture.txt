@@ -1,0 +1,86 @@
+=== shaders/shader_global.dshl
+float4 world_view_pos;
+int use_atest = 0;
+interval use_atest : off < 1, on;
+macro INIT_ZNZFAR()
+  (ps) { zn_zfar@f4 = (1, 1, 0, 0); }
+endmacro
+block(frame) global_frame
+{
+  (vs) { world_view_pos@f3 = world_view_pos; }
+}
+=== shaders/fx.dshl
+include "shader_global.dshl"
+include "absent/not_here.dshl"
+
+shader fxaa
+{
+  supports global_frame;
+  supports none;
+  local float4 res = (1, 1, 0, 0);
+  INIT_ZNZFAR()
+  USE_HELPER()
+  TWICE()
+  hlsl(ps) {
+    float4 fxaa_ps() : SV_Target { INIT_ZNZFAR(); return 0; }
+  }
+}
+shader blit_a, blit_b
+{
+  INIT_ZNZFAR()
+}
+=== shaders/sub/decal.dshl
+include "shader_global.dshl"
+shader decal
+{
+  supports global_frame;
+  INIT_ZNZFAR()
+}
+=== other/helper.dshl
+macro USE_HELPER()
+endmacro
+macro TWICE()
+endmacro
+=== other2/twice.dshl
+macro TWICE()
+endmacro
+=== dup/a/main.dshl
+include "inc.dshl"
+include "solo.dshl"
+shader dupmain
+{
+  DUP_MACRO()
+  SOLO_MACRO()
+}
+=== dup/a/inc.dshl
+macro DUP_MACRO()
+endmacro
+=== dup/b/inc.dshl
+macro DUP_OTHER()
+endmacro
+=== dup/a/solo.dshl
+macro SOLO_MACRO()
+endmacro
+--- expect
+shaders/fx.dshl 1 shaders/shader_global.dshl shader_global import import-path
+# 2줄 absent/not_here.dshl 은 저장소에 없다 — 줄 없음
+shaders/fx.dshl 6 shaders/shader_global.dshl:7 global_frame call imported EXTRACTED
+# 7줄 supports none 은 블록이 아니다 · 8줄 local 변수는 정의가 아니다 — 줄 없음
+shaders/fx.dshl 9 shaders/shader_global.dshl:4 INIT_ZNZFAR call imported EXTRACTED
+# 10줄 USE_HELPER 는 넣지 않은 파일 한 곳에만 있다 — 짐작
+shaders/fx.dshl 10 other/helper.dshl:1 USE_HELPER call unique-global INFERRED
+# 11줄 TWICE 는 넣지 않은 두 파일에 있다 — 한 곳으로 잇지 않고 모름(ambiguous)으로만
+shaders/fx.dshl 11 other/helper.dshl TWICE call ambiguous AMBIGUOUS
+shaders/fx.dshl 11 other2/twice.dshl TWICE call ambiguous AMBIGUOUS
+# 13줄 hlsl 안 글은 HLSL 이다 — INIT_ZNZFAR(); 는 매크로 부름이 아니다(줄 없음)
+shaders/fx.dshl 18 shaders/shader_global.dshl:4 INIT_ZNZFAR call imported EXTRACTED
+# 하위 폴더에서 넣은 이름은 쓴 파일 폴더에 없다 — 경로 꼬리로 찾은 짐작
+shaders/sub/decal.dshl 1 shaders/shader_global.dshl shader_global import import-suffix INFERRED
+shaders/sub/decal.dshl 4 shaders/shader_global.dshl:7 global_frame call imported INFERRED
+shaders/sub/decal.dshl 5 shaders/shader_global.dshl:4 INIT_ZNZFAR call imported INFERRED
+# 같은 꼬리(inc.dshl)의 파일이 저장소에 둘이다 — 쓴 파일 폴더의 것이 맞는지 모른다(컴파일러는 넣는 폴더 차례로 찾는다). 짐작이고, 그 파일로 가는 부름도 짐작
+dup/a/main.dshl 1 dup/a/inc.dshl inc import import-suffix INFERRED
+dup/a/main.dshl 5 dup/a/inc.dshl:1 DUP_MACRO call imported INFERRED
+# 꼬리가 같은 파일이 하나뿐(solo.dshl)이면 쓴 파일 폴더의 것으로 확정 그대로
+dup/a/main.dshl 2 dup/a/solo.dshl solo import import-path EXTRACTED
+dup/a/main.dshl 6 dup/a/solo.dshl:1 SOLO_MACRO call imported EXTRACTED

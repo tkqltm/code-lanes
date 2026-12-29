@@ -1,0 +1,187 @@
+=== Sources/App/Store/BaseStore.swift
+import Foundation
+
+class BaseStore {
+    func load(_ id: Int) -> Data? {
+        return nil
+    }
+}
+=== Sources/App/Store/Cache.swift
+struct Cache {
+    func put(_ id: Int) {}
+}
+=== Sources/App/Store/Repo.swift
+import Foundation
+
+class Repo: BaseStore {
+    let cache: Cache = Cache()
+
+    func get(_ id: Int) -> Item {
+        _ = load(id)
+        self.cache.put(id)
+        return Item.make(id)
+    }
+}
+=== Sources/App/Model/Item.swift
+struct Item {
+    let id: Int
+
+    static func make(_ id: Int) -> Item {
+        return Item(id: id)
+    }
+}
+
+extension Item {
+    func touch(clock: Clock) {
+        _ = clock.now()
+    }
+}
+=== Sources/App/Model/Clock.swift
+protocol Clock {
+    func now() -> Int
+}
+
+struct SystemClock: Clock {
+    func now() -> Int { return 0 }
+}
+=== Sources/App/main.swift
+import Foundation
+
+let repo = Repo()
+let item = repo.get(1)
+item.touch(clock: SystemClock())
+print(item.id)
+helper()
+
+func helper() {}
+--- expect
+# 한 타깃 = 한 모듈: 가져오지 않아도 보인다(이름이 저장소에 하나뿐일 때)
+Sources/App/Store/Repo.swift 4 Sources/App/Store/Cache.swift Cache call typed-new EXTRACTED
+# self 를 뺀 부모 메서드 부름 — bare=both(클래스 안 메서드는 unique-global 로 닿지 않는다)
+Sources/App/Store/Repo.swift 7 Sources/App/Store/BaseStore.swift load call typed-self EXTRACTED
+Sources/App/Store/Repo.swift 8 Sources/App/Store/Cache.swift put call typed-recv EXTRACTED
+Sources/App/Store/Repo.swift 9 Sources/App/Model/Item.swift make call qualified
+# 프로토콜 타입 매개변수로 부르면 프로토콜의 요구 사항으로
+Sources/App/Model/Item.swift 11 Sources/App/Model/Clock.swift:2 now call typed-recv EXTRACTED
+Sources/App/main.swift 3 Sources/App/Store/Repo.swift Repo call typed-new EXTRACTED
+Sources/App/main.swift 4 Sources/App/Store/Repo.swift get call new-assign
+Sources/App/main.swift 5 Sources/App/Model/Item.swift touch call unique-method
+Sources/App/main.swift 5 Sources/App/Model/Clock.swift SystemClock call typed-new EXTRACTED
+# import Foundation · print · 이 파일의 helper 는 잇지 않는다
+
+# --- 타입으로 증명하기(prove): 적어 둔 타입 · 속성 타입 · 만든 값으로 받는 쪽을 안다. 같은 이름 메서드가 여러 타입에 있어도 가른다
+=== Sources/Shop/Types.swift
+class Shelf {
+    func put(_ item: String, count: Int = 1) {}
+    func size() -> Int { return 0 }
+}
+
+struct Log {
+    func put(_ line: String) {}
+    func size() -> Int { return 1 }
+}
+
+protocol Sink {
+    func put(_ item: String)
+}
+
+class Cart: Shelf {
+    let log: Log = Log()
+    override func put(_ item: String, count: Int) {}
+}
+=== Sources/Shop/More.swift
+extension Cart {
+    func clear(after wait: Int, then done: () -> Void) {}
+    func clear() {}
+}
+
+func total(_ cart: Cart) -> Int { return 0 }
+
+enum Kind {
+    struct Log {
+        func put(_ line: String) {}
+    }
+}
+=== Sources/Shop/Use.swift
+struct Desk {
+    var cart: Cart?
+    let logs: [Log]
+
+    func known(shelf: Shelf, sink: any Sink) {
+        cart?.put("a")
+        cart?.size()
+        shelf.put("a", count: 2)
+        sink.put("a")
+        self.cart!.log.put("a")
+        cart?.clear(after: 1) { }
+        _ = total(Cart())
+        if let cart = cart {
+            cart.clear()
+        }
+        guard let cart else { return }
+        cart.put("b")
+    }
+
+    func hidden(shelf: Shelf, pair: (Cart, Log)) {
+        logs.forEach { shelf in shelf.put("a") }
+        for shelf in logs { shelf.put("a") }
+        if let shelf = find() { shelf.put("a") }
+        let (cart, _) = pair
+        cart.put("a")
+        shelf.put("a")
+    }
+
+    func generic<Log: Sink>(_ log: Log) {
+        log.put("a")
+    }
+}
+
+extension Kind {
+    func nested(log: Log) {
+        log.put("a")
+    }
+}
+--- expect
+# 옵셔널 속성 cart: Cart? — 자기 것(override 는 부모의 기본값을 물려받는다)과 부모 Shelf 의 것
+Sources/Shop/Use.swift 6 Sources/Shop/Types.swift:17 put call typed-recv EXTRACTED
+Sources/Shop/Use.swift 7 Sources/Shop/Types.swift:3 size call typed-recv EXTRACTED
+Sources/Shop/Use.swift 8 Sources/Shop/Types.swift:2 put call typed-recv EXTRACTED
+# any 프로토콜은 프로토콜의 요구 사항으로
+Sources/Shop/Use.swift 9 Sources/Shop/Types.swift:12 put call typed-recv EXTRACTED
+# self.cart!.log — 속성 타입을 따라간다
+Sources/Shop/Use.swift 10 Sources/Shop/Types.swift:7 put call typed-recv EXTRACTED
+# 괄호 밖 클로저도 인자로 세어 겹이름을 가른다
+Sources/Shop/Use.swift 11 Sources/Shop/More.swift:2 clear call typed-recv EXTRACTED
+Sources/Shop/Use.swift 12 Sources/Shop/More.swift:6 total call typed-func EXTRACTED
+Sources/Shop/Use.swift 12 Sources/Shop/Types.swift:15 Cart call typed-new EXTRACTED
+# if let · guard let 으로 벗긴 값
+Sources/Shop/Use.swift 14 Sources/Shop/More.swift:3 clear call typed-recv EXTRACTED
+Sources/Shop/Use.swift 17 Sources/Shop/Types.swift:17 put call typed-recv EXTRACTED
+# 클로저 매개변수 · for · if let 의 shelf 와 튜플로 푼 cart 는 바깥의 shelf: Shelf · 속성 cart 가 아니다 — 확정하지 않는다
+Sources/Shop/Use.swift 21 Sources/Shop/Types.swift:2 put call typed-var INFERRED
+Sources/Shop/Use.swift 22 Sources/Shop/Types.swift:2 put call typed-var INFERRED
+Sources/Shop/Use.swift 23 Sources/Shop/Types.swift:2 put call typed-var INFERRED
+Sources/Shop/Use.swift 25 Sources/Shop/Types.swift:17 put call typed-var INFERRED
+Sources/Shop/Use.swift 26 Sources/Shop/Types.swift:2 put call typed-recv EXTRACTED
+# 타입 매개변수 Log · Kind 안에 둔 Log 는 맨 위의 Log 가 아니다 — 확정하지 않는다
+Sources/Shop/Use.swift 30 Sources/Shop/More.swift put call ambiguous AMBIGUOUS
+Sources/Shop/Use.swift 30 Sources/Shop/Types.swift put call ambiguous AMBIGUOUS
+Sources/Shop/Use.swift 36 Sources/Shop/More.swift put call ambiguous AMBIGUOUS
+Sources/Shop/Use.swift 36 Sources/Shop/Types.swift put call ambiguous AMBIGUOUS
+
+# --- 겹이름은 인자 수로: 이름 댄 타입(X.f)의 static 메서드가 여럿이면 이 인자 수를 받는 첫 정의로 간다
+=== Sources/Shop/Shaper.swift
+struct Shaper<Base> {
+    static func shape(data: Data, to size: Int) -> Int { return 0 }
+    static func shape(data: Data, to size: Int, scale: Int, limit: Int? = nil) -> Int { return 0 }
+}
+=== Sources/Shop/UseShaper.swift
+func fitAll(data: Data) {
+    _ = Shaper.shape(data: data, to: 1)
+    _ = Shaper.shape(data: data, to: 1, scale: 2)
+    _ = Shaper.shape(data: data, to: 1, scale: 2, limit: 3)
+}
+--- expect
+Sources/Shop/UseShaper.swift 2 Sources/Shop/Shaper.swift:2 shape call qualified EXTRACTED
+Sources/Shop/UseShaper.swift 3 Sources/Shop/Shaper.swift:3 shape call typed-static EXTRACTED
+Sources/Shop/UseShaper.swift 4 Sources/Shop/Shaper.swift:3 shape call typed-static EXTRACTED

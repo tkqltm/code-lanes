@@ -1,0 +1,77 @@
+{
+  "grammar": "verilog",
+  "exts": [
+    ".v",
+    ".vh",
+    ".sv",
+    ".svh"
+  ],
+  "sniff": [
+    "\nmodule ",
+    "endmodule",
+    "\npackage ",
+    "endpackage",
+    "endinterface",
+    "endclass",
+    "extends ",
+    "endfunction",
+    "endtask",
+    "endgenerate",
+    "localparam",
+    "\nparameter ",
+    "typedef ",
+    "always @",
+    "always_ff",
+    "always_comb",
+    "always_latch",
+    "assign ",
+    "primitive ",
+    "`define",
+    "`include",
+    "`timescale",
+    "`ifdef",
+    "`ifndef",
+    "\n`",
+    "#("
+  ],
+  "sniff_alone": [
+    ".v",
+    ".vh"
+  ],
+  "self_names": [
+    "this",
+    "super"
+  ],
+  "seps": [
+    ".",
+    "::"
+  ],
+  "scope": "global",
+  "bare": "both",
+  "shape": "sv",
+  "proto_owner": true,
+  "transitive": true,
+  "value_recv": true,
+  "path": {
+    "unread": "any",
+    "roots": [
+      "",
+      "include",
+      "rtl",
+      "src"
+    ],
+    "suffix": true
+  },
+  "module": {
+    "seps": [
+      "::"
+    ],
+    "by_def": true
+  },
+  "grades": {
+    "unique-global": "EXTRACTED",
+    "typed-var-strict": "EXTRACTED",
+    "inherited": "EXTRACTED"
+  },
+  "note": "모듈 · 인터페이스 넣기(counter u0 (…))를 그 module 정의로 잇는다(저장소 전체에서 보이는 이름). `include \"x\" 는 경로 가져오기이고 머리 파일이 가져온 것도 보인다(transitive). import pkg::* 는 꾸러미 이름(정의)으로 풀고 이름을 연다, import pkg::f 는 f 하나. 함수 · task · 매크로(`define) 정의와 f(x) · `M(…) 부름, 인자 있는 obj.m(…) 을 읽는다. SystemVerilog 는 이 문법(tree-sitter-verilog 1.0.3)이 잘 못 읽는다: ibex 693 파일 가운데 485 개에 못 읽은 자리가 있다(Verilog-2001 verilog-axis 는 85 개 가운데 32 개, 파일마다 몇 곳). 깨진 꼴 가운데 늘 같은 것은 따로 잡는다: 절차 블록 안의 task 부름 f(x); (checker 넣기로 읽힘), 상수 식 안의 f(x) · pkg::f(x)(ERROR 다음 괄호), 식 안의 pkg::f(x)(let_expression — 받는 쪽을 값처럼 다뤄 메서드 찾기로 풀린다), 밖에서 쓴 메서드 function C::f. 문장으로 쓴 obj.m(…); · super.m(…); 는 문법이 거의 놓쳐 낱말로 읽는다(extract/sv.rs dotted). 못 푸는 것: 인자 없는 task 부름 f;, new(…) 생성자, C::type_id::create 는 클래스 C 로 이어진다(부름이 아니라 쓰임), 계층 이름 a.b.c, 매크로 몸 안의 부름, `ifdef 로 고른 같은 이름 정의(여럿이면 ambiguous). .v 는 Coq 와 겹쳐 줄 머리 module · endmodule · always @ · `define · 줄 머리 ` 같은 Verilog 다운 글로 냄새를 맡는다(영어 낱말 module · always 하나로는 Coq 주석에 걸려 뺐다. Coq 저장소 coq-ext-lib .v 129 개는 하나도 안 잡히고, ibex 693 개 가운데 그런 글이 없는 조각 파일 4 개는 빠진다 — 냄새는 확장자마다가 아니라 언어 전체에 걸린다). 등급: 표본 파일 654/914(72%)에 못 읽은 자리가 있다(12-10). 12-10 에는 그래서 부름 줄을 모두 INFERRED 로 두었다. 12-11 에 걷어 내고 방식마다 손검사로 등급을 정했다: imported 20/21 · item 6/6 · qualified 3/3(ibex) — 틀린 1 줄은 괄호 없는 값 매크로라 질의에서 뺐다. 못 읽은 자리(ERROR 바로 밑)에서 나온 줄만 따로 내리는 규칙은 재 보니 맞는 줄을 더 많이 버려 넣지 않았다(resolve.rs 머리 주석). 12-23: 정의와 담는 곳은 질의 대신 낱말로 읽는다(shape sv, extract/sv.rs) — 문법이 클래스 몸 하나를 놓치면 그 파일의 나머지 메서드가 주인을 잃던 것이 없어지고 읽기도 빨라졌다. 이름만 적은 부름은 둘러싼 클래스에서 부모로 한 대씩 올라가 가장 가까운 것이고, 없을 때만 꾸러미 · 저장소의 함수로 간다. 부모가 저장소 밖이고 그 이름을 메서드로 쓰는 곳이 있으면 짐작이다. C#(T)::f 는 그 클래스의 f 다. 받는 쪽의 타입은 변수 · 매개변수 · 필드 선언에서 읽고(배열은 하나를 골라 낸 것만), 배열의 size · exists 같은 언어 메서드는 잇지 않는다. `define 줄 · 끝 이름표 · 정의 첫 줄 · 타입 이름만 적은 선언은 부름이 아니다. 매크로가 만들어 내는 이름과 타입 매개변수를 부모로 둔 클래스는 짐작에 둔다. 확정으로 올린 방식: unique-global · typed-var-strict · inherited. 무작위로 연 줄: uvm-core 70 · ibex 85 · axi 15 줄 모두 맞음(이 가운데 50 줄은 클래스 안에서 바깥 함수로 간 것만 고른 것)."
+}

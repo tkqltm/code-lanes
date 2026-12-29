@@ -1,0 +1,18 @@
+{
+  "grammar": "bicep",
+  "exts": [
+    ".bicep",
+    ".bicepparam"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "file",
+  "path": {
+    "unread": "any",
+    "exts": [
+      ""
+    ]
+  },
+  "note": "module · using · import from 의 저장소 안 파일 경로와 loadTextContent · loadJsonContent · loadFileAsBase64 · loadYamlContent 의 첫 인자를 잇는다(br: · ts: 레지스트리 주소는 밖). func · type · var · param · output · resource · module 을 정의로 읽고, import {a, b as c}(쉼표 · 줄바꿈으로 나눈 것 모두) · import * as ns 로 가져온 func 부름과 타입 · 값 이름 가리킴을 잇는다. 바꿔 묶은 이름(as)과 var(부를 수 없는 정의)는 파일까지만(item-file, 짐작). 가져오지 않은 내장 함수 · 리소스 함수(listKeys)는 잇지 않는다. 문법(tree-sitter-bicep 1.1.0)의 한계: resourceInput<'…'> · resourceOutput<'…'> 형 타입과 extension 선언을 못 읽고, 타입 끝 ? 뒤 줄바꿈의 import 를 삼항식으로 읽을 때가 있다 — 그 뒤 정의가 크게 빠질 수 있다(못 읽은 자리가 있는 파일: 공개 표본 bicep-registry-modules(bdbac8b1) 2408 가운데 451, ALZ-Bicep(10994076) 78 가운데 2). .bicepparam 의 param 값 줄은 못 읽는다(using 은 읽는다). 검사(12-14): import-path 3843 · item 106 · item-file 29 · alias 2 를 import 문과 기계로 견주어 틀림 0(기계가 짚은 import-path 8 줄은 손으로 보니 맞음). 손으로 본 것은 import-path 30 · item 30 · item-file 29 · alias 2, 틀림 0. 못 읽은 자리의 글은 두 번까지 다시 읽는다(12-22, @embed.bicep): resourceInput<'…'>.a.b? 뒤가 파일 끝까지 못 읽은 자리 하나가 되던 것에서 뒤따르는 선언을 되찾는다. bicep-registry-modules 의 선언 자리 35,054(정규식) 가운데 없던 것 1,079 → 292, ALZ-Bicep 1,361 가운데 9 → 1, find 재현율(표본 100) 95 → 97. 사라진 정의 · 가져오기 0, 새 정의 794 는 모두 그 이름의 선언 줄이다(resourceInput 을 resource + Input 으로 끊어 읽은 거짓 이름 1 은 뺐다). 새로 생긴 확정 부름 15 · import-path 48 은 모두 원문과 맞았다. 타입 끝 ? 뒤의 선언을 삼항식으로 읽어 타입 노드가 삼킨 것도 같은 길로 다시 읽는다. 아직 못 읽는 것: 한 파일에서 세 번째로 깨진 자리부터(끼워 읽기 깊이 2 까지), 못 읽은 자리의 첫머리가 곧 깨진 선언인 것(resourceInput<…>.a = {…} — 다시 읽어도 같은 자리에서 막힌다)."
+}

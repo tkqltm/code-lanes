@@ -1,0 +1,36 @@
+; 정의 — JSON Schema 의 맨 위 $defs · definitions 항목, OpenAPI 의 components.schemas 항목. 다른 열쇠는 정의로 보지 않는다
+((document (object (pair key: (string (string_content) @_k) value: (object (pair key: (string (string_content) @name) value: (object)) @def.type))))
+  (#match? @_k "^(\\$defs|definitions)$"))
+((document (object (pair key: (string (string_content) @_c) value: (object (pair key: (string (string_content) @_s) value: (object (pair key: (string (string_content) @name) value: (object)) @def.type))))))
+  (#eq? @_c "components")
+  (#eq? @_s "schemas"))
+
+; 가리키기 — $ref · $schema 의 상대 경로(#… 만 있는 것과 http: 같은 주소는 뺀다)
+((pair key: (string (string_content) @_k) value: (string . (string_content) @path .)) @import
+  (#match? @_k "^\\$(ref|schema)$")
+  (#not-match? @path "^#")
+  (#not-match? @path "^[A-Za-z][A-Za-z0-9+.-]+:"))
+; extends — ./ · ../ 로 시작하거나 .json 으로 끝나는 것만(꾸러미 이름 · eslint:recommended 는 뺀다)
+((pair key: (string (string_content) @_k) value: (string . (string_content) @path .)) @import
+  (#eq? @_k "extends")
+  (#match? @path "^\\.\\.?/|\\.jsonc?$"))
+((pair key: (string (string_content) @_k) value: (array (string . (string_content) @path .) @import))
+  (#eq? @_k "extends")
+  (#match? @path "^\\.\\.?/|\\.jsonc?$"))
+; tsconfig 의 references[].path
+((pair key: (string (string_content) @_k) value: (array (object (pair key: (string (string_content) @_p) value: (string . (string_content) @path .)) @import)))
+  (#eq? @_k "references")
+  (#eq? @_p "path"))
+; 맨 위 files 의 파일 이름(무늬 * 는 뺀다)
+((document (object (pair key: (string (string_content) @_k) value: (array (string . (string_content) @path .) @import))))
+  (#eq? @_k "files")
+  (#not-match? @path "[*!]")
+  (#match? @path "\\.[A-Za-z0-9]+$"))
+; package.json 의 들머리 파일
+((document (object (pair key: (string (string_content) @_k) value: (string . (string_content) @path .)) @import))
+  (#match? @_k "^(main|module|types|typings|browser)$")
+  (#match? @path "\\.(js|cjs|mjs|json|ts|css)$"))
+((document (object (pair key: (string (string_content) @_k) value: (string . (string_content) @path .)) @import))
+  (#eq? @_k "bin"))
+((document (object (pair key: (string (string_content) @_k) value: (object (pair value: (string . (string_content) @path .)) @import))))
+  (#eq? @_k "bin"))

@@ -1,0 +1,22 @@
+{
+  "grammar": "cryptol",
+  "exts": [
+    ".cry"
+  ],
+  "seps": [
+    "::"
+  ],
+  "ident": "'",
+  "keep_ends": true,
+  "scope": "file",
+  "open_import": true,
+  "qual_visible": true,
+  "module": {
+    "seps": [
+      "::",
+      ":"
+    ],
+    "by_def": true
+  },
+  "note": "import 를 맨 위 module 머리 이름(module A::B where)으로 파일에 푼다(import-module, A::B 는 A.B 로 견준다). import M · import M hiding (…) · import interface I 는 그 파일 이름을 다 열고, import M (f, g) 는 고른 이름만, import M as X 는 X::f 로만 잇는다(Cryptol 에서 as 로 가져온 이름은 한정해서만 쓴다). module N = F { X } · submodule N = F where … 는 펑터 F 를 가져오기 줄로 잇고 N::f 를 F 로, 펑터 인자 { X } · { n = X } 는 X 를 가리키기만 한다(이름은 열지 않음). include \"B.cry\" 는 경로로 잇고 그 파일 이름을 연다. 정의: 맨 위(머리 없는 파일 · module 몸 · private 몸) 함수 · property · primitive · foreign, type · type constraint(타입), newtype · enum(클래스), enum 생성자(함수), submodule(모듈) · interface submodule(인터페이스), parameter · interface 몸의 이름 원형. submodule 몸 안 정의는 그 하위 모듈의 메서드라 이 파일을 가져온 쪽에서 받는 쪽 없이 닿지 않는다. where 안 이름은 가리기만 한다(const). 부름은 f x 의 머리와 M::f x 뿐이다 — 인자 없이 값처럼 쓴 이름(f = g · a # b 의 b), 연산자, 타입 자리 이름(type 별칭 · newtype 을 타입으로 쓴 곳)은 잇지 않는다. 연산자 정의(a >< b = …)와 짝 묶기 정의((a, b) = …), 몸 없는 이름 원형(f : …)은 정의로 보지 않는다. ' 는 이름 글자다(ident · keep_ends — f' 와 f 는 다른 이름). 못 하는 것: import submodule M · import interface submodule I(같은 파일 안 하위 모듈) 는 잇지 않는다. Cryptol 은 가져오는 모듈의 뿌리 폴더(파일 폴더에서 모듈 이름 조각만큼 올라간 곳)에서 찾는데 읽개는 폴더로 고르지 못해, 같은 모듈 이름이 여러 파일에 있으면(표본 시험 폴더의 M · Test · AES 따위 29 이름) 가져오기 줄을 내지 않고 부름은 짐작(imported-scope)이나 후보(ambiguous)로만 낸다. private 안 정의도 밖으로 보이는 것처럼 잡는다(표본에서 이것으로 틀린 줄은 0). 매개변수 · 람다 · 목록 생성기(x <- xs) 이름이 가져온 함수와 같으면 가리지 못한다(표본에서 이것으로 틀린 줄은 0). 펑터를 펼친 이름(import F as X where … 뒤 X::f)은 F 의 정의로 잇는다. M::f 는 M 을 가져와야 쓸 수 있으므로 아는 이름 길(qualified)은 이 파일에 보이는 파일에서만 찾는다(qual_visible). 같은 이름 모듈이 여럿이어도(module AES 5 파일) X::f 의 f 를 정의한 파일이 하나면 alias(그림)로 잇는다 — 표본 2 줄, 맞음. 공개 표본 cryptol(5ed2036b) .cry 608 파일 가운데 너무 커서(3MB 넘음) 건너뛴 4 파일, 읽은 604 가운데 못 읽은 자리가 있는 파일 7(일부러 틀리게 쓴 시험 파일 deriving-parse-* · Layout02 · 깨진 글자 iso8859 따위). 줄 6799: imported 6530 · import-module 175 · alias 78 · imported-scope 9(INFERRED) · item 4 · import-path 3. 에이전트 검사(12-15, 소스 줄과 과녁 정의를 맞춤): 방식마다 30 줄(적으면 전부) — imported 30/0 · import-module 30/0 · alias 30/0 · imported-scope 9/0 · item 4/0 · import-path 3/0 틀림. 더해 모든 줄을 스크립트로 대조했다(쓴 줄에 그 이름이 있고, 쓴 파일이 과녁 모듈을 가져오며, 과녁 줄이 그 이름의 정의인가) — 6799 줄 모두 맞음. 정의는 종류마다 30 개(앞 · 가운데 · 뒤)를 소스와 맞췄고(첫 판에서 ' 떼인 이름을 찾아 고친 뒤 다시 봄) 7555 개 모두 그 줄에 그 이름이 온전히(잘림 · ' 붙음 없이) 있다. 하위 모듈 정의의 담는 곳에는 제 이름이 붙는다(submodule A 의 담는 곳 A)."
+}

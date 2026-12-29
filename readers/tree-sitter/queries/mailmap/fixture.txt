@@ -1,0 +1,19 @@
+=== .mailmap
+# 이름 바로잡기 표 — Jane Doe <jane@example.org> 같은 주석 줄
+Jane Doe <jane@example.org> <jdoe@old.example.org>
+Jane Doe <jane@example.org> Jane D <jd@example.org>
+<build@example.org> <ci@example.org>
+Bot <docs/a.md>
+Max Mustermann <max@example.org>
+Broken <half@example.org
+=== sub/.mailmap
+Jane Doe <jane@example.org> <jane@sub.example.org>
+=== docs/a.md
+# docs
+=== src/jane.c
+int jdoe(void) { return 0; }
+--- expect
+# .mailmap 에는 가져오기 · 부름 · 파일 경로가 없다 — 어떤 줄이 나와도 틀림이다
+# .mailmap 5줄 <docs/a.md> 는 주소 자리의 글일 뿐 — docs/a.md 파일이 있어도 잇지 않는다
+# 두 .mailmap 이 같은 바른 주소(jane@example.org)를 써도 서로 잇지 않는다. 1줄 주석 속 주소도 아무것도 아니다
+# 이름 Jane Doe · 주소 jdoe@… 는 src/jane.c 의 함수 jdoe 와 상관없다 — 잇지 않는다

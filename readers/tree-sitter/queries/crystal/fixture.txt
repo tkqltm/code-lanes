@@ -1,0 +1,109 @@
+=== src/shop.cr
+require "./shop/repo"
+require "./shop/item"
+require "./shop/util"
+require "json"
+
+def main
+  repo = Repo.new
+  item = repo.fetch(1)
+  item.touch
+  format_id(item)
+  Shop::Util.slug("x")
+  puts "done"
+end
+=== src/shop/base.cr
+class Base
+  def load(id)
+    id
+  end
+end
+=== src/shop/repo.cr
+require "./base"
+
+class Repo < Base
+  def fetch(id : Int32)
+    load(id)
+    Item.new(id)
+  end
+end
+=== src/shop/item.cr
+class Item
+  def initialize(@id : Int32)
+  end
+
+  def touch
+    @id
+  end
+end
+
+def format_id(item : Item)
+  item.touch
+end
+=== src/shop/util.cr
+module Shop
+  module Util
+    def self.slug(s)
+      s
+    end
+  end
+end
+=== src/shop/maker.cr
+class Maker
+  def self.build(id : Int32 = 0) : Item
+    id
+  end
+
+  def self.zero : Int32
+    0
+  end
+end
+=== src/app.cr
+require "./shop/maker"
+
+Maker.build(2)
+Maker.zero
+--- expect
+src/shop.cr 1 src/shop/repo.cr repo import import-path
+src/shop.cr 2 src/shop/item.cr item import import-path
+src/shop.cr 3 src/shop/util.cr util import import-path
+src/shop.cr 7 src/shop/repo.cr Repo call imported
+src/shop.cr 8 src/shop/repo.cr fetch call typed-var
+src/shop.cr 9 src/shop/item.cr touch call unique-method
+src/shop.cr 10 src/shop/item.cr format_id call imported
+# A::B.f() — 이 문법은 A::B 를 못 읽는다
+? src/shop.cr 11 src/shop/util.cr slug call qualified
+src/shop/repo.cr 1 src/shop/base.cr base import import-path
+# 부모 클래스 메서드 — require 로 연 파일에서 찾음
+# self 를 뺀 부모 메서드 부름 — bare=both(클래스 안 메서드는 imported 로 닿지 않는다)
+src/shop/repo.cr 5 src/shop/base.cr load call inherited
+# require 는 프로그램 전체에 보인다(다른 파일이 require 한 Item)
+src/shop/repo.cr 6 src/shop/item.cr Item call unique-global
+# require "json" · puts 는 잇지 않는다
+# def self.x(a : T = v) : R · def self.x : R — 이 문법은 이름을 self 뒤 ERROR 안으로 민다(정의 줄을 본다)
+src/app.cr 1 src/shop/maker.cr maker import import-path
+src/app.cr 3 src/shop/maker.cr:2 build call qualified EXTRACTED
+src/app.cr 4 src/shop/maker.cr:6 zero call qualified EXTRACTED
+
+# --- 두 파일에서 다시 여는 module(Shelf)은 파일마다 따로 정의다 — 찾기에 나열하는 정의가 늘어도 부름 줄은 그대로
+=== src/shelf/stack.cr
+module Shelf
+  def self.stack
+    1
+  end
+end
+=== src/shelf/queue.cr
+module Shelf
+  def self.queue
+    2
+  end
+end
+=== src/shelf_app.cr
+require "./shelf/stack"
+require "./shelf/queue"
+
+Shelf.stack
+Shelf.queue
+--- expect
+src/shelf_app.cr 1 src/shelf/stack.cr stack import import-path
+src/shelf_app.cr 2 src/shelf/queue.cr queue import import-path

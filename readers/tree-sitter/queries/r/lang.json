@@ -1,0 +1,39 @@
+{
+  "grammar": "r",
+  "exts": [
+    ".r"
+  ],
+  "self_names": [
+    "self",
+    "private",
+    "super"
+  ],
+  "seps": [
+    "$"
+  ],
+  "ident": ".",
+  "scope": "global",
+  "open_import": true,
+  "hide_scopes": [
+    "function_definition"
+  ],
+  "path": {
+    "unread": "any",
+    "exts": [
+      ".R",
+      ".r"
+    ],
+    "roots": [
+      ""
+    ]
+  },
+  "grades": {
+    "unique-global": "EXTRACTED"
+  },
+  "value_once": true,
+  "value_block": [
+    "function_definition",
+    "call"
+  ],
+  "note": "source(\"R/x.R\") 를 쓴 파일 폴더 → 저장소 뿌리(작업 폴더)에서 찾아 이름을 다 연다. 꾸러미의 R/ 함수는 source 없이 서로 보이므로 그 이름이 저장소에 하나일 때 그 함수로 잇는다(꾸러미 저장소는 거의 다 이 줄). 맨 위 f <- function 만 과녁이고 함수 안 함수는 그 파일 안에서만 가린다. R6Class · setRefClass 의 list(m = function …) 은 메서드, inherit = 부모로 self$m() · x <- Foo$new() 뒤 x$m() 을 찾는다. 점이 든 이름(print.foo · is.null)은 core 가 점에서 나눠 읽지 않고, pkg::f() 는 밖 꾸러미로 본다. S3 · S4 디스패치, do.call · match.fun, file.path(…) 로 만든 source 경로는 못 푼다. 12-22 unique-global 을 EXTRACTED 로 올림: testthat · cli · forcats · mal 에서 이 방식 줄 전부(7,800 줄 남짓)를 정규식으로 따로 찾은 맨 위 정의 · 같은 이름 매개변수 · 변수와 견주고, 걸린 줄은 소스를 열어 보았다(틀림 0). 무작위 84 줄(cli · testthat · forcats 28 씩)도 눈으로 확인. base · stats · dplyr · purrr 에도 있는 이름(filter · last …)은 짐작에 남긴다(@unsure). 이름 붙인 객체 안의 함수(X <- ggproto(…, draw = function …) · list(add = function …) · new_class(…))도 그 객체의 메서드로 읽는다(cli 정규식으로 센 정의 885 → 955/1,113). 같은 파일에 같은 이름 객체 함수가 있으면 받는 쪽 없는 부름은 잇지 않는다(cli R/cliapp.R 의 rule 1 줄). 아직 모르는 것: 꾸러미 여럿을 한 저장소에 둔 곳에서 다른 꾸러미가 CRAN 의 같은 이름을 쓰는 자리. 12-23: 부른 자리에서 보이는 매개변수(부름에 넘긴 함수의 것도) · 앞에서 넣은 지역 이름 · <<- 로 넣은 이름을 받는 쪽 없이 부른 것은 확정하지 않는다(hide_scopes). shiny 에서 promise(function(resolve, reject) …) 의 resolve 가 R/utils.R 의 resolve 로 확정되던 23 줄이 짐작이 되었다. 함께 내려간 맞는 줄은 usethis 3,673 가운데 2 · testthat 4,340 가운데 2."
+}

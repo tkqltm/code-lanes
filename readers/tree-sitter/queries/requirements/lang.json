@@ -1,0 +1,33 @@
+{
+  "grammar": "requirements",
+  "exts": [
+    "requirements.txt",
+    "requirements.in"
+  ],
+  "names": [
+    "constraints.txt",
+    "requirements-dev.txt",
+    "requirements_dev.txt",
+    "requirements-test.txt",
+    "requirements_test.txt",
+    "requirements-tests.txt",
+    "requirements-docs.txt",
+    "requirements_docs.txt",
+    "requirements-lint.txt",
+    "requirements-ci.txt"
+  ],
+  "seps": [
+    "::"
+  ],
+  "scope": "file",
+  "path": {
+    "exts": [
+      ""
+    ],
+    "unread": "any"
+  },
+  "grades": {
+    "import-path": "INFERRED"
+  },
+  "note": "pip 꾸러미 목록 파일. -r · --requirement · -c · --constraint 뒤의 파일을 쓴 파일 폴더 기준으로 잇는다(pip req_file.py 가 그 폴더에 경로를 붙인다). base.txt · pins.txt 처럼 맡지 않는 파일은 읽지 않는 파일이라 path.unread \"any\" 로 적은 글 그대로만 닿는다. 정의는 없다 — 적힌 꾸러미 이름은 밖에서 받아 오는 것이지 이 저장소의 정의가 아니다(go.mod require 와 같은 까닭으로 같은 이름의 저장소 꾸러미에도 잇지 않는다). 부름도 없다. 맡는 파일: 이름 끝이 requirements.txt · requirements.in 인 파일(dev-requirements.txt 포함)과 constraints.txt · requirements-dev.txt 같은 흔한 이름 몇 개. 못 하는 것: requirements_flax.txt 처럼 뒤에 말이 붙은 이름과 requirements/ 폴더 안 base.txt 같은 파일은 맡지 못한다(lang.json 은 이름 끝 · 온 이름만 견준다), -e ./x · 맨 경로 줄(./pkg)은 pip 가 실행한 폴더 기준이라 잇지 않는다, 주소(https:// · file:) · 환경 변수(${X}) · 절대 경로는 뺀다, 주석의 '# via -r a.in'(pip-compile 이 적은 출처)은 잇지 않는다. 12-14 표본: pytorch/examples acc295d(맡은 파일 32, 못 읽은 파일 0) · huggingface/diffusers 53daeb5(맡은 파일 43, 못 읽은 파일 0, 맡지 못한 requirements_*.txt 20). 두 표본 모두 -r · -c 줄이 없어 그은 줄 0 — 표본으로 잰 줄이 없어 import-path 는 짐작 등급으로 둔다."
+}

@@ -1,0 +1,195 @@
+=== infra/main.bicep
+targetScope = 'subscription'
+
+import { tagsType, naming as makeName } from './shared/types.bicep'
+import * as helpers from 'shared/helpers.bicep'
+
+param location string = 'eastus'
+param tags tagsType
+param other missingType?
+
+var prefix = makeName('app')
+var suffix = helpers.short(location)
+var unused = join(location)
+
+module net './modules/network.bicep' = {
+  name: 'net'
+  params: {
+    location: location
+    script: loadTextContent('./scripts/setup.sh')
+  }
+}
+
+module reg 'br/public:avm/res/storage/storage-account:0.1.0' = {
+  name: 'reg'
+}
+
+resource sa 'Microsoft.Storage/storageAccounts@2021-09-01' existing = {
+  name: prefix
+}
+
+output keys object = sa.listKeys()
+=== infra/main.bicepparam
+using './main.bicep'
+
+param location = 'eastus'
+=== infra/shared/types.bicep
+@export()
+type tagsType = {
+  owner: string
+}
+
+@export()
+func naming(app string) string => '${app}-x'
+=== infra/shared/helpers.bicep
+@export()
+func short(s string) string => take(s, 3)
+=== infra/shared/unrelated.bicep
+func join(s string) string => s
+
+func listKeys() object => {}
+
+type missingType = string
+=== infra/modules/network.bicep
+param location string
+=== infra/scripts/setup.sh
+#!/bin/sh
+echo ok
+=== broken/size.bicep
+@export()
+type sizeType = {
+  width: int
+}
+@export()
+type colorType = string
+=== broken/net.bicep
+param name string
+=== broken/main.bicep
+param certificates resourceInput<'Microsoft.ApiManagement/service@2024-05-01'>.properties.certificates?
+
+@description('Optional. Turn on.')
+param enabled bool = true
+
+param plain resourceInput<'Microsoft.Web/sites@2024-05-01'>.tags?
+
+import { sizeType } from 'size.bicep'
+@description('Optional. The size.')
+param size sizeType
+param color colorType
+
+module net 'net.bicep' = {
+  name: 'net'
+}
+=== opt/types.bicep
+@export()
+type connType = {
+  id: string
+}
+@export()
+type lockType = {
+  kind: string
+}
+@export()
+type roleType = {
+  id: string
+}
+type hiddenType = string
+=== opt/role.bicep
+param id string
+=== opt/swallow.bicep
+@description('Optional. The connection.')
+param conn connType?
+
+import { lockType } from 'types.bicep'
+@description('Optional. The lock.')
+param lock lockType?
+
+resource site 'Microsoft.Web/sites@2024-05-01' = {
+  name: name
+  properties: {
+    label: !empty(label) ? label : name
+    description: !empty(desc) ? desc : name
+  }
+}
+
+module grant 'role.bicep' = if (!empty(conn)) {
+  name: 'grant'
+  params: {
+    id: site.id
+  }
+}
+
+@description('The id.')
+output siteId string = site.id
+
+@description('The name.')
+output siteName string = site.name
+
+@export()
+type siteType = {
+  @description('Required. The name.')
+  name: string
+}
+=== opt/names.bicep
+import { lockType, connType, roleType } from 'types.bicep'
+
+var enabled bool = false
+
+param conn connType?
+
+type optionType = {
+  lock: lockType?
+  role: roleType?
+  hidden: hiddenType?
+}
+=== opt/lines.bicep
+import {
+  hiddenType as shownType
+  lockType
+  connType
+  roleType
+} from 'types.bicep'
+
+type hiddenType = int
+param conn connType
+param lock lockType
+param role roleType
+param size hiddenType
+--- expect
+infra/main.bicep 3 infra/shared/types.bicep types import import-path
+infra/main.bicep 4 infra/shared/helpers.bicep helpers import import-path
+infra/main.bicep 7 infra/shared/types.bicep tagsType call item
+# missingType(8줄)은 가져오지 않았다 — unrelated.bicep 에 같은 이름이 있어도 줄 없음
+# 바꿔 묶은 이름(naming as makeName)의 부름은 파일까지만(짐작)
+infra/main.bicep 10 infra/shared/types.bicep makeName call item-file INFERRED
+infra/main.bicep 11 infra/shared/helpers.bicep short call alias
+# 이름공간 이름 helpers 자체의 가리킴은 파일까지만(짐작)
+infra/main.bicep 11 infra/shared/helpers.bicep helpers call item-file INFERRED
+# join(12줄)은 내장 함수, sa.listKeys()(30줄)는 리소스 함수 — unrelated.bicep 의 같은 이름 func 로 잇지 않는다
+infra/main.bicep 14 infra/modules/network.bicep network import import-path
+infra/main.bicep 18 infra/scripts/setup.sh setup import import-path
+# br/public: 레지스트리 주소(22줄)는 저장소 밖
+infra/main.bicepparam 1 infra/main.bicep main import import-path
+# broken/main.bicep 의 resourceInput<'…'>.a.b? 를 문법이 못 읽어 뒤가 통째로 못 읽은 자리가 된다 — 그 글을 다시 읽어 8줄 import 와 10줄 가리킴을 잇는다
+broken/main.bicep 8 broken/size.bicep size import import-path
+broken/main.bicep 10 broken/size.bicep:2 sizeType call item EXTRACTED
+# 11줄 colorType 은 가져오지 않은 이름이다 — 줄 없음
+# 다시 읽는 것은 두 번까지다 — 그 뒤에 또 깨진 자리는 못 읽는다
+? broken/main.bicep 13 broken/net.bicep net import import-path
+# opt/swallow.bicep 의 2줄 connType? · 6줄 lockType? 뒤를 문법이 삼항식으로 읽어 16줄 module 까지 타입 노드에 삼킨다 — 타입 노드의 글을 다시 읽어 잇는다
+opt/swallow.bicep 4 opt/types.bicep types import import-path
+opt/swallow.bicep 6 opt/types.bicep:6 lockType call item EXTRACTED
+opt/swallow.bicep 16 opt/role.bicep role import import-path
+# 2줄 connType 은 가져오지 않은 이름이다 — 줄 없음
+# 셋 넘게 고른 이름도 모두, T? 의 T 도 가리킴이다. 3줄 var enabled bool 의 이름은 enabled 다(bool 은 정의가 아니다)
+opt/names.bicep 1 opt/types.bicep types import import-path
+opt/names.bicep 5 opt/types.bicep:2 connType call item EXTRACTED
+opt/names.bicep 8 opt/types.bicep:6 lockType call item EXTRACTED
+opt/names.bicep 9 opt/types.bicep:10 roleType call item EXTRACTED
+# 10줄 hiddenType 은 types.bicep 에 있어도 가져오지 않은 이름이다 — 줄 없음
+# 쉼표 없이 줄바꿈으로 나눈 이름들
+opt/lines.bicep 1 opt/types.bicep types import import-path
+opt/lines.bicep 9 opt/types.bicep:2 connType call item EXTRACTED
+opt/lines.bicep 10 opt/types.bicep:6 lockType call item EXTRACTED
+opt/lines.bicep 11 opt/types.bicep:10 roleType call item EXTRACTED
+# 12줄 hiddenType 은 이 파일 8줄의 것이다(가져온 것은 shownType 으로 바꿔 묶었다) — types.bicep 으로 잇지 않는다

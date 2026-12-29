@@ -1,0 +1,13 @@
+# 코드 지도 Rust 작업 공간 — engine/(지도 서버 · 지도 만들기 code-lanesd, 찾기 명령 code-lanes, 훅 code-lanes-hook)과
+# readers/tree-sitter(문법 읽개 code-lanes-tsread). 받아 둔 크레이트만(--offline).
+# readers/rust(code-lanes-rsyn)는 의존 판을 따로 묶는 제 작업 공간이라 뺀다 — 빌드: readers/rust 에서 CARGO_TARGET_DIR=<이 폴더>/target cargo build --release.
+[workspace]
+resolver = "2"
+members = ["engine/code-lanes", "engine/code-lanes-hook", "engine/code-lanesd", "readers/tree-sitter"]
+exclude = ["readers/rust"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

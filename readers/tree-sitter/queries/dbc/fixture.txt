@@ -1,0 +1,44 @@
+=== dbc/generator/honda/_common.dbc
+BO_ 145 KINEMATICS: 8 XXX
+ SG_ LAT_ACCEL : 7|10@0+ (0.02,-512) [-20|20] "m/s2" EON
+ SG_ COUNTER : 61|2@0+ (1,0) [0|3] "" EON
+=== dbc/generator/honda/_radar.dbc
+BO_ 768 RADAR: 8 RADAR
+ SG_ TRACK : 7|8@0+ (1,0) [0|255] "" EON
+=== dbc/generator/honda/car.dbc
+CM_ "IMPORT _common.dbc";
+CM_ "IMPORT _radar.dbc";
+CM_ "IMPORT _made_by_script_generated.dbc";
+CM_ "IMPORT ../toyota/_toyota.dbc";
+
+BO_ 432 STANDSTILL: 7 VSA
+ SG_ BRAKE_ERROR_1 : 13|1@0+ (1,0) [0|1] "" EON
+
+CM_ BO_ 432 "IMPORT _common.dbc";
+=== dbc/generator/toyota/_toyota.dbc
+BO_ 36 KINEMATICS: 8 XXX
+ SG_ ACCEL_Y : 33|10@0+ (1,0) [0|1023] "" XXX
+=== dbc/generator/toyota/full.dbc
+VERSION ""
+
+NS_ :
+    CM_
+    BA_DEF_
+
+BS_:
+
+BU_: EON XXX
+
+BO_ 37 STEER_ANGLE: 8 XXX
+ SG_ STEER_ANGLE : 3|12@0- (1.5,0) [-500|500] "deg" EON
+
+CM_ "IMPORT _toyota.dbc";
+CM_ "IMPORT _common.dbc";
+CM_ BO_ 37 "IMPORT _toyota.dbc";
+CM_ "see IMPORT _toyota.dbc";
+--- expect
+dbc/generator/honda/car.dbc 1 dbc/generator/honda/_common.dbc _common import import-path EXTRACTED
+dbc/generator/honda/car.dbc 2 dbc/generator/honda/_radar.dbc _radar import import-path EXTRACTED
+dbc/generator/toyota/full.dbc 14 dbc/generator/toyota/_toyota.dbc _toyota import import-path EXTRACTED
+# 이으면 안 되는 것: 저장소에 없는 파일(파이썬 스크립트가 만드는 _generated) · 폴더를 거슬러 가는 경로(생성기 꼴이 아님) ·
+# 다른 폴더에만 있는 같은 이름(toyota 의 _common.dbc) · CM_ BO_ 처럼 메시지에 단 설명 글 · 글 가운데 IMPORT

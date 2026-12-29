@@ -1,0 +1,42 @@
+{
+  "grammar": "starlark",
+  "exts": [
+    ".bzl",
+    ".bazel",
+    ".bzlmod",
+    ".star",
+    ".sky"
+  ],
+  "names": [
+    "BUILD",
+    "WORKSPACE",
+    "BUCK",
+    "Tiltfile"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "file",
+  "qual_visible": true,
+  "class_methods": true,
+  "path": {
+    "exts": [
+      ""
+    ],
+    "prefix_map": {
+      ":": "./"
+    }
+  },
+  "module": {
+    "seps": [
+      ":",
+      "@"
+    ],
+    "exts": [
+      ""
+    ],
+    "by_path": true,
+    "no_suffix": true
+  },
+  "note": "Bazel · Buck · Tilt 의 Starlark(.bzl · BUILD · BUILD.bazel · WORKSPACE · MODULE.bazel · .star · .sky · BUCK · Tiltfile). 읽는 것: def 함수와 파일 맨 위 대입(rule() · macro() · provider() 같은 부름 결과, `go_library = _go_library` 다시 묶기, `a, b = …` 는 함수, 글 · 목록 같은 값은 const)이 정의다. `paths = struct(join = _join)` 은 struct 이름이 담는 곳이고 칸 이름(join)이 그 안의 정의다. load(\"//pkg:file.bzl\", \"a\", b = \"c\") 는 저장소 뿌리에서(import-module), load(\":file.bzl\") 와 옛 상대 꼴은 쓴 파일 폴더에서(import-path) 찾는다. 가져온 이름의 부름(item)과 가져온 struct 칸의 부름(`paths.join()` → qualified, 그 이름을 가져온 파일 안의 struct 만 — qual_visible)을 잇는다. MODULE.bazel 의 use_extension · use_repo_rule 첫 인자, BUILD 맨 위 규칙 부름의 srcs · src · hdrs · textual_hdrs · data · embedsrcs 에 적은 있는 파일도 가리킴으로 잇는다. 못 하는 것: (1) 저장소 자기 이름으로 적은 꼬리표(`@io_bazel_rules_go//go:def.bzl` · `@rules_go//…` — rules_go 의 load 515 가운데 148, bazel-skylib 190 가운데 24)는 MODULE.bazel 의 module(name · repo_name) 을 읽어야 풀려서 잇지 않는다. 다른 저장소(@repo//)도 잇지 않는다. (2) `//` 는 가장 가까운 MODULE.bazel · REPO.bazel · WORKSPACE 폴더 기준인데 늘 저장소 뿌리로 푼다 — 안쪽 뿌리(예제 · 시험 폴더)의 파일이 쓴 `//` 꼬리표가 바깥의 같은 경로 파일로 갈 수 있다(표본에서 그런 줄 0). (3) load 로 바꿔 묶은 이름(`_x = \"x\"`)은 진짜 이름으로 찾지 못해 파일까지만 짐작(item-file)하고, 과녁 파일이 같은 이름을 다른 곳에서 가져왔으면 엉뚱한 파일로 짐작(reexport)한다. 바꿔 묶은 struct 이름(`new_sets = \"sets\"`)의 칸 부름은 잇지 않는다. (4) 매크로(.bzl 함수 몸) 안의 srcs 글은 그 매크로를 부른 BUILD 꾸러미 기준이라 잡지 않는다. glob() · select() 안의 파일, `[\"a.go\"] + select(…)` 처럼 더한 목록, deps 의 과녁 이름(`//pkg:lib`)도 잇지 않는다. (5) 내장(rule · glob · native.* · ctx.*)과 값의 메서드(dict.get · depset.to_list)는 잇지 않는다 — class_methods 로 struct 칸을 값 메서드 짐작(unique-method)의 과녁에서 뺐다(켜기 전에는 그 짐작 80 줄 가운데 72 줄이 `kwargs.get()` → versions.get 처럼 틀렸다). qual_visible 은 맞던 1 줄(sets.bzl 의 `sets = _sets` 를 거친 sets.make)도 함께 없앴다. 표본(12-14, 저장소 파일 전체를 목록에 넣고 Starlark 파일이 쓴 줄만 셈): bazel-skylib a920cdfe(Starlark 137 파일 · 못 읽은 파일 0 · 그은 줄 1,603) · rules_go 4185ebc4(280 · 0 · 1,297 — srcs 의 .go · .c · .proto 가리킴이 많다). 에이전트 검사(방식마다 무작위로 골라 원문과 대조): import-module 38/0 · import-path 60/0 · item 30/0 · qualified 32/0 틀림, 짐작 item-file 4/0(파일까지만 맞음) · reexport 1/1. 기계 대조(`//` 를 표본 뿌리로 보는 같은 가정): 가져오기 · 가리킴 1,162 · item 532 · qualified 1,206 줄 틀림 0."
+}

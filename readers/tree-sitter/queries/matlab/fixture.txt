@@ -1,0 +1,85 @@
+=== src/helper.m
+function y = helper(x)
+%HELPER doubles the input
+y = scale(x, 2);
+end
+
+function z = scale(v, k)
+z = v * k;
+end
+=== src/data.m
+function d = data()
+d = [1 2 3];
+end
+=== src/Base.m
+classdef Base < handle
+    methods
+        function log_change(obj, msg)
+            disp(msg);
+        end
+    end
+end
+=== src/Cart.m
+classdef Cart < Base
+    properties
+        items
+    end
+    methods
+        function obj = Cart(n)
+            obj.items = zeros(1, n);
+        end
+        function add(obj, x)
+            obj.items(end+1) = x;
+            obj.log_change('added');
+        end
+    end
+end
+=== src/report.m
+function report(data)
+total = helper(data);
+c = Cart(3);
+c.add(total);
+fprintf('%d\n', total);
+v = data(2);
+scale(v, 3);
+end
+--- expect
+src/Cart.m 11 src/Base.m log_change call inherited
+src/report.m 2 src/helper.m helper call unique-global
+src/report.m 3 src/Cart.m Cart call unique-global
+src/report.m 4 src/Cart.m add call unique-method
+# data(2) 는 매개변수 data 의 색인(data.m 함수가 아님), scale 은 helper.m 의 지역 함수라 보이지 않는다, fprintf 는 내장
+=== src/pair.m
+function r = pair(a)
+r = left(a) + right(a);
+end
+
+function y = left(x)
+y = x;
+end
+
+function y = right(x)
+y = x * 2;
+end
+=== src/run2.m
+function run2()
+pair(1);
+left(2);
+end
+--- expect
+# 첫 함수만 밖에 보인다 — 아래 지역 함수(left · right)는 찾기에는 나열돼도 다른 파일의 부름은 잇지 않는다
+src/run2.m 2 src/pair.m pair call unique-global
+=== src/strsplit.m
+function parts = strsplit(s, d)
+parts = {s, d};
+end
+=== src/names.m
+function r = names(line)
+r = strsplit(pair(line), ',');
+pair(numel(r));
+end
+--- expect
+# 하나뿐인 이름은 확정, 매틀랩에도 있는 이름(strsplit)은 사본이 하나 있어도 짐작까지만
+src/names.m 2 src/strsplit.m strsplit call unique-global INFERRED
+src/names.m 2 src/pair.m pair call unique-global EXTRACTED
+src/names.m 3 src/pair.m pair call unique-global EXTRACTED

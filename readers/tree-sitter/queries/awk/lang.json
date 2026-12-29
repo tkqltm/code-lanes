@@ -1,0 +1,28 @@
+{
+  "grammar": "awk",
+  "exts": [
+    ".awk",
+    ".gawk"
+  ],
+  "seps": [
+    "::"
+  ],
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "ext",
+    "exts": [
+      ".awk",
+      ".gawk"
+    ],
+    "roots": [
+      ""
+    ],
+    "suffix": true
+  },
+  "grades": {
+    "unique-global": "EXTRACTED"
+  },
+  "note": "function · func 정의, f() 부름, gawk @include · @nsinclude 를 읽는다. @include 는 쓴 파일 폴더 → 저장소 뿌리(작업 폴더 · AWKPATH 짐작) → 경로 꼬리 차례로 풀고 확장자가 없으면 .awk 를 붙여 본다. 넣은 파일(3 단)의 함수는 imported, 넣은 말 없이 awk -f a.awk -f b.awk 로 함께 읽는 파일은 이름이 저장소에 하나일 때 그 함수(unique-global), 2~3 곳이면 후보(ambiguous). 못 하는 것: @load C 확장 · @fn() 간접 부름(잇지 않음), @namespace 이름공간(ns::f 를 못 잇는다), 셸 글 안에 끼운 awk, 확장자 없이 #! 만 있는 awk 스크립트(맡지 않는다). 12-14 손검사: translate-shell dc67af4(.awk 28 개, 못 읽은 파일 0) import-path 30/30 · imported 30/30 · unique-global 30/30, awk-libs 1cafe64(11 개, 못 읽은 파일 0) ambiguous 2 줄(msort · qsort 둘 다 후보가 맞음). 12-22 unique-global 을 EXTRACTED 로 올림: awk 는 정하지 않은 함수 부름이 하나라도 있으면 돌지 않으니 저장소에 하나뿐인 이름은 그 함수다. translate-shell 1,326 줄 · 규칙을 맞추는 데 안 쓴 mal 164 줄을 정규식으로 따로 찾은 정의와 모두 견줘 같음, 무작위 40 + 40 줄은 눈으로 확인(틀림 0). gawk 에 딸린 C 확장이 주는 이름(ord · readfile · stat …)은 짐작에 남긴다(@unsure)."
+}

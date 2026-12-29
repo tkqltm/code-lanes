@@ -1,0 +1,13 @@
+{
+  "grammar": "apache_avro",
+  "exts": [".avdl"],
+  "seps": ["."],
+  "scope": "file",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "exts": [""],
+    "suffix": true
+  },
+  "note": "protocol · record · error · enum · fixed 와 protocol 안 메시지(rpc)를 정의로 읽고(앞에 annotation 이 붙은 fixed 는 문법이 메시지로 읽지만 — 돌려주는 값 자리에 낱말 fixed — 질의가 type 정의로 돌려 잡는다),import idl · schema · protocol \"경로\" 를 쓴 파일 폴더에서 먼저 푼다(못 찾으면 경로 꼬리가 같은 파일 — classpath 자리라 짐작). 필드 · 매개변수 · 돌려주는 값 · array · map · union · ? 안 타입 이름과 throws · schema 주 타입은 같은 파일에 없으면 import idl 로 가져온 .avdl(그 파일이 가져온 것까지)에서 찾는다. protocol 이름은 타입이 아니라 얼개에만 둔다. 못 하는 것: 점 든 한정 타입 이름(a.b.Baz · system.Status)은 문법이 못 읽는다(identifier 에 . 이 없음) — 그 자리는 줄이 없고 앞 조각(a · system)이 타입 자리로 잡힌다(그런 이름의 타입이 가져온 파일에 있어야만 줄이 생긴다). import schema · protocol 로 가져온 .avsc · .avpr(JSON) 안 타입 이름은 읽지 않아 그 타입 쓰기는 잇지 않는다(가져오기 줄은 긋는다). @namespace · namespace 로 가르는 이름공간은 보지 않는다. 문법이 못 읽는 꼴(작은 파일로 다시 해 봐 확인): protocol · record · enum 앞 annotation 둘 이상(@version · @namespace 따위), error · fixed 앞 annotation 은 하나라도(error 는 정의가 빠진다 — 표본 namespaces.avdl 30줄),annotation 인자 안 JSON 객체(@x({\"k\":3}) — 배열은 됨), 점 든 타입 이름, schema array<…>, schema 없는 namespace 줄, 배열 · 객체 기본값(비었든 아니든, 메시지 매개변수 기본값도), 16진수(0x10), 음수 소수(-1.0 · -1e3 · -1.0e12 · -Infinity · -NaN — 양수 소수 · Infinity · NaN · 음수 정수는 됨), 필드 하나에 이름 둘 이상(string a, b; — 줄을 나눠도). 표본의 못 읽은 파일 26 개는 모두 이 꼴 때문이다(이 꼴만 고친 사본은 못 읽은 자리 0). 표본: apache/avro(ca031e75, .avdl 67 파일 · 못 읽은 파일 26 · 그은 줄 44 — 모두 가져오기 줄, 표본에는 .avdl 끼리 타입을 이을 자리가 둘뿐이고 둘 다 점 든 이름이라 타입 줄 0 — lang/java/idl/src/test/idl/input/schema_syntax_schema.avdl 39줄 system.Status(status_schema.avdl 의 enum) · lang/java/maven-plugin/src/test/avro/AvdlClasspathImport.avdl 25줄 test.IdlUser(avro/User.avdl 의 record)). 에이전트 검사(12-15): import-path 31/31 맞음(쓴 파일 폴더 기준 경로와 같음), import-suffix 1/1 맞음(maven-plugin 이 src/test 를 classpath 에 넣음), import-many 12 줄은 같은 이름 사본 둘(compiler · idl 의 putOnClassPath)을 후보로 낸 것 — 6 묶음마다 하나가 맞다."
+}

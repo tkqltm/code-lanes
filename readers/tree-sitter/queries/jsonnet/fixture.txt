@@ -1,0 +1,67 @@
+=== lib/util.libsonnet
+local helper(x) = x;
+{
+  name(prefix):: prefix + '-app',
+  port: function(n) n,
+  label: 'x',
+  twice(x):: helper(x) + helper(x),
+}
+=== lib/other.libsonnet
+{
+  name(x):: x,
+}
+=== main.jsonnet
+local util = import 'lib/util.libsonnet';
+local jlib = import 'util.libsonnet';
+local k = import 'k.libsonnet';
+local conf = importstr 'conf.txt';
+local ext = (import 'lib/other.libsonnet') + { more: 1 };
+local mine(x) = x;
+local obj = { run(x):: x };
+{
+  a: util.name('web'),
+  b: util.port(80),
+  c: jlib.twice(2),
+  d: k.core.v1.name('z'),
+  e: mine(1),
+  f: std.length([]),
+  g: helper(1),
+  h: util.label,
+  i: ext.name('e'),
+}
+=== conf.txt
+hello
+=== lib/values.libsonnet
+local base = 'web', port = 80;
+local names = ['a', 'b'];
+{
+  local this = self,
+  label:: base,
+  mk(x):: { local inner = x, out: inner + base },
+}
+=== values.jsonnet
+local values = import 'lib/values.libsonnet';
+local label = values.label;
+{
+  a: values.mk('z'),
+  b: values.base('z'),
+  c: values.inner('z'),
+  d: names('z'),
+  e: label,
+}
+--- expect
+main.jsonnet 1 lib/util.libsonnet util import import-path
+main.jsonnet 2 lib/util.libsonnet util import import-path
+main.jsonnet 4 conf.txt conf import import-path
+main.jsonnet 5 lib/other.libsonnet other import import-path
+main.jsonnet 9 lib/util.libsonnet:3 name call alias
+main.jsonnet 10 lib/util.libsonnet:4 port call alias
+main.jsonnet 11 lib/util.libsonnet:6 twice call alias
+main.jsonnet 17 lib/other.libsonnet:2 name call alias
+# k.libsonnet 은 저장소에 없고 k.core.v1.name 은 두 단 넘는 길 — 줄 없음. std.* · 가져오지 않은 helper(1) · 부름 아닌 util.label 도 없음
+# local base · port · names · this 는 값의 이름 — 찾기에 나열만 하고 부름의 과녁이 아니다. 함수 안의 inner 는 지역 값이고, values 는 가져오기 별칭이라 나열하지 않는다
+values.jsonnet 1 lib/values.libsonnet values import import-path
+values.jsonnet 4 lib/values.libsonnet:6 mk call alias
+# 값 base · 지역 값 inner 의 자리(1줄 · 6줄)로는 잇지 않는다 — 별칭의 파일까지만(짐작). 7줄 names('z')는 이 파일에 없는 이름이라 줄 없음
+values.jsonnet 5 lib/values.libsonnet:- base call alias-file INFERRED
+values.jsonnet 6 lib/values.libsonnet:- inner call alias-file INFERRED

@@ -1,0 +1,7 @@
+{
+  "grammar": "gosum",
+  "names": ["go.sum"],
+  "seps": ["::"],
+  "scope": "file",
+  "note": "go.sum(Go 모듈 검사 값 목록) 파일을 맡아 읽기만 한다 — 정의 · 가져오기 · 부름이 없어 지도 선은 긋지 않는다. 줄마다 '모듈 경로 판[/go.mod] h1:해시' 인데, 모듈 경로를 저장소 안 같은 이름 go.mod 로 잇지 않는다: go.sum 에 오르는 것은 내려받는 발행 판이고 replace 로 저장소 폴더를 쓰는 모듈은 go.sum 에 오르지 않는다(gomod 가 require 를 잇지 않는 까닭과 같다). /go.mod 는 그 바깥 모듈의 go.mod 해시라 이 폴더의 go.mod 도 아니다. 이름 go.sum 만 맡고 확장자는 맡지 않는다(.sum 은 다른 도구도 쓴다). 못 읽는 것: 문법이 판의 꼬리를 숫자 · alpha · beta · dev · pre · rc 로만 받아 v0.1.1-deprecated 같은 판 줄은 못 읽은 자리가 된다. 표본(12-15): open-telemetry/opentelemetry-go-contrib 2c5c0c0(go.sum 82 · 못 읽은 파일 1(tools/go.sum 의 -deprecated 판 4줄, 못 읽은 자리 12) · 정의 0 · 그은 줄 0). 에이전트 검사: 표본 go.sum 5251 줄의 모듈 경로 가운데 저장소 go.mod 83 개의 module 이름과 같은 것이 0 이라 이을 거리가 실제로 없음을 확인."
+}

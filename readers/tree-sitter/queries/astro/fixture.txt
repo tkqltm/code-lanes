@@ -1,0 +1,70 @@
+=== src/lib/fmt.ts
+export function fmt(s: string): string {
+  return s.trim();
+}
+=== src/components/Card.astro
+---
+const { title } = Astro.props;
+---
+<h2>{title}</h2>
+=== src/layouts/Base.astro
+---
+import Card from '../components/Card.astro';
+import { fmt } from '../lib/fmt';
+import { getCollection } from 'astro:content';
+
+const posts = await getCollection('blog');
+const shown = fmt('a');
+console.log(shown, posts);
+---
+
+<html>
+  <Card title={shown} />
+  <p>{fmt(shown)}</p>
+  {posts.map((p) => <Card title={fmt(p)}>{p.on && fmt(p)}</Card>)}
+  <script>
+    import { fmt as f } from '../lib/fmt';
+    f('b');
+  </script>
+</html>
+=== src/pages/index.astro
+---
+import Base from "../layouts/Base.astro";
+---
+<Base />
+=== src/pages/index.test.ts
+import Page from './index.astro';
+render(Page);
+--- expect
+src/layouts/Base.astro 2 src/components/Card.astro Card import import-path
+src/layouts/Base.astro 3 src/lib/fmt.ts fmt import import-path
+src/layouts/Base.astro 7 src/lib/fmt.ts fmt call item
+# console.log 은 밖, getCollection 은 astro:content(가상 모듈) — 줄 없음
+# 마크업의 <Card> 는 2줄에서 가져온 부품이다. 부품은 파일 전체가 정의라 정의 줄이 없다
+src/layouts/Base.astro 12 src/components/Card.astro Card call component EXTRACTED
+# 마크업 { } 안의 식 — 그 안에 다시 든 요소와 그 요소의 식까지
+src/layouts/Base.astro 13 src/lib/fmt.ts fmt call item
+src/layouts/Base.astro 14 src/components/Card.astro Card call component
+src/layouts/Base.astro 14 src/lib/fmt.ts fmt call item
+# <script> 안 — 바꿔 묶은 f 는 진짜 이름 fmt 로
+src/layouts/Base.astro 16 src/lib/fmt.ts fmt import import-path
+src/layouts/Base.astro 17 src/lib/fmt.ts:1 f call item EXTRACTED
+src/pages/index.astro 2 src/layouts/Base.astro Base import import-path
+src/pages/index.astro 4 src/layouts/Base.astro Base call component
+src/pages/index.test.ts 1 src/pages/index.astro index import import-path
+# 값으로 넘긴 부품도 그 부품이다
+src/pages/index.test.ts 2 src/pages/index.astro Page call component EXTRACTED
+=== src/lib/row.ts
+export const row = (x: unknown) => x;
+export const cell = (x: unknown) => x;
+=== src/pages/list.astro
+---
+import { row, cell } from '../lib/row';
+const list = [];
+---
+{list.map((row) => <i>{row(1)}</i>)}
+<p>{cell(1)}</p>
+--- expect
+src/pages/list.astro 2 src/lib/row.ts row import import-path
+# 화살표 함수의 매개변수 row 가 가져온 이름을 가린다
+src/pages/list.astro 6 src/lib/row.ts:2 cell call item

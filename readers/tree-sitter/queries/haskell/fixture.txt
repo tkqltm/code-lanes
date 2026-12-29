@@ -1,0 +1,127 @@
+=== src/App/Util.hs
+module App.Util
+  ( helper
+  , Config (..)
+  , defaultConfig
+  , finish
+  ) where
+
+data Config = Config { verbose :: Bool }
+
+defaultConfig :: Config
+defaultConfig = Config { verbose = False }
+
+helper :: Int -> Int
+helper n = n + 1
+
+finish :: Int -> IO ()
+finish _ = pure ()
+=== src/App/Store.hs
+module App.Store (save, helper, quiet) where
+
+import App.Util (Config (..))
+
+save :: Config -> String -> IO ()
+save _ s = putStrLn s
+
+helper :: String -> String
+helper = id
+
+quiet :: Config
+quiet = Config False
+=== src/App/Shape.hs
+module App.Shape where
+
+class HasArea a where
+  area :: a -> Double
+
+newtype Square = Square Double
+
+instance HasArea Square where
+  area (Square s) = s * s
+
+describe :: HasArea a => a -> String
+describe x = show (area x)
+=== app/Main.hs
+module Main (main) where
+
+import qualified Data.Map as M
+import App.Util
+import qualified App.Store as S
+import App.Shape (HasArea (..), Square (..), describe)
+
+main :: IO ()
+main = do
+  let cfg = defaultConfig
+  S.save cfg (show (helper 1))
+  putStrLn $ describe (Square 2)
+  print (area (Square 3))
+  print (M.size (M.fromList [(1 :: Int, 'a')]))
+  S.helper "x" `seq` run
+  where
+    run = finish 0
+    finish n = print (n :: Int)
+=== src/Prime.hs
+module Prime where
+
+step x = x
+step' x = x
+x'y n = n
+=== src/UsePrime.hs
+module UsePrime where
+import Prime
+import qualified Prime as P
+
+a = step 1
+b = step' 1
+c = P.step' (x'y 2)
+--- expect
+src/App/Store.hs 3 src/App/Util.hs Util import import-module
+src/App/Store.hs 12 src/App/Util.hs Config call item
+app/Main.hs 4 src/App/Util.hs Util import import-module
+app/Main.hs 5 src/App/Store.hs Store import import-module
+app/Main.hs 6 src/App/Shape.hs Shape import import-module
+app/Main.hs 11 src/App/Store.hs save call alias
+app/Main.hs 11 src/App/Util.hs helper call imported
+app/Main.hs 12 src/App/Shape.hs describe call item
+app/Main.hs 12 src/App/Shape.hs Square call item
+# area 는 HasArea (..) 로 들어온 class 메서드 — (..) 안 이름은 글에 없어 못 잇는다
+? app/Main.hs 13 src/App/Shape.hs area call item
+app/Main.hs 13 src/App/Shape.hs Square call item
+app/Main.hs 15 src/App/Store.hs helper call alias
+# 못 이어야 하는 것: show · putStrLn · print(Prelude), M.size(밖 라이브러리), where 안 finish(Util 의 finish 를 가린다)
+# 작은따옴표는 이름 글자다 — step' 은 step 이 아니다
+src/UsePrime.hs 2 src/Prime.hs Prime import import-module
+src/UsePrime.hs 3 src/Prime.hs Prime import import-module
+src/UsePrime.hs 5 src/Prime.hs:3 step call imported
+src/UsePrime.hs 6 src/Prime.hs:4 step' call imported
+src/UsePrime.hs 7 src/Prime.hs:4 step' call alias
+src/UsePrime.hs 7 src/Prime.hs:5 x'y call imported
+=== src/A.hs
+module A where
+step' x = x
+other x = x
+=== src/C.hs
+module C where
+step' x = x
+data Foo' = Foo' Int
+=== src/Ext.hs
+module Ext where
+import A hiding (step')
+import Data.Steps (step')
+a = step' 1
+b = other 1
+=== src/Use.hs
+module Use where
+import A hiding (step')
+import C (step', Foo'(..))
+a = step' 1
+b = Foo' 1
+--- expect
+# 가져오기 목록의 이름도 작은따옴표까지다 — Ext 의 step' 은 저장소 밖의 것(4줄은 줄 없음), Use 의 것은 C 의 것
+src/Ext.hs 2 src/A.hs A import import-module
+src/Ext.hs 5 src/A.hs:3 other call imported
+src/Use.hs 2 src/A.hs A import import-module
+src/Use.hs 3 src/C.hs C import import-module
+src/Use.hs 4 src/C.hs:2 step' call item
+src/Use.hs 5 src/C.hs:3 Foo' call item

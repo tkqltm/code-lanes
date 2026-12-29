@@ -1,0 +1,452 @@
+=== src/main/groovy/com/shop/store/Repo.groovy
+package com.shop.store
+
+class Repo extends Base {
+    Item get(String id) {
+        return load(id)
+    }
+}
+=== src/main/groovy/com/shop/store/Base.groovy
+package com.shop.store
+
+abstract class Base {
+    protected Item load(String id) {
+        return new Item()
+    }
+}
+=== src/main/groovy/com/shop/store/Item.groovy
+package com.shop.store
+
+class Item {
+    String id
+
+    static String fmt(String s) { return s.trim() }
+
+    void touch() {}
+}
+=== src/main/groovy/com/shop/api/Handler.groovy
+package com.shop.api
+
+import com.shop.store.Repo
+import com.shop.store.Item as Entry
+import static com.shop.store.Item.fmt
+
+class Handler {
+    private Repo repo = new Repo()
+
+    void handle(String id) {
+        Entry it = repo.get(id)
+        it.touch()
+        def fresh = new Entry()
+        fresh.touch()
+        Entry.fmt(id)
+        fmt(id)
+        println(id)
+        helper()
+    }
+
+    private void helper() {}
+}
+--- expect
+# 받는 쪽 없는 load() 는 부모 Base 의 것
+src/main/groovy/com/shop/store/Repo.groovy 5 src/main/groovy/com/shop/store/Base.groovy load call inherited
+src/main/groovy/com/shop/store/Base.groovy 5 src/main/groovy/com/shop/store/Item.groovy Item call new-same-package
+src/main/groovy/com/shop/api/Handler.groovy 3 src/main/groovy/com/shop/store/Repo.groovy Repo import import-module
+src/main/groovy/com/shop/api/Handler.groovy 4 src/main/groovy/com/shop/store/Item.groovy Item import import-module
+src/main/groovy/com/shop/api/Handler.groovy 5 src/main/groovy/com/shop/store/Item.groovy Item import import-module
+src/main/groovy/com/shop/api/Handler.groovy 8 src/main/groovy/com/shop/store/Repo.groovy Repo call item
+src/main/groovy/com/shop/api/Handler.groovy 11 src/main/groovy/com/shop/store/Repo.groovy get call typed-var-strict
+# Entry 는 Item 의 별칭 — alias_types 로 진짜 이름 Item 의 타입 · 만들기로 본다(정의 줄까지)
+src/main/groovy/com/shop/api/Handler.groovy 12 src/main/groovy/com/shop/store/Item.groovy touch call typed-var-strict
+src/main/groovy/com/shop/api/Handler.groovy 13 src/main/groovy/com/shop/store/Item.groovy Entry call item
+src/main/groovy/com/shop/api/Handler.groovy 14 src/main/groovy/com/shop/store/Item.groovy touch call typed-var-strict
+src/main/groovy/com/shop/api/Handler.groovy 15 src/main/groovy/com/shop/store/Item.groovy fmt call alias
+# static import 로 가져온 fmt
+src/main/groovy/com/shop/api/Handler.groovy 16 src/main/groovy/com/shop/store/Item.groovy fmt call item
+
+# --- 같은 한정 이름 클래스가 두 벌(시험 받침 사본 · 본 소스)이면 가져온 파일과 앞 폴더가 가장 길게 같은 것(nearest_copy)
+=== test/stubs/com/shop/util/Codec.groovy
+package com.shop.util
+
+class Codec {
+    static String make() { return 'stub' }
+}
+=== src/main/groovy/com/shop/util/Codec.groovy
+package com.shop.util
+
+class Codec {
+    static String make() { return 'x' }
+}
+=== src/main/groovy/com/shop/web/Saver.groovy
+package com.shop.web
+
+import com.shop.util.Codec
+
+class Saver {
+    String save() {
+        return Codec.make()
+    }
+}
+--- expect
+src/main/groovy/com/shop/web/Saver.groovy 3 src/main/groovy/com/shop/util/Codec.groovy Codec import import-module EXTRACTED
+src/main/groovy/com/shop/web/Saver.groovy 7 src/main/groovy/com/shop/util/Codec.groovy make call alias EXTRACTED
+
+# --- 같은 클래스의 겹이름은 인자 수로 가른다(기본값 있는 매개변수는 빼도 되는 자리)
+=== src/main/groovy/com/shop/doc/Doc.groovy
+package com.shop.doc
+
+class Doc {
+    static String details() { return 'x' }
+
+    static String details(List items) { return 'y' }
+
+    void warn(String message, String more = 'z') {}
+
+    void warn() {}
+}
+=== src/main/groovy/com/shop/doc/Use.groovy
+package com.shop.doc
+
+class Use {
+    void run(List list, Doc doc) {
+        Doc.details(list)
+        Doc.details()
+        doc.warn('m')
+        doc.warn()
+    }
+}
+--- expect
+src/main/groovy/com/shop/doc/Use.groovy 5 src/main/groovy/com/shop/doc/Doc.groovy:6 details call qualified EXTRACTED
+src/main/groovy/com/shop/doc/Use.groovy 6 src/main/groovy/com/shop/doc/Doc.groovy:4 details call qualified EXTRACTED
+src/main/groovy/com/shop/doc/Use.groovy 7 src/main/groovy/com/shop/doc/Doc.groovy:8 warn call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/doc/Use.groovy 8 src/main/groovy/com/shop/doc/Doc.groovy:10 warn call typed-var-strict EXTRACTED
+
+# --- 뒤에 붙는 닫힘 블록은 인자 하나를 더 받는다 · 이름 붙은 인자는 Map 하나 · 문법이 못 읽는 인자(Spock `_ as X`)는 수를 모른다
+=== src/main/groovy/com/shop/call/Api.groovy
+package com.shop.call
+
+class Api {
+    void each(List items) {}
+
+    void each(List items, Closure body) {}
+
+    void render(Map args) {}
+
+    void render(String name, Map args) {}
+
+    void link(Map args) {}
+
+    void link(String name, Map args) {}
+}
+=== src/main/groovy/com/shop/call/Use.groovy
+package com.shop.call
+
+class Use {
+    void run(List list, Api api) {
+        api.each(list)
+        api.each(list) { it }
+        api.render(template: 'x', model: 1)
+        api.render('x', model: 1)
+        1 * api.link(_ as Map)
+    }
+}
+--- expect
+src/main/groovy/com/shop/call/Use.groovy 5 src/main/groovy/com/shop/call/Api.groovy:4 each call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/call/Use.groovy 6 src/main/groovy/com/shop/call/Api.groovy:6 each call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/call/Use.groovy 7 src/main/groovy/com/shop/call/Api.groovy:8 render call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/call/Use.groovy 8 src/main/groovy/com/shop/call/Api.groovy:10 render call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/call/Use.groovy 9 src/main/groovy/com/shop/call/Api.groovy link call overload-file EXTRACTED
+
+# --- new X(): 같은 꾸러미의 맨 위 클래스 하나면 확정. 같은 이름의 안쪽 타입이 저장소에 있으면 추정으로 남고, 밖에서 가져온 이름 · 가져오지 않은 다른 꾸러미 클래스에는 잇지 않는다
+=== src/main/groovy/com/shop/cart/Cart.groovy
+package com.shop.cart
+
+class Cart {
+}
+=== src/main/groovy/com/shop/cart/Line.groovy
+package com.shop.cart
+
+class Line {
+}
+=== src/main/groovy/com/shop/cart/Clock.groovy
+package com.shop.cart
+
+class Clock {
+}
+=== src/main/groovy/com/shop/stock/Shelf.groovy
+package com.shop.stock
+
+class Shelf {
+    static class Line {
+    }
+}
+=== src/main/groovy/com/shop/cart/Use.groovy
+package com.shop.cart
+
+import java.time.Clock
+
+class Use {
+    void run() {
+        def cart = new Cart()
+        def line = new Line()
+        def clock = new Clock()
+        def shelf = new Shelf()
+    }
+}
+--- expect
+src/main/groovy/com/shop/cart/Use.groovy 7 src/main/groovy/com/shop/cart/Cart.groovy:3 Cart call new-same-package EXTRACTED
+src/main/groovy/com/shop/cart/Use.groovy 8 src/main/groovy/com/shop/cart/Line.groovy:3 Line call same-package INFERRED
+
+# --- 변수 타입: 부른 자리에서 보이는 선언에 타입이 적혀 있으면(매개변수 · def x = new · as · 캐스트 · Mock) 확정. 타입 없는 같은 이름 매개변수, 부모에서 찾은 메서드는 추정.
+# 밖에서 가져온 타입은 저장소에 같은 이름 클래스가 있어도 잇지 않는다
+=== src/main/groovy/com/shop/pay/Base.groovy
+package com.shop.pay
+
+class Base {
+    void open() {}
+}
+=== src/main/groovy/com/shop/pay/Till.groovy
+package com.shop.pay
+
+class Till extends Base {
+    void ring(int sum) {}
+
+    void ring(int sum, String note) {}
+
+    void lock() {}
+}
+=== src/main/groovy/com/shop/files/Path.groovy
+package com.shop.files
+
+class Path {
+    void lock() {}
+}
+=== src/main/groovy/com/shop/pay/Use.groovy
+package com.shop.pay
+
+import java.nio.file.Path
+
+class Use {
+    private Till till
+
+    void run(Till one, Path file) {
+        one.ring(1, 'a')
+        def two = new Till()
+        two.lock()
+        def three = [:] as Till
+        three.lock()
+        def four = (Till) one
+        four.lock()
+        def five = Mock(Till)
+        five.lock()
+        till.lock()
+        file.lock()
+        one.open()
+    }
+
+    void other(till) {
+        till.lock()
+    }
+}
+--- expect
+src/main/groovy/com/shop/pay/Use.groovy 9 src/main/groovy/com/shop/pay/Till.groovy:6 ring call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/pay/Use.groovy 10 src/main/groovy/com/shop/pay/Till.groovy:3 Till call new-same-package EXTRACTED
+src/main/groovy/com/shop/pay/Use.groovy 11 src/main/groovy/com/shop/pay/Till.groovy:8 lock call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/pay/Use.groovy 13 src/main/groovy/com/shop/pay/Till.groovy:8 lock call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/pay/Use.groovy 15 src/main/groovy/com/shop/pay/Till.groovy:8 lock call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/pay/Use.groovy 17 src/main/groovy/com/shop/pay/Till.groovy:8 lock call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/pay/Use.groovy 18 src/main/groovy/com/shop/pay/Till.groovy:8 lock call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/pay/Use.groovy 20 src/main/groovy/com/shop/pay/Base.groovy:4 open call typed-var INFERRED
+
+# --- 못 읽은 파일: 클래스 전체가 ERROR 가 되어도 머리가 남은 클래스 · 메서드는 정의다. 변수 이름이 꾸러미 끝 이름(stock)과 같은 것뿐이면 꾸러미가 아니라 모르는 변수라 추정이다.
+# 인자 수가 안 맞는 정의는 추정, 매개변수 타입으로만 갈리는 겹이름은 정의 줄 없이 파일까지
+=== src/main/groovy/com/shop/stock/Bay.groovy
+package com.shop.stock
+
+import com.shop.pay.Till
+
+class Bay {
+    boolean label(String prefix) {
+        prefix.any( it -> it?.toString()?.trim() == it.key?.toString()?.trim())
+    }
+
+    String fill(int n) {
+        prefix.find(it -> it?.toString()?.trim() == it.key?.toString()?.trim())?.value
+    }
+}
+=== src/main/groovy/com/shop/stock/Rack.groovy
+package com.shop.stock
+
+class Rack {
+    static void sort(String by) {}
+
+    static void count(String s) {}
+
+    static void count(Integer n) {}
+}
+=== src/main/groovy/com/shop/desk/Use.groovy
+package com.shop.desk
+
+import com.shop.stock.Bay
+import com.shop.stock.Rack
+
+class Use {
+    void run(stock) {
+        def bay = new Bay()
+        bay.label('x')
+        Rack.count(3)
+        Rack.sort('a', 'b')
+        stock.label('y')
+    }
+}
+--- expect
+src/main/groovy/com/shop/pay/Use.groovy 24 src/main/groovy/com/shop/pay/Till.groovy:8 lock call typed-var INFERRED
+src/main/groovy/com/shop/stock/Bay.groovy 3 src/main/groovy/com/shop/pay/Till.groovy Till import import-module
+src/main/groovy/com/shop/desk/Use.groovy 3 src/main/groovy/com/shop/stock/Bay.groovy Bay import import-module
+src/main/groovy/com/shop/desk/Use.groovy 4 src/main/groovy/com/shop/stock/Rack.groovy Rack import import-module
+src/main/groovy/com/shop/desk/Use.groovy 8 src/main/groovy/com/shop/stock/Bay.groovy:5 Bay call item EXTRACTED
+src/main/groovy/com/shop/desk/Use.groovy 9 src/main/groovy/com/shop/stock/Bay.groovy:6 label call typed-var-strict EXTRACTED
+src/main/groovy/com/shop/desk/Use.groovy 10 src/main/groovy/com/shop/stock/Rack.groovy count call overload-file EXTRACTED
+src/main/groovy/com/shop/desk/Use.groovy 11 src/main/groovy/com/shop/stock/Rack.groovy:4 sort call alias INFERRED
+src/main/groovy/com/shop/desk/Use.groovy 12 src/main/groovy/com/shop/stock/Bay.groovy:6 label call unique-method INFERRED
+=== src/kit/Builder.groovy
+package kit
+
+import java.util.List
+
+class Builder {
+
+    void start(Closure body) {
+        body.call()
+    }
+}
+
+class Inner extends Tray {
+
+    void add(int n) {
+        prefix.find(it -> it?.toString()?.trim() == it.key?.toString()?.trim())?.value
+    }
+}
+=== src/kit/Tray.groovy
+package kit
+
+class Tray {
+    void add(int n) {}
+
+    void clear() {}
+}
+=== src/kit/Lid.groovy
+package kit
+
+class Lid {
+    void open(Tray t) {
+        t.items?.each { item ->
+            if (box.holds(item.name)) {
+                add(item)
+            }
+        }
+        super.open(t)
+    }
+
+    @Override
+    void drop(Tray t) {
+        add(t)
+        super.drop(t)
+    }
+
+    @Override
+    void lift(Tray t) {
+        add(t)
+    }
+
+    private void add(Tray t) {
+        Format.show(t, name)
+    }
+}
+=== src/kit/UseLid.groovy
+package kit
+
+class UseLid {
+    void run(Lid lid, Tray t) {
+        lid.lift(t)
+    }
+}
+=== src/kit/UseBuilder.groovy
+package kit
+
+class UseBuilder {
+    void run() {
+        new Builder()
+        new Inner()
+    }
+}
+
+class Deep extends Tray {
+    void add(int n) {}
+
+    void both() {
+        Deep d = new Deep()
+        d.add(1)
+        d.clear()
+    }
+}
+--- expect
+# 몸을 못 읽어 파일째 무너진 자리에서 되찾은 Inner 는 제 머리부터다 — 앞의 Builder 를 품지 않아 같은 꾸러미의 클래스로 보인다
+src/kit/UseBuilder.groovy 5 src/kit/Builder.groovy:5 Builder call new-same-package EXTRACTED
+src/kit/UseBuilder.groovy 6 src/kit/Builder.groovy:12 Inner call new-same-package EXTRACTED
+# Deep 이 덮어쓴 add 는 이 파일 것이다 — 부모 Tray 로 넘어가지 않는다(15 줄 없음)
+src/kit/UseBuilder.groovy 16 src/kit/Tray.groovy clear call typed-var INFERRED
+# 못 읽은 자리에 메서드 머리가 잇달아 있어도(drop 다음 lift) 뒤의 것까지 되찾는다
+src/kit/UseLid.groovy 5 src/kit/Lid.groovy:20 lift call typed-var-strict EXTRACTED
+
+# --- 꾸러미(tray)와 이름이 같은 변수의 흔한 이름(정의가 네 파일이 넘음): 이 파일의 꾸러미 안에 하나뿐이면 그것으로 짐작하고, 안에 없으면 아무 데도 잇지 않는다
+=== src/kit/tray/A.groovy
+package kit.tray
+
+class A {
+    void sweep() {}
+
+    void wipe() {}
+}
+=== src/kit/tray/B.groovy
+package kit.tray
+
+class B {
+    void sweep() {}
+
+    void wipe() {}
+}
+=== src/kit/tray/C.groovy
+package kit.tray
+
+class C {
+    void sweep() {}
+
+    void wipe() {}
+}
+=== src/kit/tray/D.groovy
+package kit.tray
+
+class D {
+    void sweep() {}
+
+    void wipe() {}
+}
+=== src/kit/desk/Near.groovy
+package kit.desk
+
+class Near {
+    void sweep() {}
+}
+=== src/kit/desk/Call.groovy
+package kit.desk
+
+class Call {
+    void run(tray) {
+        tray.sweep()
+        tray.wipe()
+    }
+}
+--- expect
+# 7 줄(wipe)은 이 꾸러미에 없어 줄이 없다
+src/kit/desk/Call.groovy 5 src/kit/desk/Near.groovy:4 sweep call unique-method INFERRED

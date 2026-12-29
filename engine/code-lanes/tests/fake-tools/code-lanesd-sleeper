@@ -1,0 +1,4 @@
+#!/bin/sh
+# 가짜 code-lanesd — 훅이 띄우면 자기 pid 를 적고 잠만 잔다(입출력을 물려받았는지 보는 시험)
+echo $$ > "$FAKE_SLEEPER"
+exec sleep 30

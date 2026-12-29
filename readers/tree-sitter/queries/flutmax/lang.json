@@ -1,0 +1,9 @@
+{
+  "grammar": "flutmax",
+  "exts": [".flutmax"],
+  "scope": "file",
+  "path": {
+    "exts": [".flutmax"]
+  },
+  "note": "flutmax 는 Max/MSP 패치를 글로 쓰는 언어다. 파일 하나가 추상화(abstraction) 하나다. 정의: 포트(in · out) · wire(나눠 받는 wire (a, b) 도) · msg · feedback · state 이름을 모두 const 로. 가리킴(import-path): 객체 부름 이름이 같은 폴더의 '이름.flutmax' 이면 그 파일로(컴파일러가 폴더 하나를 한 단위로 읽고 파일 이름에서 확장자를 뺀 것으로 추상화를 찾는다 — 다른 폴더는 보지 않는다), gen~ · mc.gen~ · rnbo~ 의 첫 인자(이름 · \"이름\")도 같은 폴더의 하위 패치 파일로. 별칭 add · sub · mul · dvd · mod · rsub · rdvd · rmod · gt · lt · gte · lte · eq · neq(~ 붙은 것도)와 and · or · lshift · rshift 는 컴파일러가 먼저 Max 셈 · 비교 · 논리 객체로 바꾸므로 잇지 않는다. 부름 줄은 없다 — 함수 정의가 없는 언어이고, 같은 폴더에 파일이 없는 객체 부름(cycle~ · pack …)은 Max 내장 객체다. 못 하는 것: 문법 tree-sitter-flutmax 0.1.0 이 컴파일러(문법 0.4.0)보다 옛것이라 이름 붙인 인자 cycle~(frequency: x) 와 *~ 같은 셈 기호 + ~ 객체를 못 읽는다 — 그 자리의 객체 부름은 빠질 수 있다. 못 읽은 자리에서는 이름 붙인 인자의 이름(frequency: …)이 객체 부름으로 잡힐 수 있어서, 객체 이름 바로 뒤에 ( 가 오는 부름만 잇는다. 시험해 본 모양에서는 이것으로 틀린 가리킴이 없어졌지만, 다른 모양의 못 읽은 자리에서 같은 이름의 파일이 같은 폴더에 있으면 틀린 가리킴이 생길 수 있다. Max 검색 경로(폴더 밖 추상화)는 모른다. 12-15 에이전트 검사: nordsound/flutmax 9cf3bf8(.flutmax 43 개, 못 읽은 파일 9 = 못 읽은 자리 19 — 이름 붙인 인자 · *~ · 일부러 틀린 예제) import-path 13/13 맞음, 정의 247 개를 소스 선언 줄과 모두 견줘 빠짐 · 더함 0(뽑아 본 30/30 맞음)."
+}

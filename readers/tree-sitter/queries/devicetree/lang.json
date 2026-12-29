@@ -1,0 +1,44 @@
+{
+  "grammar": "devicetree",
+  "exts": [
+    ".dts",
+    ".dtsi",
+    ".overlay",
+    ".keymap"
+  ],
+  "sniff": [
+    "compatible",
+    "#include",
+    "/ {",
+    "/dts-v1/",
+    "status = \"",
+    "= <"
+  ],
+  "sniff_alone": [
+    ".overlay",
+    ".keymap"
+  ],
+  "seps": [
+    "::"
+  ],
+  "ident": "?#+-,.!*<>@$&",
+  "scope": "file",
+  "open_import": true,
+  "transitive": true,
+  "flat": true,
+  "path": {
+    "unread": "ext",
+    "exts": [
+      ""
+    ],
+    "roots": [
+      "include",
+      "dts/common",
+      "dts",
+      "app/include",
+      "app/dts"
+    ],
+    "suffix": true
+  },
+  "note": "#include · /include/ · /incbin/ 를 쓴 파일 폴더 → include · dts/common · dts · app/include · app/dts → 경로 꼬리(짐작) 차례로 풀고, &label 가리킴(덮어쓰기 · 속성 값 · /delete-node/)을 가져온 파일(가져온 것의 가져온 것까지)의 라벨에 잇는다. 라벨은 정의, 라벨 없는 노드는 얼개만. 못 하는 것: 가져온 쪽에서 섞여 읽히는 라벨(.overlay · -pinctrl.dtsi 가 안 가져온 SoC 라벨) · &{/경로} 가리킴 · C 머리 파일(.h) 매크로(다른 언어 무리). 전처리기가 문장을 가른 자리(#if 안 /omit-if-no-ref/)와 작은따옴표 글자 인자는 문법이 못 읽는다(못 읽은 자리가 있는 파일: 공개 표본 zephyr(e642f183, dts · include · boards 만) 6947 가운데 24, zmk(603bc3c7) 796 가운데 31). 검사(12-14): 라벨 가리킴 54304 줄을 기계로(이름 · 라벨 정의 · 가져온 범위) 확인해 틀림 0, 손으로 imported 72 · import-path 30 · import-suffix 30 · import-root 30 · 후보 30 · import-many 9 줄 틀림 0."
+}

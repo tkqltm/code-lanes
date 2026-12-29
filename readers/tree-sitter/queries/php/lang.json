@@ -1,0 +1,103 @@
+{
+  "grammar": "php",
+  "walk": true,
+  "new_assign": true,
+  "new_assign_home": "global",
+  "var_sigil": "$",
+  "closed_scope": true,
+  "exts": [
+    ".php",
+    ".phtml"
+  ],
+  "self_names": [
+    "this",
+    "self",
+    "static",
+    "parent"
+  ],
+  "seps": [
+    "::",
+    "->",
+    "\\"
+  ],
+  "scope": "global",
+  "open_import": true,
+  "value_recv": true,
+  "case_insensitive": true,
+  "html_text": "text",
+  "path": {
+    "unread": "any",
+    "roots": [
+      ""
+    ],
+    "suffix": true,
+    "prefix_map": {
+      "/": "../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../../"
+    }
+  },
+  "module": {
+    "seps": [
+      "\\"
+    ],
+    "by_def": true
+  },
+  "func_values": {
+    "literal": [
+      "anonymous_function",
+      "arrow_function"
+    ],
+    "peel": [
+      "parenthesized_expression"
+    ]
+  },
+  "value_once": true,
+  "note": "include · require 에 글자 그대로 쓴 경로는 쓴 파일 폴더 → 저장소 뿌리 차례로 풀고, 상수 · __DIR__ · dirname(__FILE__) · $_SERVER['DOCUMENT_ROOT'] · $DOCUMENT_ROOT 뒤의 \"/x.php\" 는 앞 값을 모르니 경로 꼬리로만 잇는다(import-suffix — __DIR__ · DOCUMENT_ROOT 꼴도 정확한 경로로 쓰지 못한다). 변수가 든 경로는 못 푼다. include 한 파일의 함수는 imported, 그 밖의 함수는 저장소에 하나뿐일 때 unique-global. namespace · use(묶음 · use function 포함)는 정의 이름으로 파일을 찾는다. $this-> · self:: · parent:: 는 자기 클래스와 부모 · 트레이트, A::m() 은 A 타입으로, $x = new A · 타입 붙은 매개변수 · 속성으로 $x->m() 을 찾는다(typed-var). 함수 · 클래스 · 메서드 이름은 큰 · 작은 글자를 가리지 않는다. 못 하는 것: function_exists 로 감싼 같은 이름 함수 가리기, 받는 쪽 없는 부름이 같은 이름 메서드로 가는 것(내장 iconv() → 어느 클래스의 iconv 메서드), .php 안 HTML 의 <script>. 잰 값: 12-10 php-* 14 저장소(gnuboard 꼴)를 phpsites.php 기준과 견줌 — import-path 6391/6391 · imported 2653/2667 · item 397/397 · import-suffix 6538/6538 · unique-global 70607/70607 · typed-var 2629/2629 · inherited 1459/1459(판정된 것). 판정 밖에서 센 틀림: 받는 쪽 없는 내장 함수 부름이 같은 이름 메서드로 간 것 imported 36 · unique-global 2934, include 파일 이름이 함수 이름과 같아 item-file 로 간 것 11/15. 판정 밖 imported · item 표본 16/20. use · namespace 는 기준에 없어 monolog 에서 눈으로 20/20(use 묶음 · use function 은 시험 자료로만 보았고, use … as 별칭 · 트레이트는 확인 못 함). 만든 값 대입(new-assign): `$x = new Foo` 로 이름을 정한 자리가 그 함수 안(함수 밖 부름은 파일 맨 위)에서 모두 같은 클래스를 만든 것이면 `$x->m()` 을 그 클래스에 직접 정의된 m 으로 확정한다(PHP 함수 몸은 바깥 변수를 못 보므로 바깥으로 올라가지 않는다). foreach · list · global · static · use · catch · 참조 · 매개변수 · 다시 대입이 하나라도 있으면 쓰지 않는다. 클래스는 같은 이름공간 → 연 파일 차례로 같은 이름이 하나뿐일 때, 못 풀면 이름공간 없는 파일끼리 저장소에 그 이름이 하나뿐일 때. 이 방식(new-assign)은 한정 이름(`new \\A\\B`) · `new self|static` · 물려받은 메서드를 잇지 않고, 그것은 아래 prove 가 잇는다. 잰 값(손 채점 + 글자 훑기 확인, 컴파일러 정답 없음): php-* 12 저장소 1,695 줄 + monolog 715 줄, 손으로 본 약 45 줄과 글자 훑기에서 틀림 0(글자 훑기가 건 곳은 모두 주석 낱말 · 줄 안 대입 · 옛 참조 대입 꼴이라 틀리지 않음). 같은 말뭉치에서 변수가 새로 만든 클래스의 메서드를 부르는 곳 중 확정 부름이 0 → monolog 316/328 · php-* 187/276. 타입으로 증명하기(prove, 12-22): 적어 둔 매개변수 · 속성(생성자에서 올린 것 포함) 타입과 새로 만든 값으로 받는 쪽 타입을 하나로 정하고, 그 타입 · 섞어 넣은 trait · 부모에서 찾은 정의가 한 파일에 있을 때만 확정한다. 다시 대입 · foreach · 참조 · 클로저 매개변수 · instanceof 뒤 · 타입 둘(A|B) · 이름 없는 클래스 몸 · 저장소 밖 부모가 끼면 증명하지 않는다. $this-> · self:: · parent:: 가 부모 것으로 풀린 줄(inherited)도 확정으로 올렸다. 잰 값(컴파일러 정답 없음): monolog 와 맞추는 데 쓰지 않은 PHP-Parser 의 확정 줄을 원문에서 따로 만든 점검(use · namespace · extends · trait 를 정규식으로 다시 풂)과 모두 견줘 다른 줄 0 — typed-new 1,395 · inherited 950 · typed-recv 407 · typed-static 229 · typed-self 112 줄, 그 가운데 inherited 60 · typed-recv 40 · 나머지 24 줄은 소스를 직접 열어 봄(틀림 0). 부름 결과를 따라가는 typed-chain(monolog 59 줄뿐)과 함수(typed-func 9 줄)는 두 저장소에서 60 줄을 못 채워 짐작으로 둔다. 전에 확정으로 틀리게 잇던 `new Expr\\Error()` 꼴(끝 이름만 보고 가져온 Error 로) 10 줄도 바로잡았다. 확정 몫: monolog 27% → 88%, PHP-Parser 7% → 84%.",
+  "grades": {
+    "new-assign": "EXTRACTED",
+    "inherited": "EXTRACTED",
+    "typed-new": "EXTRACTED",
+    "typed-self": "EXTRACTED",
+    "typed-recv": "EXTRACTED",
+    "typed-static": "EXTRACTED"
+  },
+  "prove": {
+    "types": "php",
+    "scopes": [
+      "function_definition",
+      "method_declaration",
+      "anonymous_function",
+      "arrow_function"
+    ],
+    "through": [
+      "parenthesized_expression"
+    ],
+    "supers": [
+      "parent"
+    ],
+    "type_words": [
+      "?"
+    ],
+    "self_types": [
+      "static",
+      "$this"
+    ],
+    "dynamic": true,
+    "closed": true,
+    "not_types": [
+      "string",
+      "int",
+      "float",
+      "bool",
+      "array",
+      "callable",
+      "iterable",
+      "object",
+      "mixed",
+      "void",
+      "null",
+      "never",
+      "false",
+      "true"
+    ]
+  }
+}

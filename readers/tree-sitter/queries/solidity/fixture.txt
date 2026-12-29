@@ -1,0 +1,213 @@
+=== contracts/Base.sol
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract Base {
+    uint internal total;
+
+    constructor(uint start) {
+        total = start;
+    }
+
+    function load(uint id) internal view returns (uint) {
+        return total + id;
+    }
+}
+
+function baseFee() pure returns (uint) {
+    return 1;
+}
+=== contracts/lib/MathLib.sol
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+library MathLib {
+    function double(uint x) internal pure returns (uint) {
+        return x * 2;
+    }
+
+    function add(uint a) internal pure returns (uint) {
+        return a;
+    }
+
+    function add(uint a, uint b) internal pure returns (uint) {
+        return a + b;
+    }
+}
+=== contracts/Calc.sol
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import {MathLib} from "./lib/MathLib.sol";
+
+contract Calc {
+    function run(uint v) external pure returns (uint) {
+        v = MathLib.add(v);
+        v = MathLib.add(v, 1);
+        v = MathLib.add({a: v, b: 2});
+        return v;
+    }
+}
+=== contracts/Ext.sol
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract Counter {
+    uint public n;
+
+    function bump() external {
+        n += 1;
+    }
+}
+
+function reset() pure {}
+=== contracts/Vault.sol
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "./Base.sol";
+import {MathLib} from "./lib/MathLib.sol";
+import * as Ext from "./Ext.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+
+contract Vault is Base {
+    IERC20 public token;
+    Ext.Counter counter;
+
+    constructor(address t) Base(1) {
+        token = IERC20(t);
+        counter = new Ext.Counter();
+    }
+
+    function deposit(uint id) external {
+        uint v = load(id);
+        v = MathLib.double(v);
+        counter.bump();
+        Ext.reset();
+        token.transfer(msg.sender, v);
+        require(v > 0, "zero");
+    }
+}
+=== contracts/IVault.sol
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+interface IVault {
+    function deposit(uint id) external;
+}
+=== contracts/Router.sol
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+import "./Vault.sol";
+import {IVault} from "./IVault.sol";
+
+contract Router {
+    function route(Vault v, address other) external returns (uint) {
+        v.deposit(1);
+        IVault(other).deposit(2);
+        return baseFee();
+    }
+}
+--- expect
+contracts/Vault.sol 4 contracts/Base.sol Base import import-path
+contracts/Vault.sol 5 contracts/lib/MathLib.sol MathLib import import-path
+contracts/Vault.sol 6 contracts/Ext.sol Ext import import-path
+# 부모 생성자 Base(1)
+contracts/Vault.sol 13 contracts/Base.sol Base call imported
+# import * as Ext — 별칭
+contracts/Vault.sol 15 contracts/Ext.sol Counter call alias
+# 부모 계약(is Base)의 함수
+contracts/Vault.sol 19 contracts/Base.sol load call inherited
+contracts/Vault.sol 20 contracts/lib/MathLib.sol double call qualified
+contracts/Vault.sol 21 contracts/Ext.sol bump call typed-var
+contracts/Vault.sol 22 contracts/Ext.sol reset call alias
+contracts/Router.sol 4 contracts/Vault.sol Vault import import-path
+contracts/Router.sol 5 contracts/IVault.sol IVault import import-path
+contracts/Router.sol 9 contracts/Vault.sol deposit call typed-var
+# IVault(addr).deposit() — 형 바꾼 인터페이스의 함수
+contracts/Router.sol 10 contracts/IVault.sol deposit call qualified
+# import "Vault.sol" 은 Vault.sol 이 가져온 Base.sol 의 이름도 연다 — 받는 쪽 없는 부름을 부모 · {고른 이름}에서만 찾아 못 잇는다
+? contracts/Router.sol 11 contracts/Base.sol baseFee call imported
+# 덮어쓰기(overload): 인자 수가 맞는 add 의 줄 — add(a) 9줄 · add(a, b) 13줄, {a: …, b: …} 는 인자 둘
+contracts/Calc.sol 4 contracts/lib/MathLib.sol MathLib import import-path
+contracts/Calc.sol 8 contracts/lib/MathLib.sol:9 add call qualified
+contracts/Calc.sol 9 contracts/lib/MathLib.sol:13 add call qualified
+contracts/Calc.sol 10 contracts/lib/MathLib.sol:13 add call qualified
+# @openzeppelin(저장소 밖) 의 IERC20 · token.transfer · require 는 잇지 않는다
+
+# --- event · error 선언은 type 으로만 읽는다 — 같은 이름의 함수 부름은 그 함수로 간다(event Notify 와 function Notify)
+=== contracts/Logs.sol
+pragma solidity ^0.8.0;
+abstract contract Logs {
+    event Notify(string message);
+    error Failed();
+}
+=== contracts/Util.sol
+pragma solidity ^0.8.0;
+contract Util {
+    function Notify(string memory message) internal {}
+}
+=== contracts/Main.sol
+pragma solidity ^0.8.0;
+import "./Util.sol";
+import "./Logs.sol";
+contract Main is Util, Logs {
+    function go() public {
+        Notify("x");
+    }
+}
+--- expect
+contracts/Main.sol 2 contracts/Util.sol Util import import-path
+contracts/Main.sol 3 contracts/Logs.sol Logs import import-path
+contracts/Main.sol 6 contracts/Util.sol:3 Notify call inherited
+
+# --- 찾기에만 나열하는 이름(enum · 원소 · constant · immutable · type … is)과 이름 없는 몸(constructor · receive · fallback)은 부름을 받지 않는다
+=== modes/Modes.sol
+pragma solidity ^0.8.20;
+enum Mode { Off, On }
+type Price is uint256;
+uint256 constant LIMIT = 3;
+library Cap {
+    function clamp(uint a) internal pure returns (uint) { return a; }
+    function toBits(Mode m) internal pure returns (uint) { return uint(m); }
+}
+=== modes/Box.sol
+pragma solidity ^0.8.20;
+import {Cap} from "./Modes.sol";
+contract Box {
+    uint immutable TOP;
+    constructor(uint a) { TOP = Cap.clamp(a); }
+    receive() external payable { Cap.clamp(1); }
+    fallback() external payable { Cap.clamp(2); }
+}
+=== modes/User.sol
+pragma solidity ^0.8.20;
+import {Mode, Price, LIMIT, Cap} from "./Modes.sol";
+import {Box} from "./Box.sol";
+contract User {
+    using Cap for Mode;
+    function run(uint a, address p, Mode m) external returns (Mode) {
+        p.receive();
+        p.fallback(a);
+        p.TOP();
+        Price.wrap(LIMIT);
+        new Box(a);
+        m.toBits();
+        return Mode(a);
+    }
+}
+--- expect
+modes/Box.sol 2 modes/Modes.sol Modes import import-path
+modes/Box.sol 5 modes/Modes.sol:6 clamp call qualified
+modes/Box.sol 6 modes/Modes.sol:6 clamp call qualified
+modes/Box.sol 7 modes/Modes.sol:6 clamp call qualified
+modes/User.sol 2 modes/Modes.sol Modes import import-path
+modes/User.sol 3 modes/Box.sol Box import import-path
+# 7 ~ 9줄 p.receive() · p.fallback(a) · p.TOP() 는 받는 쪽을 모르니 Box 의 이름 없는 몸 · immutable 로 잇지 않는다
+# 10줄 Price.wrap 은 언어가 주는 것
+# 11줄 new Box 는 계약으로 간다 — constructor(5줄)가 아니다
+modes/User.sol 11 modes/Box.sol:3 Box call item
+# using Cap for Mode — enum 은 이름만 나열하므로 붙인 함수를 찾는 길을 막지 않는다
+modes/User.sol 12 modes/Modes.sol:7 toBits call unique-method INFERRED
+# 13줄 Mode(a) 는 형 바꾸기 — 줄 없음

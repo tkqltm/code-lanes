@@ -1,0 +1,144 @@
+=== src/types.st
+TYPE
+  Color : (Red, Green);
+  Point : STRUCT
+    x : INT;
+    y : INT;
+  END_STRUCT
+END_TYPE
+=== src/motor.st
+INTERFACE IMotor
+  METHOD Start : BOOL
+  END_METHOD
+END_INTERFACE
+
+FUNCTION_BLOCK Motor IMPLEMENTS IMotor
+VAR
+  speed : INT;
+END_VAR
+METHOD Start : BOOL
+  Start := TRUE;
+END_METHOD
+METHOD Stop
+  speed := 0;
+END_METHOD
+END_FUNCTION_BLOCK
+=== src/fast.st
+FUNCTION_BLOCK FastMotor EXTENDS Motor
+METHOD Boost
+  THIS^.Stop();
+  SUPER^.Start();
+END_METHOD
+END_FUNCTION_BLOCK
+=== src/util.st
+FUNCTION Clamp : INT
+VAR_INPUT
+  v : INT;
+END_VAR
+  Clamp := v;
+END_FUNCTION
+
+FUNCTION Log : INT
+VAR_INPUT
+  msg : INT;
+END_VAR
+  Log := msg;
+END_FUNCTION
+=== src/main.st
+PROGRAM Main
+VAR
+  m : FastMotor;
+  p : REF_TO Motor;
+  i : IMotor;
+  pt : Point;
+  Log : Motor;
+  r : INT;
+END_VAR
+  r := Clamp(5);
+  m.Boost();
+  m.Stop();
+  p^.Start();
+  i.Start();
+  Log();
+  r := ABS(r);
+END_PROGRAM
+--- expect
+# 변수 타입으로 쓴 사용자 타입(FB 인스턴스 · 인터페이스 · 구조체) — 가져오기 없이 저장소 전체에서 하나
+src/main.st 3 src/fast.st FastMotor call unique-global INFERRED
+src/main.st 5 src/motor.st IMotor call unique-global
+src/main.st 6 src/types.st Point call unique-global
+src/main.st 7 src/motor.st Motor call unique-global
+# 함수 부름
+src/main.st 10 src/util.st:1 Clamp call unique-global INFERRED
+# 변수 타입(m : FastMotor) — 그 FB 의 메서드, 없으면 부모(EXTENDS Motor)
+src/main.st 11 src/fast.st:2 Boost call typed-var
+src/main.st 12 src/motor.st:13 Stop call typed-var
+# p : REF_TO Motor 의 p^.Start() · 인터페이스 변수 i.Start() 는 인터페이스 선언으로
+src/main.st 13 src/motor.st:10 Start call typed-var
+src/main.st 14 src/motor.st:2 Start call typed-var
+# THIS^ 는 자기 FB 와 부모, SUPER^ 는 부모(Motor)에서
+src/fast.st 3 src/motor.st:13 Stop call inherited
+src/fast.st 4 src/motor.st:10 Start call inherited
+# 이으면 안 되는 것: Log() 는 FB 인스턴스(Log : Motor) 부름이라 util.st 의 FUNCTION Log 가 아니다.
+#   ABS 는 저장소에 없는 내장 함수. IMPLEMENTS IMotor · EXTENDS Motor 는 줄을 긋지 않는다(부모로만 쓴다)
+
+# --- 반환 타입 없는 FUNCTION(rusty 사투리)은 문법이 깨뜨려 읽는다 — 뒤 변수 이름(done)을 함수로 잡지 않고 Reset 을 잡는다
+=== src/reset.st
+FUNCTION Reset
+VAR
+  done : BOOL;
+END_VAR
+  done := TRUE;
+END_FUNCTION
+=== src/caller.st
+PROGRAM Caller
+VAR
+  ok : BOOL;
+END_VAR
+  Reset();
+  ok := done();
+END_PROGRAM
+--- expect
+src/caller.st 5 src/reset.st:1 Reset call unique-global
+# done() 은 reset.st 안 지역 변수라 잇지 않는다
+
+# --- 같은 이름 POU 가 두 파일에 있으면(따로 컴파일하는 시험 프로그램 둘) 후보로만 낸다
+=== tests/a/helper.st
+FUNCTION Twice : INT
+VAR_INPUT x : INT; END_VAR
+  Twice := x * 2;
+END_FUNCTION
+=== tests/b/helper.st
+FUNCTION Twice : INT
+VAR_INPUT x : INT; END_VAR
+  Twice := x + x;
+END_FUNCTION
+=== tests/c/run.st
+PROGRAM Run
+VAR r : INT; END_VAR
+  r := Twice(2);
+END_PROGRAM
+--- expect
+tests/c/run.st 3 tests/a/helper.st Twice call ambiguous AMBIGUOUS
+tests/c/run.st 3 tests/b/helper.st Twice call ambiguous AMBIGUOUS
+
+# --- 3판 NAMESPACE · USING. USING 은 그 이름공간을 연다, Lib.Math.Triple 은 한정 이름.
+#     표본에 이 꼴이 없어 손검사를 못 했으므로 등급은 짐작(lang.json grades)
+=== src/ns.st
+NAMESPACE Lib.Math
+FUNCTION Triple : INT
+VAR_INPUT x : INT; END_VAR
+  Triple := x * 3;
+END_FUNCTION
+END_NAMESPACE
+=== src/use.st
+USING Lib.Math;
+PROGRAM UseIt
+VAR r : INT; END_VAR
+  r := Triple(2);
+  r := Lib.Math.Triple(3);
+END_PROGRAM
+--- expect
+src/use.st 1 src/ns.st ns import import-module INFERRED
+src/use.st 4 src/ns.st:2 Triple call imported INFERRED
+src/use.st 5 src/ns.st:2 Triple call qualified INFERRED

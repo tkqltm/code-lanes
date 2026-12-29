@@ -1,0 +1,100 @@
+=== include/net.h
+#ifndef NET_H
+#define NET_H
+#include "util.h"
+int net_open(const char *host);
+#define NET_CLOSE(fd) net_close_impl(fd)
+void net_close_impl(int fd);
+#endif
+=== include/util.h
+char *util_dup(const char *s);
+=== src/net.c
+#include "net.h"
+#include <stdio.h>
+
+static int helper(void) { return 1; }
+
+int net_open(const char *host) {
+    char *h = util_dup(host);
+    printf("%s", h);
+    return helper();
+}
+
+void net_close_impl(int fd) {}
+=== src/util.c
+#include "util.h"
+char *util_dup(const char *s) { return 0; }
+=== src/main.c
+#include "net.h"
+
+int main(void) {
+    int fd = net_open("x");
+    NET_CLOSE(fd);
+    util_dup("y");
+    return 0;
+}
+--- expect
+include/net.h 3 include/util.h util import import-path
+src/net.c 1 include/net.h net import import-path
+src/net.c 7 src/util.c util_dup call imported
+src/util.c 1 include/util.h util import import-path
+src/main.c 1 include/net.h net import import-path
+src/main.c 4 src/net.c net_open call imported
+src/main.c 5 include/net.h NET_CLOSE call imported
+src/main.c 6 src/util.c util_dup call imported
+
+# --- 경로 꼬리로 짐작한 #include <unistd.h> 는 INFERRED — 그것으로만 닿는 부름도 EXTRACTED 로 내지 않는다
+=== compat/unistd.h
+int sleep_ms(int ms);
+=== src/timer.c
+#include <unistd.h>
+
+int wait_a_bit(void) { return sleep_ms(5); }
+--- expect
+src/timer.c 1 compat/unistd.h unistd import import-suffix INFERRED
+src/timer.c 3 compat/unistd.h sleep_ms call imported INFERRED
+
+# --- struct · enum · typedef 이름이 정의로 잡혀도 같은 이름의 함수 부름은 그 함수로 간다(struct shape 와 shape())
+=== include/shape.h
+#ifndef SHAPE_H
+#define SHAPE_H
+struct shape { int sides; };
+enum shape_kind { SHAPE_TRI, SHAPE_QUAD };
+typedef struct shape shape_t;
+typedef int (*shape_cb)(shape_t *s);
+typedef struct { int w; } extent_t;
+int shape(shape_t *s);
+#endif
+=== src/shape.c
+#include "shape.h"
+int shape(shape_t *s) { return s->sides; }
+=== src/draw.c
+#include "shape.h"
+int draw(shape_t *s) { return shape(s); }
+--- expect
+src/shape.c 1 include/shape.h shape import import-path
+src/draw.c 1 include/shape.h shape import import-path
+src/draw.c 2 src/shape.c:2 shape call imported
+
+# --- 구조체 몸 안에 든 함수 꼴 매크로도 같은 이름 정의의 후보로 남는다 — 구조체 범위를 몸 전체로 잡으면 이 E 가 후보에서 빠져 부름이 다른 파일의 E 로 잘못 이어진다(musl 의 strerror 꼴)
+=== macro_in_struct/errno/strerror.c
+static const struct errmsgstr_t {
+#define E(n, s) char str##n[sizeof(s)];
+#include "msgs.h"
+#undef E
+} errmsgstr = {
+#define E(n, s) s,
+#include "msgs.h"
+#undef E
+};
+=== macro_in_struct/errno/msgs.h
+E(0, "No error information")
+E(EDOM, "Domain error")
+=== macro_in_struct/multibyte/tab.c
+#define E(x) ( x | 1 )
+const int tab[] = { E(2), E(3) };
+--- expect
+macro_in_struct/errno/msgs.h 1 macro_in_struct/errno/strerror.c:2 E call ambiguous AMBIGUOUS
+macro_in_struct/errno/msgs.h 1 macro_in_struct/multibyte/tab.c:1 E call ambiguous AMBIGUOUS
+macro_in_struct/errno/msgs.h 2 macro_in_struct/errno/strerror.c:2 E call ambiguous AMBIGUOUS
+macro_in_struct/errno/msgs.h 2 macro_in_struct/multibyte/tab.c:1 E call ambiguous AMBIGUOUS

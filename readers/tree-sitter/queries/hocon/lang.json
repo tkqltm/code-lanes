@@ -1,0 +1,12 @@
+{
+  "grammar": "hocon",
+  "exts": [".hocon"],
+  "names": ["application.conf", "reference.conf"],
+  "seps": ["."],
+  "scope": "file",
+  "path": {
+    "exts": [".conf", ".json", ".properties"],
+    "unread": "any"
+  },
+  "note": "키를 정의로 읽는다(값의 처음이나 끝이 { } 이면 얼개 module, 아니면 값 const, 점 키 a.b.c 는 a.b 안의 c). 가리킴은 include \"x\" · include required(\"x\") 를 쓴 파일 폴더 기준으로(확장자가 없으면 .conf · .json · .properties 를 붙여 본다. 맡지 않는 .conf 처럼 읽지 않는 파일에는 path.unread \"any\" 로 적은 글 그대로만 닿는다). 부름은 없다. .hocon 과 application.conf · reference.conf 만 맡는다 — .conf 는 nginx · systemd 같은 다른 설정도 쓰고 HOCON 에만 늘 있는 낱말이 없어 맡지 않는다. 못 하는 것: file() · classpath() · url() include 와 / 로 시작하는 경로, 확장자 없는 include 의 짝 파일 가운데 처음 찾은 것 말고 나머지(HOCON 은 모두 읽어 합친다), 빈칸이 든 키 · 따옴표 안에 점이 든 키(이름이 바뀌어 뺀다), 목록 안 객체의 키는 담는 곳 없이 나온다, ${…} 바꿔 넣기(다른 파일 · 합친 설정을 따라야 해 잇지 않는다), 문법이 ${?X[]} 꼴을 못 읽는다. 12-15 표본 lightbend/config a9e5a9d1: 맡은 파일 4 · 못 읽은 파일 0 · 정의 16(에이전트 검사 16/16 맞음) · 그은 줄 0(네 파일에 include 가 없다). 시험 실행(.conf 도 맡게 한 것, 내지 않음): 59 파일 · 못 읽은 파일 1(env-variables.conf) · import-path 16 줄 에이전트 검사 16 맞음(확장자 없는 include 2 줄은 짝 파일을 놓침) · 정의 module 30 · const 30 맞음."
+}

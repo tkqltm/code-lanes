@@ -1,0 +1,84 @@
+=== Shop/Private/Format.ps1
+function Format-Money {
+    param([decimal]$Amount)
+    return '{0:N2}' -f $Amount
+}
+=== Shop/Classes/Entity.ps1
+class Entity {
+    [datetime]$Updated
+
+    [void] Touch() {
+        $this.Updated = Get-Date
+    }
+}
+=== Shop/Classes/Cart.ps1
+class Item {
+    [string]$Name
+    [decimal]$Price
+}
+
+class Cart : Entity {
+    [System.Collections.ArrayList]$Items = @()
+
+    [void] Add([Item]$item) {
+        $this.Items.Add($item)
+        $this.Touch()
+    }
+
+    [decimal] Total() {
+        return ($this.Items | Measure-Object -Property Price -Sum).Sum
+    }
+
+    static [Cart] Empty() {
+        return [Cart]::new()
+    }
+}
+=== Shop/Shop.psm1
+. $PSScriptRoot\Private\Format.ps1
+. $PSScriptRoot/Classes/Entity.ps1
+. "$PSScriptRoot/Classes/Cart.ps1"
+
+function Get-CartTotal {
+    param([Cart]$Cart)
+    $total = $Cart.Total()
+    Write-Output (Format-Money -Amount $total)
+}
+
+Export-ModuleMember -Function Get-CartTotal
+=== scripts/build.ps1
+using module ../Shop/Shop.psm1
+. "$PSScriptRoot/../Shop/Classes/Entity.ps1"
+. "$PSScriptRoot/../Shop/Classes/Cart.ps1"
+
+$cart = [Cart]::Empty()
+$cart.Add([Item]::new())
+Get-CartTotal -Cart $cart
+Write-Host "done"
+[Shop.Missing]::Empty()
+[System.Collections.Generic.List[string]]::Empty()
+=== bin/scoop.ps1
+. "$PSScriptRoot\..\Shop\Private\Format.ps1"
+Format-Money -Amount 3
+--- expect
+# [T]::M() 의 T 는 타입 이름(@recv.type) — 저장소에 없는 타입이면 같은 이름 메서드(Cart.Empty)로 잇지 않고 멈춘다(9 · 10 줄 없음)
+Shop/Classes/Cart.ps1 11 Shop/Classes/Entity.ps1 Touch call inherited
+# 역빗금 경로(Private\Format.ps1)는 path.backslash 로 "/" 로 고쳐 푼다
+Shop/Shop.psm1 1 Shop/Private/Format.ps1 Format import import-path
+Shop/Shop.psm1 2 Shop/Classes/Entity.ps1 Entity import import-path
+Shop/Shop.psm1 3 Shop/Classes/Cart.ps1 Cart import import-path
+# param([Cart]$Cart) — 타입을 아는 변수를 클래스 이름보다 먼저 본다(이름이 클래스와 같아도)
+Shop/Shop.psm1 7 Shop/Classes/Cart.ps1 Total call typed-var
+Shop/Shop.psm1 8 Shop/Private/Format.ps1 Format-Money call imported EXTRACTED
+# using module 은 .psm1 에 바로 쓴 클래스 · 내보낸 함수만 보인다 — 모듈이 . 으로 넣은 클래스는 따로 넣어야 한다
+scripts/build.ps1 1 Shop/Shop.psm1 Shop import import-path
+scripts/build.ps1 2 Shop/Classes/Entity.ps1 Entity import import-path
+scripts/build.ps1 3 Shop/Classes/Cart.ps1 Cart import import-path
+scripts/build.ps1 5 Shop/Classes/Cart.ps1 Empty call qualified
+# $cart 는 [Cart]::Empty() 의 값 — 변수 이름이 클래스 이름과 같아 그 클래스로 본다(qualified)
+scripts/build.ps1 6 Shop/Classes/Cart.ps1 Add call qualified
+scripts/build.ps1 6 Shop/Classes/Cart.ps1 Item call imported
+scripts/build.ps1 7 Shop/Shop.psm1 Get-CartTotal call imported
+# Write-Host · Measure-Object · Get-Date 는 내장
+# Scoop 꼴 — "$PSScriptRoot\..\lib\x.ps1"(역빗금 여럿 · 위 폴더)
+bin/scoop.ps1 1 Shop/Private/Format.ps1 Format import import-path EXTRACTED
+bin/scoop.ps1 2 Shop/Private/Format.ps1 Format-Money call imported EXTRACTED

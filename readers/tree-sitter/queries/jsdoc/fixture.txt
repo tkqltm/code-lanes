@@ -1,0 +1,33 @@
+=== types/point.jsdoc
+/**
+ * A point.
+ * @typedef {Object} Point
+ * @property {number} x - the x
+ */
+=== types/shape.jsdoc
+/** @class Shape
+ */
+=== types/twin-a.jsdoc
+/**
+ * @typedef {Object} Twin
+ */
+=== types/twin-b.jsdoc
+/**
+ * @typedef {Object} Twin
+ */
+=== use.jsdoc
+/**
+ * @param {Point} p
+ * @returns {Shape} the outline
+ * @param {Twin} t
+ * @param {Missing} m
+ * @param {Object} o
+ * Point Shape
+ */
+--- expect
+use.jsdoc 2 types/point.jsdoc:3 Point call unique-global INFERRED
+use.jsdoc 3 types/shape.jsdoc:1 Shape call unique-global INFERRED
+# 두 곳에 있는 이름(Twin)은 하나로 고르지 않고 후보 둘
+use.jsdoc 4 types/twin-a.jsdoc Twin call ambiguous AMBIGUOUS
+use.jsdoc 4 types/twin-b.jsdoc Twin call ambiguous AMBIGUOUS
+# 없는 이름 · 내장 타입 · 설명 글 속 낱말은 줄 없음

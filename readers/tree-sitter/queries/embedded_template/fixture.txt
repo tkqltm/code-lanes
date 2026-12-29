@@ -1,0 +1,27 @@
+=== app/models/price.rb
+class Price
+  def self.format(cents)
+    "%.2f" % (cents / 100.0)
+  end
+end
+=== app/helpers/items_helper.rb
+module ItemsHelper
+  def badge(item)
+    item.sale? ? "sale" : ""
+  end
+end
+=== app/views/items/show.html.erb
+<h1><%= @item.name %></h1>
+<p class="price"><%= Price.format(@item.cents) %></p>
+<span><%= badge(@item) %></span>
+<%= render "shared/footer" %>
+=== app/views/shared/_footer.html.erb
+<footer><%= link_to "Home", root_path %></footer>
+--- expect
+# <%= %> 안 ruby 조각: Price.format 은 Price 클래스의 것
+app/views/items/show.html.erb 2 app/models/price.rb format call qualified
+# @item.name · link_to · root_path 는 저장소에 정의가 없다 — 줄 없음
+# Rails 는 helpers 를 모든 뷰에 넣는다 — 받는 쪽 없는 부름을 ruby 풀이(bare=self)가 클래스 밖에서 찾지 않는다
+? app/views/items/show.html.erb 3 app/helpers/items_helper.rb badge call unique-global
+# render "shared/footer" = shared/_footer.html.erb(Rails 이름 규칙) — 코드 조각 안 글자라 가져오기로 읽지 않는다
+? app/views/items/show.html.erb 4 app/views/shared/_footer.html.erb _footer import import-path

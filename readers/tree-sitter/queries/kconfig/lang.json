@@ -1,0 +1,54 @@
+{
+  "grammar": "kconfig",
+  "exts": [
+    ".kconfig"
+  ],
+  "names": [
+    "Kconfig",
+    "Config.in",
+    "Config.in.host",
+    "Config.in.legacy",
+    "Config.src",
+    "Kconfig.board",
+    "Kconfig.debug",
+    "Kconfig.defconfig",
+    "Kconfig.defconfig.series",
+    "Kconfig.platforms",
+    "Kconfig.projbuild",
+    "Kconfig.shield",
+    "Kconfig.soc",
+    "Kconfig.sysbuild",
+    "Kconfig.zephyr",
+    "Kconfig.cpu",
+    "Kconfig.machine",
+    "Kconfig.hz",
+    "Kconfig.locks",
+    "Kconfig.preempt",
+    "Kconfig.freezer",
+    "Kconfig.binfmt",
+    "Kconfig.kexec"
+  ],
+  "seps": [
+    "::"
+  ],
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "any",
+    "exts": [
+      ""
+    ]
+  },
+  "module": {
+    "unread": true,
+    "seps": [
+      "/"
+    ],
+    "by_path": true,
+    "roots": [
+      ""
+    ]
+  },
+  "note": "source · osource 는 저장소 뿌리에서, rsource · orsource 는 쓴 파일 폴더에서 파일로 잇는다($(…) 가 든 경로는 잇지 않는다). 타입(bool · tristate · def_bool …)을 적은 config · menuconfig · choice 를 정의로, 타입 없이 다시 여는 블록과 depends on · select · default · if … 에 쓴 기호를 그 정의에 잇는다(source 로 닿으면 imported, 아니면 이름이 저장소에 하나일 때만 추정). 못 하는 것: 적어 둔 파일 이름만 읽어 Kconfig.<딴 이름>(zephyr 에 3809개)은 못 읽는다 — 그 탓에 추정 선이 tests/ 나 딴 갈래의 정의로 갈 수 있다(위험한 곳 13줄을 골라 보니 모두 틀림, zephyr 추정 17410줄 가운데 826줄은 안 읽은 파일의 정의와 이름이 겹친다). 아무 줄 142개에서는 틀림 0. 문법이 못 읽은(ERROR) 파일(12-14): zephyr 9/4505, buildroot 2/3415."
+}

@@ -1,0 +1,73 @@
+=== lib/util.ncl
+let shared = import "./shared.ncl" in
+let helper = fun x => x + 1 in
+{
+  sub = {
+    name = fun z => z,
+  },
+  name = fun prefix => shared.greet prefix,
+  port | Number -> Number = fun n => helper n,
+  label = "x",
+  Port = std.contract.from_predicate (fun x => x > 0),
+}
+=== lib/shared.ncl
+{
+  greet = fun who => "hi " ++ who,
+}
+=== lib/derivation.ncl
+{
+  NullOr = fun contract label value =>
+    if value == null then value else std.contract.apply contract label value,
+}
+=== lib/pick.ncl
+{
+  g = fun x => x,
+  h = fun y => y,
+}
+=== conf.json
+{ "port": 80 }
+=== main.ncl
+let util = import "lib/util.ncl" in
+let { NullOr, .. } = import "lib/derivation.ncl" in
+let conf = import "conf.json" in
+let ext = import "missing.ncl" in
+let mine = fun x => x in
+{
+  a = util.name "web",
+  b = 80 |> util.port,
+  c = mine 1,
+  d = std.string.length "x",
+  e = util.sub.name 2,
+  f = util.label,
+  g | NullOr Number = null,
+  h = (import "lib/util.ncl").name "z",
+  i = ext.thing 1,
+  shared = import "lib/shared.ncl",
+  j = shared.greet "a",
+}
+=== use.ncl
+let { g = h, .. } = import "lib/pick.ncl" in
+{ x = h 1 }
+--- expect
+# 경로는 쓴 파일 폴더에서 푼다
+lib/util.ncl 1 lib/shared.ncl shared import import-path
+lib/util.ncl 7 lib/shared.ncl:2 greet call alias
+main.ncl 1 lib/util.ncl util import import-path
+main.ncl 2 lib/derivation.ncl derivation import import-path
+main.ncl 3 conf.json conf import import-path
+# missing.ncl(4줄)은 저장소에 없다 — 줄 없음. 그래서 ext.thing(15줄)도 줄 없음
+# sub 안의 name(5줄)이 아니라 맨 위 칸 name(7줄)
+main.ncl 7 lib/util.ncl:7 name call alias
+main.ncl 8 lib/util.ncl:8 port call alias
+# 같은 파일 mine(9줄) · std.*(10줄) · 부름 아닌 util.label(12줄)은 줄 없음
+# 두 단 길 util.sub.name(11줄)은 sub 안 name(5줄)을 부르는 맞는 부름인데 못 잇는다 — 맨 위 name(7줄)으로 잘못 가지 않아야 한다
+? main.ncl 11 lib/util.ncl:5 name call alias
+# 풀어 받은 이름을 계약으로 적용
+main.ncl 13 lib/derivation.ncl:2 NullOr call item
+# (import …).name 은 가져오기만 — 식 받는 쪽 부름은 잇지 않는다
+main.ncl 14 lib/util.ncl util import import-path
+main.ncl 16 lib/shared.ncl shared import import-path
+main.ncl 17 lib/shared.ncl:2 greet call alias
+# 바꿔 묶은 풀어 받기 g = h 의 h 는 칸 g(2줄)다 — 같은 이름 칸 h(3줄)로 이으면 안 된다. 칸 g 로 잇는 것은 풀이 코드가 있어야 한다
+use.ncl 1 lib/pick.ncl pick import import-path
+? use.ncl 2 lib/pick.ncl:2 h call item

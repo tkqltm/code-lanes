@@ -1,0 +1,138 @@
+{
+  "grammar": "tsx",
+  "family": "js",
+  "exts": [
+    ".tsx"
+  ],
+  "self_names": [
+    "this",
+    "super"
+  ],
+  "new_assign": true,
+  "field_types": true,
+  "seps": [
+    "."
+  ],
+  "ident": "$",
+  "scope": "file",
+  "decl_files": [
+    ".d.ts",
+    ".d.mts",
+    ".d.cts"
+  ],
+  "qual_proof": true,
+  "es_exports": true,
+  "self_scoped": true,
+  "path": {
+    "exts": [
+      ".ts",
+      ".tsx",
+      ".js",
+      ".jsx",
+      ".mjs",
+      ".cjs",
+      ".d.ts",
+      ".vue"
+    ],
+    "index": [
+      "index.ts",
+      "index.tsx",
+      "index.js",
+      "index.jsx",
+      "index.mjs",
+      "index.vue"
+    ],
+    "decl_exts": [
+      ".ts",
+      ".tsx",
+      ".d.ts",
+      ".js",
+      ".jsx",
+      ".mjs",
+      ".cjs"
+    ],
+    "decl_index": [
+      "index.ts",
+      "index.tsx",
+      "index.d.ts",
+      "index.js",
+      "index.jsx",
+      "index.mjs"
+    ],
+    "dot_relative": true,
+    "tsconfig": true,
+    "built_exts": {
+      ".js": [
+        ".ts",
+        ".tsx",
+        ".d.ts"
+      ],
+      ".jsx": [
+        ".tsx",
+        ".d.ts"
+      ],
+      ".mjs": [
+        ".mts",
+        ".d.mts"
+      ],
+      ".cjs": [
+        ".cts",
+        ".d.cts"
+      ]
+    },
+    "built_first": true
+  },
+  "func_values": {
+    "literal": [
+      "arrow_function",
+      "function_expression",
+      "generator_function"
+    ],
+    "call": [
+      "call_expression"
+    ],
+    "member": [
+      "member_expression"
+    ],
+    "gives": [
+      "map",
+      "flatMap",
+      "filter",
+      "find",
+      "findIndex",
+      "findLast",
+      "findLastIndex",
+      "some",
+      "every",
+      "forEach",
+      "reduce",
+      "reduceRight",
+      "sort",
+      "toSorted",
+      "then",
+      "catch",
+      "finally"
+    ],
+    "peel": [
+      "parenthesized_expression",
+      "as_expression",
+      "satisfies_expression",
+      "non_null_expression"
+    ],
+    "block": [
+      "statement_block"
+    ]
+  },
+  "value_block": [
+    "statement_block",
+    "for_statement",
+    "for_in_statement"
+  ],
+  "note": "import · export … from · require(이름을 묶는 것 · 함수 안에서 부르는 것) · import() 의 상대 경로를 파일로 푼다(적은 경로에 파일이 없으면 빌드 전 이름으로도 찾는다 — `./x.js` 는 `x.ts`(built_exts). 꾸러미 이름은 같은 저장소의 package.json 이 그 이름을 쓰고 판이 맞을 때 그 들머리 파일로 가고(src/pkgjson.rs) 그 밖은 밖으로 본다. 다시 내보낸 이름 · 바꿔 묶은 이름 · 기본 내보내기는 ECMAScript 의 차례대로 정의까지 따라간다(es_exports). `@/x` 같은 별칭은 가장 가까운 tsconfig · jsconfig 의 paths 로 푼다 — 과녁이 하나일 때만 · Rails 는 config/importmap.rb 의 pin 이 저장소 안 파일을 가리킬 때. 타입 자리의 import() 는 불러오지 않으니 뺀다). JSX 부품과 값으로 넘긴 가져온 함수도 잇는다. 동적 속성 · 전역 스크립트 함수는 못 푼다. 부름 결과를 거치는 받는 쪽(`Foo.getInstance().run()` · `Foo.of().add(1).add(2)`)은 앞 부름이 확정으로 한 정의로 풀리고 그 메서드가 자기 클래스 이름을 돌려줄 때만 잇는다(return_type, 방식 return-type — tags.scm 의 @ret 는 메서드 반환형이 둘러싼 클래스 이름과 같을 때만 붙는다). 일부러 좁혔다: 읽개의 반환형 풀이는 가져온 타입을 `import a.B` 꼴로만 풀고 TS 의 `import { B } from`(고른 이름)은 건너뛰며, 그 뒤 '같은 폴더 맨 위 타입' 단계가 가져오지도 않은 같은 폴더의 같은 이름 클래스로 틀리게 이었다(지어 본 시험: Pool.widget() 이 ../c/Widget 에서 가져온 Widget 을 돌려주는데 같은 폴더 Widget.ts 로 감). 코드를 고치기 전에는 다른 반환형을 읽지 않는다. tsx 질의는 같은 규칙이지만 이 저장소들의 .tsx 에서 새 줄이 0 이라(표본 0) INFERRED 로 둔다 — 같은 규칙의 typescript 는 공개 저장소 66 줄 틀림 0 으로 EXTRACTED. 올리는 조건: .tsx 에서 50 줄 이상 맞음 · 틀림 0 이면 grades 에 return-type EXTRACTED. 필드 타입(field_types): typescript 와 같은 질의.",
+  "grades": {
+    "inherited": "EXTRACTED",
+    "reexport": "EXTRACTED",
+    "new-assign": "EXTRACTED"
+  },
+  "return_type": true
+}

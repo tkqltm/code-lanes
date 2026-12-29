@@ -1,0 +1,4 @@
+#!/bin/sh
+# 가짜 gemini — 받은 인자를 $FAKE_LOG 에 적고, 조사 기록의 파일 동작을 fake.py 가 흉내 낸다
+echo "gemini $*" >> "$FAKE_LOG"
+exec python3 -I "$FAKE_TOOLS/fake.py" gemini "$@"

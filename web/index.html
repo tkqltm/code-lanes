@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>code-lanes</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1><a href="/"><svg class="mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 14.5C8.5 14.5 8 5.5 15.5 5.5"/><circle cx="4" cy="14.5" r="2.4"/><circle cx="15.5" cy="5.5" r="2.4"/></svg><span>code-lanes</span></a></h1>
+    <p class="crumb" id="crumb" hidden></p>
+    <p class="meta" id="meta"></p>
+    <p class="status" id="status" data-state="wait" role="status" hidden><span class="mark" aria-hidden="true"></span><span class="txt" data-i18n>연결하는 중</span></p>
+    <div class="lang" id="lang" role="group" aria-label="언어" data-i18n-attr="aria-label">
+      <button type="button" data-lang="en" lang="en" title="영어" data-i18n-attr="title">EN</button>
+      <button type="button" data-lang="ko" lang="ko" title="한국어" data-i18n-attr="title">KO</button>
+    </div>
+  </header>
+  <main class="entry" id="entry" hidden>
+    <h2 class="entry-h" data-i18n>프로젝트</h2>
+    <ul class="doors"></ul>
+  </main>
+  <main class="body" id="body" hidden>
+    <nav class="projects" aria-label="프로젝트" data-i18n-attr="aria-label">
+      <h2 data-i18n>프로젝트</h2>
+      <ul id="projects"></ul>
+    </nav>
+    <section class="stage" aria-label="실행 흐름 지도" data-i18n-attr="aria-label">
+      <div class="nowbar" id="nowbar" role="status" aria-label="지금 작업" data-i18n-attr="aria-label" hidden></div>
+      <div class="toolbar">
+        <div class="lanes" id="lanes" role="group" aria-label="갈래 고르기" data-i18n-attr="aria-label" hidden></div>
+        <label class="find"><input id="find" type="search" placeholder="원 · 경로 찾기" aria-label="원 찾기" data-i18n-attr="placeholder aria-label" autocomplete="off" spellcheck="false"><kbd aria-hidden="true">/</kbd></label>
+      </div>
+      <div class="mapbox" id="mapbox">
+        <svg id="map" role="img" aria-label="실행 흐름 단계에서 실행 자리와 결과까지" data-i18n-attr="aria-label"></svg>
+        <div class="notice" id="notice" hidden></div>
+      </div>
+      <div class="tools" id="tools" hidden></div>
+    </section>
+    <aside class="side" id="side" data-view="trace">
+      <section class="trace" id="trace">
+        <header class="side-h">
+          <h2 data-i18n>실시간 길</h2>
+          <p class="sum" id="tracesum"></p>
+          <p class="testsum" id="testsum" hidden></p>
+          <p class="stepbar" id="stepbar" hidden></p>
+        </header>
+        <ol class="events" id="events"></ol>
+        <div class="index" id="index" hidden></div>
+      </section>
+      <section class="detail" id="detail" hidden>
+        <header class="side-h">
+          <button type="button" class="back" id="back" data-i18n>← 실시간 길</button>
+        </header>
+        <div class="detail-body" id="detailBody"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+</body>
+</html>

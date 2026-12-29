@@ -1,0 +1,276 @@
+=== src/Util/Str.php
+<?php
+namespace App\Util;
+
+class Str
+{
+    public static function slug(string $s): string
+    {
+        return strtolower(trim($s));
+    }
+}
+
+function clean(string $s): string
+{
+    return trim($s);
+}
+=== src/Model/Base.php
+<?php
+namespace App\Model;
+
+abstract class Base
+{
+    public function save(): bool
+    {
+        return true;
+    }
+}
+=== src/Model/User.php
+<?php
+namespace App\Model;
+
+use App\Util\Str;
+use function App\Util\clean;
+
+class User extends Base
+{
+    public function rename(string $n): void
+    {
+        $this->name = clean($n);
+        $this->slug = Str::slug($n);
+        $this->save();
+        parent::save();
+    }
+}
+=== lib/db.php
+<?php
+function db_query($sql)
+{
+    return mysqli_query($GLOBALS['conn'], $sql);
+}
+
+function db_fetch($res)
+{
+    return mysqli_fetch_assoc($res);
+}
+=== lib/view.lib.php
+<?php
+function render_row($row)
+{
+    return '<tr><td>' . htmlspecialchars($row['name']) . '</td></tr>';
+}
+=== index.php
+<?php
+use App\Model\User;
+use App\Util\{Str, Missing as Gone};
+
+include_once './lib/db.php';
+include_once(G5_LIB_PATH.'/view.lib.php');
+require __DIR__ . '/src/Model/User.php';
+include 'vendor/autoload.php';
+
+function local_helper() { return 1; }
+
+$res = db_query('SELECT * FROM member');
+while ($row = db_fetch($res)) {
+    echo render_row($row);
+}
+$u = new User();
+$u->rename('kim');
+echo Str::slug('A B');
+echo \App\Util\Str::slug('C');
+echo strlen('x') + local_helper();
+?>
+<p><?= count([]) ?></p>
+--- expect
+# use App\Util\Str → Str 클래스가 든 파일, use function → 그 이름공간 파일
+src/Model/User.php 4 src/Util/Str.php Str import import-module
+src/Model/User.php 5 src/Util/Str.php Str import import-module
+src/Model/User.php 11 src/Util/Str.php clean call item
+# Str::slug — 클래스 이름 받는 쪽은 그 클래스 타입으로 찾는다
+src/Model/User.php 12 src/Util/Str.php:6 slug call typed-static EXTRACTED
+# $this->save() · parent::save() — 같은 이름공간의 부모 Base
+src/Model/User.php 13 src/Model/Base.php:6 save call inherited EXTRACTED
+src/Model/User.php 14 src/Model/Base.php:6 save call inherited EXTRACTED
+index.php 2 src/Model/User.php User import import-module
+index.php 3 src/Util/Str.php Str import import-module
+index.php 5 lib/db.php db import import-path
+# 상수 . '/x.php' 는 앞 값을 모르니 경로 꼬리로(추정)
+index.php 6 lib/view.lib.php view import import-suffix
+# __DIR__ . '/x.php' 는 쓴 파일 폴더 기준으로 정확한 경로지만, 같은 "/" 바꾸기를 지나 경로 꼬리로 찾는다
+index.php 7 src/Model/User.php User import import-suffix
+# vendor/autoload.php 는 저장소에 없다 — 줄 없음
+index.php 12 lib/db.php db_query call imported
+index.php 13 lib/db.php db_fetch call imported
+index.php 14 lib/view.lib.php render_row call imported
+index.php 16 src/Model/User.php User call item
+# $u = new User() 의 타입으로
+index.php 17 src/Model/User.php rename call new-assign
+index.php 18 src/Util/Str.php:6 slug call typed-static EXTRACTED
+index.php 19 src/Util/Str.php:6 slug call typed-static EXTRACTED
+# strlen · count(내장) · local_helper(이 파일)는 줄 없음
+# --- 타입으로 증명하기(prove): 적어 둔 속성 · 매개변수 타입과 새로 만든 값으로 받는 쪽을 안다
+=== src/Stock/Shelf.php
+<?php
+namespace App\Stock;
+
+class Shelf implements Holds
+{
+    use Counts;
+
+    public function put(string $item): self { return $this; }
+    public static function make(): static { return new static(); }
+}
+=== src/Stock/Holds.php
+<?php
+namespace App\Stock;
+
+interface Holds
+{
+    public function put(string $item): self;
+}
+=== src/Stock/Counts.php
+<?php
+namespace App\Stock;
+
+trait Counts
+{
+    public function count(): int { return 0; }
+}
+=== src/Stock/Crate.php
+<?php
+namespace App\Stock;
+
+class Crate extends Shelf
+{
+    public function put(string $item): self { return $this; }
+    public function seal(): void {}
+}
+=== src/Log/Shelf.php
+<?php
+namespace App\Log;
+
+class Shelf
+{
+    public function put(string $line): void {}
+}
+=== src/Api/Desk.php
+<?php
+namespace App\Api;
+
+use App\Stock\{Crate, Holds};
+use App\Stock\Shelf as Rack;
+
+class Desk extends \Vendor\Base
+{
+    private ?Crate $crate = null;
+
+    public function __construct(private Holds $holds) {}
+
+    public function known(Rack $rack, \App\Log\Shelf $log): void
+    {
+        $this->crate->put('a');
+        $this->crate?->count();
+        $this->holds->put('a');
+        $rack->put('a');
+        $log->put('a');
+        $new = new \App\Log\Shelf();
+        $new->put('a');
+        Rack::make();
+    }
+
+    public function hidden(Rack $rack, $any, Rack|Crate $two): void
+    {
+        $any->put('a');
+        $two->put('a');
+        $this->flush('a');
+        foreach ([1] as $rack) {
+            $rack->put('a');
+        }
+        $run = function ($log) { $log->put('a'); };
+        $made = new Crate();
+        $made = other();
+        $made->put('a');
+        $odd = new class { public function go() { $this->crate->put('a'); } };
+    }
+
+    public function narrowed(Rack $rack): void
+    {
+        if ($rack instanceof Crate) {
+            $rack->seal();
+        }
+    }
+}
+=== src/Api/Two.php
+<?php
+namespace App\Api;
+
+use App\Log;
+use App\Stock\Shelf;
+
+function two(): void
+{
+    new Log\Shelf();
+    new Shelf();
+}
+--- expect
+src/Api/Desk.php 5 src/Stock/Shelf.php Shelf import import-module EXTRACTED
+# 속성에 적은 ?Crate — 자기 것, 그리고 부모 Shelf 가 섞어 넣은 Counts 의 것
+src/Api/Desk.php 15 src/Stock/Crate.php:6 put call typed-recv EXTRACTED
+src/Api/Desk.php 16 src/Stock/Counts.php:6 count call typed-recv EXTRACTED
+# 생성자에서 올린 속성은 적어 둔 인터페이스로
+src/Api/Desk.php 17 src/Stock/Holds.php:6 put call typed-recv EXTRACTED
+# use … as Rack · 이름공간까지 적은 \App\Log\Shelf — 이름이 같은 두 Shelf 를 가른다
+src/Api/Desk.php 18 src/Stock/Shelf.php:8 put call typed-recv EXTRACTED
+src/Api/Desk.php 19 src/Log/Shelf.php:6 put call typed-recv EXTRACTED
+src/Api/Desk.php 20 src/Log/Shelf.php:4 Shelf call typed-new EXTRACTED
+src/Api/Desk.php 21 src/Log/Shelf.php:6 put call typed-recv EXTRACTED
+src/Api/Desk.php 22 src/Stock/Shelf.php:9 make call typed-static EXTRACTED
+# 타입 없는 것 · 타입 둘(28 · 29)과 저장소 밖 부모의 것(30)은 줄이 없고, foreach 로 다시 정한 이름(33) · 다른 값을 또 넣은 이름(36)은 확정하지 않는다.
+# 클로저 매개변수 $log(35)와 이름 없는 클래스 몸의 $this(37)는 바깥 것이 아니다 — 줄 없음
+src/Api/Desk.php 33 src/Stock/Shelf.php:8 put call typed-var INFERRED
+src/Api/Desk.php 34 src/Stock/Crate.php:4 Crate call item EXTRACTED
+src/Api/Desk.php 36 src/Stock/Crate.php:6 put call typed-var INFERRED
+# instanceof 로 좁힌 뒤에는 적어 둔 타입이 아니다
+src/Api/Desk.php 43 src/Stock/Crate.php:7 seal call unique-method INFERRED
+# new Log\Shelf() 는 가져온 App\Stock\Shelf 가 아니다 — 이름공간까지 적은 것은 그대로 푼다
+src/Api/Two.php 4 src/Log/Shelf.php Shelf import import-module
+src/Api/Two.php 5 src/Stock/Shelf.php Shelf import import-module
+src/Api/Two.php 9 src/Log/Shelf.php:4 Shelf call typed-new EXTRACTED
+src/Api/Two.php 10 src/Stock/Shelf.php:4 Shelf call item EXTRACTED
+# --- 이름 없는 클래스 몸의 $this: 둘러싼 클래스(부모가 저장소 밖)의 것이 아니다 — 이 파일 클래스들의 부모에서 찾은 짐작을 남긴다
+=== bare/Task.php
+<?php
+namespace Bare;
+class Task {
+    public function addFlag(string $name): void {}
+}
+=== bare/Others.php
+<?php
+namespace Bare\Others;
+class One { public function addFlag(string $name): void {} }
+class Two { public function addFlag(string $name): void {} }
+class Three { public function addFlag(string $name): void {} }
+=== bare/More.php
+<?php
+namespace Bare\More;
+class Four { public function addFlag(string $name): void {} }
+=== bare/Last.php
+<?php
+namespace Bare\Last;
+class Five { public function addFlag(string $name): void {} }
+=== bare/TaskTest.php
+<?php
+namespace Bare;
+class TaskTest extends \Far\TestCase {
+    public function testNameless(): void {
+        $task = new #[Tag] class extends Task {
+            protected function setUp(): void {
+                $this->addFlag('a');
+            }
+        };
+    }
+}
+class NamedTask extends Task {}
+--- expect
+bare/TaskTest.php 7 bare/Task.php:4 addFlag call inherited-loose INFERRED

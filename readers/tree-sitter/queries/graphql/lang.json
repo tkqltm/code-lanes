@@ -1,0 +1,48 @@
+{
+  "grammar": "graphql",
+  "exts": [
+    ".graphql",
+    ".gql",
+    ".graphqls"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "any",
+    "exts": [
+      ""
+    ],
+    "roots": [
+      "src",
+      "app/javascript",
+      "app/assets/javascripts",
+      ""
+    ],
+    "suffix": true,
+    "prefix_map": {
+      "#import \".": ".",
+      "#import \"~/": "",
+      "#import \"@/": "",
+      "# import \".": ".",
+      "# import \"~/": "",
+      "# import \"@/": "",
+      "# import * from \".": ".",
+      "# import * from \"~/": "",
+      "# import * from \"@/": "",
+      "#import '.": ".",
+      "#import '~/": "",
+      "#import '@/": "",
+      "# import '.": ".",
+      "# import '~/": "",
+      "# import '@/": "",
+      "# import * from '.": ".",
+      "# import * from '~/": "",
+      "# import * from '@/": ""
+    }
+  },
+  "note": "타입 · 인터페이스 · 입력 · 열거 · 스칼라 · union · fragment · directive 정의를 읽고, 타입 이름 쓰기(필드 · 인자 · implements · union · on) · extend · ...fragment · @directive 를 가리킴으로 잇는다. #import \"./x.graphql\" 주석(graphql-tag loader)은 파일로 푼다(~/ · @/ 는 src · app/javascript · app/assets/javascripts 에서 찾는다. 다른 별칭과 ./ 없이 적은 경로는 밖으로 본다). 가져오지 않은 이름은 저장소에 정의가 하나면 추정 줄, 둘 이상이면 후보 — 서버 schema 가 저장소 밖이면 같은 이름의 지역 타입으로 잘못 갈 수 있다. 필드 고르기(me { name })는 타입을 따라가야 해서 잇지 않는다. 문법이 2018 뒤에 는 꼴(repeatable directive · interface 의 implements)을 못 읽는 파일이 있을 수 있다. #import 로 가져온 파일이 가져온 파일까지(3 단) 보이는 것으로 친다(loader 가 이어 붙인다). 잰 값(12-14 gitlabhq d7b9a61 app/assets/javascripts, 1129 파일 가운데 못 읽은 파일 1): 손으로 대조해 import-path 30/30 · imported 30/30 · unique-global 30/30 맞음."
+}

@@ -1,0 +1,11 @@
+{
+    "name": "code-lanes/php-reader",
+    "description": "code-lanes PHP 문법 읽개 — nikic/php-parser 로 읽기만 한다(읽는 저장소의 코드를 실행하지 않음)",
+    "require": {
+        "php": ">=8.1",
+        "nikic/php-parser": "4.19.5"
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}

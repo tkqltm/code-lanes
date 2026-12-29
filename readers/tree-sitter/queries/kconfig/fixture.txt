@@ -1,0 +1,100 @@
+=== Kconfig
+mainmenu "Demo"
+
+config ARCH_X
+	bool
+
+source "drivers/Kconfig"
+source "net/Kconfig"
+source "arch/$(SRCARCH)/Kconfig"
+source "missing/Kconfig"
+
+config ROOT_OPT
+	bool "root option"
+	depends on SERIAL_CORE
+=== drivers/Kconfig
+source "drivers/serial/Kconfig"
+rsource "gpio/Kconfig"
+osource "extra/Kconfig"
+source "net/Kconfig"
+
+config DRIVERS
+	bool "drivers"
+	depends on ARCH_X && !NET
+	select SERIAL_CORE if y
+	imply GPIO
+	default m
+	help
+	  SERIAL_UART in help text is not a reference.
+
+config COUNT
+	int
+	range 1 16
+	default 0x10 if DRIVERS
+=== drivers/serial/Kconfig
+config SERIAL_CORE
+	tristate
+
+config SERIAL_UART
+	bool "uart"
+	depends on SERIAL_CORE && DEBUG_X
+	select UNKNOWN_SYMBOL
+	default y if (GPIO || FOUR_TIMES)
+=== drivers/gpio/Kconfig
+config GPIO
+	bool
+=== net/Kconfig
+config NET
+	bool "net"
+	default y if DRIVERS
+=== drivers/net/Kconfig
+config TRAP
+	bool
+=== lib/a/Kconfig
+config DEBUG_X
+	bool
+
+config FOUR_TIMES
+	bool
+=== lib/b/Kconfig
+config DEBUG_X
+	bool
+
+config FOUR_TIMES
+	bool
+=== lib/c/Kconfig
+config FOUR_TIMES
+	bool
+=== lib/d/Kconfig
+config FOUR_TIMES
+	bool
+=== boards/demo/Kconfig.defconfig
+config DRIVERS
+	default y
+
+config SERIAL_CORE
+	default y
+--- expect
+# 타입 없는 config 는 덮어쓰기 — 정의가 아니라 타입을 적은 곳을 가리킨다
+boards/demo/Kconfig.defconfig 1 drivers/Kconfig:6 DRIVERS call unique-global INFERRED
+boards/demo/Kconfig.defconfig 4 drivers/serial/Kconfig:1 SERIAL_CORE call unique-global INFERRED
+# source 는 소스 나무 뿌리 기준 — drivers/Kconfig 4줄의 source "net/Kconfig" 는 drivers/net/Kconfig 가 아니다
+Kconfig 6 drivers/Kconfig Kconfig import import-module
+Kconfig 7 net/Kconfig Kconfig import import-module
+# $(SRCARCH) 가 섞인 경로 · 없는 파일은 줄 없음
+drivers/Kconfig 1 drivers/serial/Kconfig Kconfig import import-module
+# rsource 는 쓴 파일 폴더 기준
+drivers/Kconfig 2 drivers/gpio/Kconfig Kconfig import import-path
+drivers/Kconfig 4 net/Kconfig Kconfig import import-module
+# 넣은 파일(3 단)의 기호는 그 선언을 그린다
+Kconfig 13 drivers/serial/Kconfig:1 SERIAL_CORE call imported EXTRACTED
+drivers/Kconfig 8 Kconfig ARCH_X call unique-global INFERRED
+drivers/Kconfig 8 net/Kconfig NET call imported
+drivers/Kconfig 9 drivers/serial/Kconfig SERIAL_CORE call imported
+drivers/Kconfig 10 drivers/gpio/Kconfig GPIO call imported
+# default m · y 는 값이지 기호가 아니다. help 글 · 수 · 같은 파일 정의는 줄 없음
+drivers/serial/Kconfig 6 lib/a/Kconfig DEBUG_X call ambiguous AMBIGUOUS
+drivers/serial/Kconfig 6 lib/b/Kconfig DEBUG_X call ambiguous AMBIGUOUS
+# UNKNOWN_SYMBOL 은 없고 FOUR_TIMES 는 네 곳 — 줄 없음
+drivers/serial/Kconfig 8 drivers/gpio/Kconfig GPIO call unique-global INFERRED
+net/Kconfig 3 drivers/Kconfig DRIVERS call unique-global INFERRED

@@ -1,0 +1,43 @@
+{
+  "grammar": "gap",
+  "exts": [
+    ".g",
+    ".gi",
+    ".gd"
+  ],
+  "sniff": [
+    "DeclareOperation",
+    "DeclareAttribute",
+    "DeclareProperty",
+    "DeclareGlobalFunction",
+    "DeclareGlobalVariable",
+    "DeclareGlobalName",
+    "DeclareCategory",
+    "DeclareRepresentation",
+    "DeclareSynonym",
+    "DeclareInfoClass",
+    "DeclareFilter",
+    "DeclareConstructor",
+    "BindGlobal",
+    "BIND_GLOBAL",
+    "InstallGlobalFunction",
+    "InstallMethod",
+    "InstallValue",
+    "<#GAPDoc",
+    "<ManSection>"
+  ],
+  "sniff_alone": [
+    ".gd"
+  ],
+  "priority": 1,
+  "scope": "global",
+  "open_import": true,
+  "path": {
+    "roots": [
+      "",
+      "lib",
+      "grp"
+    ]
+  },
+  "note": "GAP 은 이름공간이 하나(전역)다. 정의: InstallGlobalFunction(F, …) · BindGlobal/BIND_GLOBAL(\"F\", function · 람다 · 다른 함수 이름) · 파일 맨 위 F := function … end 는 함수, Declare{Operation · Attribute · Property · Constructor · Synonym · SynonymAttr · ObsoleteSynonym · Filter · TagBasedOperation}(…Kernel · …SuppCT 포함)(\"F\") 도 함수 — 연산은 메서드(InstallMethod)가 여럿이라 선언한 곳을 정의로 본다. DeclareCategory · DeclareRepresentation(…Kernel)은 class(부를 수 있는 거르개이면서 타입 노릇), DeclareGlobalVariable · DeclareInfoClass · BindConstant · 함수가 아닌 값의 BindGlobal 은 const. DeclareGlobalFunction(\"F\") · DeclareGlobalName 은 이름만 잡는 선언이라 정의로 읽지 않는다(InstallGlobalFunction 과 두 곳이 되어 부름이 갈리지 않게). 글 이름은 글자 · 숫자 · _ · @ 로만 된 것만 — \"IsBound.\" · \"\\\\=\" 같은 연산 이름은 뺀다. DeclareAttribute 가 만드는 HasX · SetX, DeclareCategoryCollections 가 만드는 XCollection 처럼 지어서 생기는 이름은 정의가 없다. 가져오기: ReadLib · RereadLib · ReadGrp · ReadGapRoot · Read 의 글 인자 하나를 쓴 파일 폴더 → 뿌리 → lib/ → grp/ 차례로 찾는다. 세 함수가 찾는 폴더를 함께 써서 lib/ 에 없는 ReadLib(\"x\") 가 grp/x 로 갈 수 있다(표본에는 없음). Read 는 GAP 이 지금 폴더 기준으로 읽으니 그 스크립트 폴더에서 돌렸을 때 맞다(표본 Read 23 줄 모두 그 꼴). HPC-GAP 은 hpcgap/lib 을 lib 보다 먼저 보지만 여기서는 쓴 파일 폴더를 먼저 본다(표준 GAP 기준). 읽어 들인 파일의 전역 이름은 연다(imported, EXTRACTED). ReadPackage · LoadPackage(꾸러미 폴더를 모름), Read(Filename(…)) 처럼 글이 아닌 인자는 잇지 않는다. 부름: f(x) 만 잡는다. r.f(x) · r!.f(x) 레코드 칸 함수는 받는 쪽을 몰라 잡지 않는다. 받는 쪽 없는 부름은 읽어 들인 파일 → 저장소에 하나뿐인 정의(unique-global, INFERRED) 차례. 매개변수 · local 이 전역 이름을 가려도 모른다 — 표본에서 lib · grp 의 test(…) · h(…) 8 줄이 tst/testspecial 스크립트의 맨 위 test · h 로 갔다(unique-global). 같은 연산을 여러 파일에서 다시 선언하거나(DeclareAttribute(\"Length\", …) 세 곳) hpcgap/lib 이 lib 을 베낀 파일은 후보 여럿(ambiguous)이 된다 — 표준 GAP 에서는 hpcgap 쪽이 틀린 후보다(표본 ambiguous 27207 줄 가운데 hpcgap 으로 가는 것 11165). .gd 는 GDScript 와 같은 확장자다. GAP 낱말(Declare… · BindGlobal · InstallMethod · <#GAPDoc …)이 앞 8KB 에 있는 .gd 만 GAP 이 맡고(sniff · sniff_alone) 그때는 sniff 가 없어 늘 맡는 gdscript 보다 먼저다(priority 1). 12-22 까지는 뒤에 서 있어 .gd 선언 파일을 모두 gdscript 가 가져갔다: gap 149d33f 의 .gd 215 개를 읽으니 정의 4606 → 8413, 부름이 이어진 자리 53231 → 123196 이고, 앞의 줄 66842 가운데 66267 은 그대로, 575 는 참 선언이 함께 보여 후보 여럿(ambiguous)이 됐고 없어진 자리는 없다. 새 줄에서 후보 하나인 20 개를 소스와 맞춰 틀림 0. GDScript 표본 .gd 250 개는 모두 gdscript 가 그대로 맡는다. 전역 레코드 칸에 담은 함수(파일 맨 위 R.F := function …)는 메서드 정의로 읽되 부름은 잇지 않는다. .g 는 ANTLR 문법 파일도 쓴다(문법 읽개에 ANTLR 이 없어 지금은 겹치지 않음). 에이전트 검사(12-15, gap e9eea45, 소스와 맞춤, .gd 를 gdscript 가 맡는 합친 질의로): import-path 558 줄(30 눈 + Read · ReadGrp · ReadGapRoot · 다른 폴더로 가는 줄 모두) 틀림 0, imported 97 줄 모두 틀림 0, unique-global 30 줄 틀림 1(위 AbelianGroup), ambiguous 는 부른 자리 30 곳(마구 고름, 후보 줄 60)을 봐 30 곳 모두 후보 안에 진짜 정의가 있고 후보 줄 60 가운데 30 줄이 진짜가 아닌 쪽(hpcgap 베낌 · init.g 의 시작용 Error), 정의 class · const · function 각 30 개 틀림 0. BindGlobal(\"X\", 이름) 은 함수의 새 이름으로 보아 function 으로 읽는데, .g · .gi 의 이런 자리 97 곳 가운데 2 곳(TYPE_FIELDINFO_8BIT := TYPE_KERNEL_OBJECT, 타입 값)은 함수가 아니다."
+}

@@ -1,0 +1,120 @@
+=== main.typ
+#import "lib.typ": *
+#import "util.typ"
+#import "shapes.typ": circle as round, square
+#import "/theme.typ" as th
+#import "@preview/cetz:0.3.0"
+#include "chap/intro.typ"
+#let local-fn(x) = x
+#show: th.page.with(title: "A")
+
+#round(1) #square(2) #local-fn(3)
+#util.clamp(1, 0, 2)
+#canvas(1)
+#helper(1)
+#hidden(2)
+#cetz.draw.line()
+#image("img/logo.png")
+#rect(width: 1pt)
+#let lo = util.clamp.with(0)
+#{
+  let clamp(x) = x
+  clamp(1)
+  (1, 2).map(x => x).at(0)
+}
+#util.inner.hidden(1)
+=== pics.typ
+#image("image.png")
+#image("image.png", width: 1cm)
+=== image.png
+PNG
+=== tool.typ
+#let run() = {
+  import "util.typ": clamp
+  clamp(1, 0, 2)
+}
+#let (a, b) = (1, 2)
+=== lib.typ
+#import "canvas.typ": canvas
+#import "inner.typ"
+#let helper(x) = x
+=== canvas.typ
+#let canvas(body) = body
+=== inner.typ
+#let hidden(x) = x
+=== util.typ
+#import "inner.typ"
+#let clamp(x, lo, hi) = calc.max(lo, calc.min(x, hi))
+#let unused = 1
+=== shapes.typ
+#let circle(r) = r
+#let square(s) = s
+#let triangle = (s) => s
+=== theme.typ
+#let page(body, title: none) = body
+=== chap/intro.typ
+= Intro
+#hidden(1)
+#triangle(1)
+=== img/logo.png
+PNG
+=== deck.typ
+#import "kit.typ": *
+#import themes.plain: *
+#slide(1)
+#note(1)
+#import clouds.sky: *
+=== kit.typ
+#import "core.typ": *
+#import "themes/themes.typ"
+=== core.typ
+#let slide(x) = x
+#let note(x) = x
+=== themes/themes.typ
+#import "plain.typ"
+=== themes/plain.typ
+#let slide(x) = [#x]
+--- expect
+main.typ 1 lib.typ lib import import-path
+main.typ 2 util.typ util import import-path
+main.typ 3 shapes.typ shapes import import-path
+# / 로 시작하는 경로는 프로젝트 뿌리(여기서는 저장소 뿌리)에서
+main.typ 4 theme.typ theme import import-path
+main.typ 6 chap/intro.typ intro import import-path
+# 파일 가리킴(그림)
+main.typ 16 img/logo.png logo import import-path
+lib.typ 1 canvas.typ canvas import import-path
+lib.typ 2 inner.typ inner import import-path
+tool.typ 2 util.typ util import import-path
+# th.page.with(…) 는 page 를 쓰는 것
+main.typ 8 theme.typ:1 page call alias
+# circle as round — 바꾼 이름으로 부르면 진짜 이름(circle)으로 찾지 못해 파일까지만(핵심 코드 한계)
+main.typ 10 shapes.typ round call item-file INFERRED
+? main.typ 10 shapes.typ:1 round call item
+main.typ 10 shapes.typ:2 square call item
+main.typ 11 util.typ:2 clamp call alias
+main.typ 18 util.typ:2 clamp call alias
+# lib.typ 가 고른 이름으로 가져온 canvas 는 lib 의 이름이 되어 * 로 함께 온다
+main.typ 12 canvas.typ:1 canvas call reexport EXTRACTED
+main.typ 13 lib.typ:3 helper call imported
+tool.typ 3 util.typ:2 clamp call item
+util.typ 1 inner.typ inner import import-path
+# 그림 · 자료 파일 가리킴 — 파일 이름(image)이 이름으로 묶이지 않는다: 둘째 줄 image(…) 는 내장 함수라 그림 파일로 잇지 않는다
+pics.typ 1 image.png image import import-path
+pics.typ 2 image.png image import import-path
+# util.inner.hidden — 하위 모듈(util.typ 가 가져온 inner)의 것이라 inner.typ 로 가야 하지만 받는 쪽 여러 조각은 읽지 않는다(핵심 코드 한계)
+? main.typ 24 inner.typ:1 hidden call alias
+# 이으면 안 되는 것:
+# - main 14 의 hidden: lib.typ 는 inner.typ 를 이름 없이 가져와 inner 만 묶는다(hidden 은 * 로 오지 않는다)
+# - main 21 의 clamp: 블록 안 let 이 가린다. util.typ 는 util 이름으로만 가져왔다(util.clamp)
+# - main 10 의 local-fn(같은 파일 7 줄 정의) · rect · image · map · at(내장) · cetz.draw.line(저장소 밖 꾸러미)
+# - chap/intro.typ 의 hidden · triangle: #include 는 내용만 끼우고 이름을 주고받지 않는다
+# #import themes.plain: * — 이름 길과 꼬리가 같은 파일의 이름을 연다. 앞서 kit.typ 이 * 로 준 slide 를 가리므로 themes/plain.typ 의 것이다
+deck.typ 1 kit.typ kit import import-path
+deck.typ 2 themes/plain.typ plain import import-module
+deck.typ 3 themes/plain.typ:1 slide call imported
+deck.typ 4 core.typ:2 note call reexport EXTRACTED
+kit.typ 1 core.typ core import import-path
+kit.typ 2 themes/themes.typ themes import import-path
+themes/themes.typ 1 themes/plain.typ plain import import-path
+# clouds.sky(저장소에 그런 파일이 없음)는 잇지 않는다

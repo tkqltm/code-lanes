@@ -1,0 +1,18 @@
+{
+  "grammar": "vue",
+  "family": "js",
+  "exts": [
+    ".vue"
+  ],
+  "seps": [
+    "."
+  ],
+  "ident": "$",
+  "scope": "file",
+  "page_lang": "typescript",
+  "page_setup": "setup",
+  "page_scripts": [
+    "raw_text"
+  ],
+  "note": "<script> 몸을 lang 에 따라 javascript(lang 없음 · js · jsx, <script setup> 포함) · typescript(ts) · tsx 로, <style> 몸을 css(lang 없음 · css) · scss 로 읽어 import · @import · 부름을 그 풀이로 잇는다(.vue 를 가져오는 쪽도 같음 — 부품은 파일 전체가 정의라 정의 줄 없이 파일로 간다). 한 파일의 <script> 와 <script setup> 은 따로 읽는다. 마크업의 부품 태그와 식은 <script> 가 가져온 이름을 빌려 하나의 글로 읽는다(src/markup.rs — 자리는 그대로 두고 나머지를 빈칸으로). 가져온 부품은 방식 component(그 파일까지, 확정)로 가고, 가져오지 않은 태그는 줄을 내지 않는다. <MyButton /> · 케밥 꼴 <my-button> · {{ }} · :prop · @click · v-if 같은 지시문의 식을 모두 읽는다(v-for · v-slot 이 묶는 이름은 가져온 이름으로 치지 않는다 — @page.bound. <script setup> 이 있으면 그쪽이 가져온 이름만 화면에서 쓴다 — page_setup. pug 는 읽지 않는다). 못 하는 것: components: { X } 로 등록만 한 부품, tsconfig · jsconfig 에 적지 않은 @/ · ~@/ 별칭, <style lang=\"less\" · \"stylus\" · \"postcss\" · \"sass\"> 와 <script src> · <style src> 도 잇지 않는다. 잰 값(12-14 vue-element-admin 6858a9a · vueuse 51bd204, 읽개가 맡은 .vue 326 파일 중 못 읽은 파일 3 — css 의 ;; 오타 · JSX 안 줄표 이름 태그 · scss 몫 1, vue 문법 몫은 0. vueuse 의 .vitepress 안 21 파일은 숨은 폴더라 읽개가 건너뜀): .vue 에서 나간 EXTRACTED 줄 55(import-path 51 · item 4)를 에이전트가 원문과 모두 대조해 틀림 0, item-file 9/9 맞음, unique-method 30 중 27 틀림(추정 등급이라 지도에는 안 그림). import-path 가운데 1 줄은 <style lang=\"scss\"> 몫이라 scss 질의가 있어야 난다. 12-23: jsconfig 의 @/ 별칭을 따르고 경로 끝 후보에 .vue · index.vue 를 더했다."
+}

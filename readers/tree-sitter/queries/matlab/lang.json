@@ -1,0 +1,20 @@
+{
+  "grammar": "matlab",
+  "exts": [
+    ".m"
+  ],
+  "priority": 0,
+  "self_names": [
+    "obj",
+    "this",
+    "self"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "global",
+  "grades": {
+    "unique-global": "EXTRACTED"
+  },
+  "note": "함수 파일의 첫 함수(파일 이름과 같은 것)와 classdef 메서드를 정의로 읽는다(뒤 지역 함수 · 안 함수는 그 파일 것). 가져오기 글이 없어 받는 쪽 없는 부름은 그 이름이 저장소에 하나일 때 그 함수로, 2~3 곳이면 후보로 잇는다(private/ 폴더 가리기는 못 함). obj.m() 은 obj · this 면 같은 클래스 · 부모(classdef A < B)에서, 아니면 그 이름 메서드가 하나일 때 잇는다. 매개변수 · 돌려주는 값 · 대입한 변수는 그 파일에서 이름을 가려 x(2) 같은 색인을 부름으로 잇지 않는다. +pkg 꾸러미 함수(pkg.f()), @Class 폴더 메서드를 obj.m() 으로 부른 것, feval · 함수 핸들은 못 푼다. .m 은 #import · @interface 가 있으면 objc 가 맡는다. 12-22 unique-global 을 EXTRACTED 로 올림: matlab2tikz 162 줄 · 규칙을 맞추는 데 안 쓴 mal 38 줄을 모두 파일 이름 · private 폴더 자리 · 같은 이름 변수까지 따로 견줘 틀림 0, 무작위 30 + 30 줄은 눈으로 확인. 매틀랩 · 도구 상자에도 있는 이름(strsplit · hist …)은 짐작에 남긴다(@unsure). 아직 모르는 것: 남의 private/ · +pkg/ 폴더 함수와 이름이 같은 밖 함수를 부르는 자리(두 저장소에는 없었다)."
+}

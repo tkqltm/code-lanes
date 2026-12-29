@@ -1,0 +1,5 @@
+code-lanes: a prebuilt call/dependency map of this repo. Use it BEFORE grep/read: find (where X is defined), refs (who calls X), impact (what a change breaks), trace (how A reaches B), search (text), overview, file, routes (HTTP).
+
+find rows after functions and classes are other definitions: spec (declaration without a body), type, module, local (name visible only in its own file), value (variable, constant, enum member).
+
+Marks: ! certain, ? inferred - read the cited line first. "building" means retry after the given seconds; search works meanwhile.

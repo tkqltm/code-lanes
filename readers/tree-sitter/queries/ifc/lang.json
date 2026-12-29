@@ -1,0 +1,17 @@
+{
+  "grammar": "ifc",
+  "exts": [
+    ".ifc"
+  ],
+  "seps": [
+    "\n"
+  ],
+  "ident": "#",
+  "scope": "file",
+  "path": {
+    "exts": [
+      ""
+    ]
+  },
+  "note": "IFC(건물 정보 모델을 담는 STEP 물리 파일, ISO 10303-21)을 읽는다. 정의: 첫 값이 GlobalId 꼴(첫 글자 0~3 인 22 글자 — 128 비트를 22 글자로 줄인 것이라 첫 글자는 늘 0~3)인 인스턴스만 —프로젝트 · 공간 구조(IFCPROJECT · IFCSITE · IFCBUILDING · IFCBUILDINGSTOREY · IFCSPACE · 시설 갈래)는 module, IFC…TYPE 타입 객체는 type, 그 밖의 요소 · 속성 묶음 · 일정 따위는 const. 이름은 인스턴스 번호(#100)다 — 파일 안에서 다른 인스턴스가 이 번호로 가리키는 이름이기 때문이다(Name 값은 비거나 겹치고 빈칸 · 괄호가 들어 이름으로 못 쓴다). 관계(IFCREL…)와 GlobalId 없는 기하 · 값 인스턴스(점 · 곡선 · 단위 …)는 수가 많고 뜻이 적어 정의로 잡지 않는다. 가리킴(import-path): IFCIMAGETEXTURE 의 마지막 값(URLReference)과 IFCDOCUMENTREFERENCE · IFCLIBRARYREFERENCE · IFCCLASSIFICATIONREFERENCE · IFCEXTERNALREFERENCE · IFCEXTERNALLYDEFINED… 의 첫 값(Location)이 상대 파일 경로 꼴(확장자 있음, 주소 · 드라이브 글자 없음)이고 쓴 파일 폴더 기준으로 그 파일이 있을 때만 잇는다. 부름은 없다 — 파일 안 #번호 가리킴은 같은 파일 안이라 긋지 않는다(T2). 못 하는 것: 역빗금 경로 · 절대 경로 · 주소(http:), IFCDOCUMENTINFORMATION · IFCCLASSIFICATION 의 Location(값 자리가 판마다 다름), \\X2\\ 꼴로 적은 글자가 든 경로. GlobalId 가 없는 엔터티(IFCPROFILEPROPERTIES · IFCPROPERTYSINGLEVALUE 처럼 첫 값이 이름인 것)라도 첫 값이 첫 글자 0~3 인 22 글자(숫자 · 영문 · _ · $ 만)면 정의로 잘못 잡힌다 — 글 꼴만 보고 엔터티 갈래는 모르기 때문이다(표본에는 없음).문법 tree-sitter-ifc 0.1.1 은 STEP 의 이진 값 \"0A1B…\"(큰따옴표)를 못 읽는다 — 그 값이 든 파일(IFCBLOBTEXTURE · IFCPIXELTEXTURE)은 못 읽은 자리가 생긴다. 12-15 표본 IFC4.3.x-sample-models 5666053(46 파일, 못 읽은 파일 2 — 위 이진 값 때문): 정의 416(module 98 · type 31 · const 287). 정의마다 첫 값의 첫 글자를 따로 세면 0:133 · 1:80 · 2:90 · 3:113 으로 모두 0~3 이다. 첫 글자를 안 보던 앞 판은 417 이었고, 더 있던 1 개는 22 글자 이름 'Pset_ProfileMechanical' 을 첫 값으로 가진 IFCPROFILEPROPERTIES(#990, GlobalId 없음)였다. 에이전트 검사: 지은 쪽이 정의 종류마다 30 개(앞 · 가운데 · 뒤) 90/90 맞음, 검사 쪽이 따로 고른 90 개에서 틀림 1(위 #990, 이번 판에서 빠짐), import-path 1/1 맞음(texture.png)."
+}

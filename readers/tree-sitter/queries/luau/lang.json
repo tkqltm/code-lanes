@@ -1,0 +1,40 @@
+{
+  "grammar": "luau",
+  "exts": [
+    ".luau"
+  ],
+  "self_names": [
+    "self"
+  ],
+  "seps": [
+    ".",
+    ":"
+  ],
+  "scope": "file",
+  "qual_visible": true,
+  "member_path": true,
+  "join": "/",
+  "path": {
+    "exts": [
+      ".luau",
+      ".lua"
+    ],
+    "index": [
+      "init.luau",
+      "init.lua"
+    ],
+    "dot_relative": true,
+    "prefix_map": {
+      "@self/": "./",
+      "script/": "./",
+      "script.Parent/": "./",
+      "script.Parent.Parent/": "../",
+      "script.Parent.Parent.Parent/": "../../",
+      "script.Parent.Parent.Parent.Parent/": "../../../"
+    }
+  },
+  "grades": {
+    "item-file": "EXTRACTED"
+  },
+  "note": "require(\"./a\") · require(\"../a\") · require(\"@self/a\") 를 쓴 파일 폴더에서 a · a.luau · a.lua · a/init.luau 로 푼다. Roblox 꼴 require(script.Parent.A.B) 도 script(.Parent 넷까지) 뒤 이름 셋까지를 ./ · ../ 경로로 바꿔 푼다. local m = require(…) · require(…) :: T 의 m.f() · m:f() 는 그 파일의 정의로, m() 처럼 모듈이 돌려준 함수를 부르면 그 파일로(item-file) 잇는다. function M.f · M:f 는 M 의 메서드, type · export type 은 타입 정의다. 모듈은 저마다 환경이라 scope=file 이다(다른 파일의 전역 함수로 잇지 않는다). Lua 와 같은 무리(family)로 묶지 않았다 — 묶으면 luau 저장소에서 .luau 의 obj:m() 이 같은 벤치 .lua 사본으로 1464 줄 짐작해 이어졌다. 잇지 않는 것: 앞 표시 없는 require(\"x\"), .luaurc 별칭(@pkg/… · @lute/…), Packages.X 처럼 변수에 담은 인스턴스 경로, game:GetService, require(…).X 로 바로 꺼낸 칸. 표준 표(table · string · math · task · buffer …) · Roblox 내장(game · Instance · Vector3 · CFrame …) · 내장 함수는 부름에서 뺀다. 한계: init.luau 안의 ./ 와 script 를 그 파일 폴더로 본다(react-lua 의 옛 규칙). 지금 Luau 규칙에서 init.luau 의 ./ 는 폴더 위이고 Roblox 의 init 안 script 는 폴더 자신이라 script.Parent.X 가 한 칸 위다 — 파일 폴더에 같은 이름이 있으면 그쪽으로 틀리게 잇는다. @self 는 init 아닌 파일에서도 같은 폴더로 본다. return { f = f } · exports.f = f 로 내보낸 local function 은 정의를 못 찾아 파일까지만(alias-file, 짐작) 잇는다. alias-file 은 다시 내보낸 함수(react-lua console.luau 의 감싸개 · unstable_mock 의 HostConfig 함수)를 몸이 있는 파일이 아니라 다시 내보낸 파일로 잇는다. m.Sub.f() · m.Sub:f() 처럼 칸을 거친 부름은 member_path 로 파일까지만(alias-file, 짐작) 잇는다 — 그 파일의 같은 이름 첫 정의로 가면 다른 표의 것이 된다(luau 표본 bitstream.BitReader.new 가 BitWriter.new 로 가던 것). 그래서 맞던 줄(BitWriter.new 따위 luau 표본 4 줄)도 짐작 등급이 된다. init 아닌 파일의 require(script.X) 도 옆 파일 X.luau 로 잇는다 — Rojo 에서 보통 파일 모듈은 자식이 없어 틀린 줄이다(두 표본에는 이 꼴이 없었다). 쓴 파일이 init 인지 보는 코드가 있어야 고칠 수 있다. function f() 는 파일 맨 위에 있을 때만 m.f() 의 과녁이다. 함수 몸 · if 몸 · do 몸 안의 function f() 는 그 코드가 돌 때 생기는 전역이라 그 파일 것(const)으로 보고, 그런 m.f() 는 파일까지만(alias-file, 짐작) 잇는다 — 문법이 export local foo = function() 을 local 로 읽어 다른 함수 안의 function foo() 로 확정 등급(alias)으로 틀리게 잇던 luau 저장소 tests/require 1 줄을 이렇게 없앴다. 대신 그런 이름의 과녁이 저장소에 하나만 남는 일이 생겨, luau 표본 errors.luau 의 일부러 없는 메서드 부름 :foo() 7 줄이 tables.luau 의 t.foo 로 짐작(unique-method)해 틀리게 이어진다. 블록 안의 foo = function() 꼴은 그대로 과녁으로 본다. 받는 쪽이 값인 obj:m() · obj.f() 는 그 이름 메서드가 저장소에 하나 · 가져온 파일에 하나일 때 짐작으로 잇는다(unique-method · imported-method, 2~3 곳이면 ambiguous) — 폴리필 Map:get · console.warn, 같은 이름 사본 폴더에서 자주 틀린다. 메타테이블 상속은 못 푼다. 못 읽는 파일: 문법 tree-sitter-luau 1.2.0 은 새 문법(class … end · export local · type function · while local · const · function<A...> 식)뿐 아니라 예전부터 있던 문법 일부도 못 읽는다 — 타입 인자 기본값(<P = Object, T = any>), 제네릭 함수 타입 <T>(…) -> …(react-lua ReactTypes.luau:168 · :249 의 표 칸), 타입 자리의 typeof(식)(type X = typeof(…) 는 읽지만 매개변수 · local 타입 · 표 칸 타입 · 타입 인자 · :: 단언 자리는 못 읽는다), { any: any }(작은 시험 파일로 하나씩 확인). react-lua 못 읽은 18/335 파일 가운데 첫 오류 줄을 잡은 12 곳에서 10 곳이 이 예전 문법이다(기본값 7 · typeof 2 · { any: any } 1, 나머지 2 곳과 오류 줄을 못 잡은 6 파일은 까닭 확인 못 함). luau 저장소 244/628 은 tests/ · bench/ · fuzz/seed-corpus 안의 시험 자료 파일이고 첫 오류 줄은 새 문법이 많지만 약 35 곳은 예전 문법이다(typeof 32 · 기본값 3). 잰 값(12-14 에이전트 검사 두 번 — 지은 쪽 무작위 30 줄 + 검사 쪽 목록 뒤 30 줄, luau · react-lua 표본): import-path 62/62(스크립트로 889/889) · alias 60/60, 칸을 거친 부름 · 같은 이름 정의가 여럿인 파일로 간 줄을 골라 본 31 줄에서 3 줄 틀림(2 줄은 member_path 로, 1 줄은 블록 안 function f() 를 과녁에서 빼서 없앰) · item-file 손 60/60 + 기계 81/81(모두 모듈이 함수를 돌려줌 → EXTRACTED) · alias-file 44/60(27 · 17) · imported-method 37/60(23 · 14) · unique-method 21/60(16 · 5) · ambiguous 12/60(5 · 7) 맞음 — 짐작 등급은 고른 줄에 따라 크게 다르다(react-lua console.* · cg.label 이 몰린 곳에서 낮다)."
+}

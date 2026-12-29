@@ -1,0 +1,86 @@
+=== src/utils/Utils.compact
+pragma language_version >= 0.16;
+module Utils {
+  import CompactStandardLibrary;
+  export pure circuit isZero(a: Field): Boolean {
+    return a == 0;
+  }
+  export circuit helper(): [] {
+  }
+}
+=== src/identifier/Identifier.compact
+module Identifier {
+  export struct Caller { key: Bytes<32> }
+  export enum Kind { user, contract }
+}
+=== src/Crypto.compact
+module Crypto {
+  export circuit hashOf(a: Field): Field {
+    return a;
+  }
+}
+=== src/math/Wide.compact
+module Wide {
+  export struct Wide { low: Field, high: Field }
+}
+=== src/math/Use.compact
+import { Wide } from "./Wide";
+export circuit zero(): Wide {
+  return Wide { low: 0, high: 0 };
+}
+=== src/inc/Shared.compact
+export circuit shared(): [] {
+}
+=== src/access/Ownable.compact
+pragma language_version >= 0.16;
+module Ownable {
+  import CompactStandardLibrary;
+  import "../utils/Utils" prefix Utils_;
+  import { Caller } from "../identifier/Identifier";
+  export ledger count: Counter;
+  witness secretKey(): Bytes<32>;
+  export circuit init(x: Field): [] {
+    assertReady();
+    assert(!Utils_isZero(x), "zero");
+    const k = secretKey();
+    const c = Caller { key: k };
+    count.increment(1);
+    persistentHash<Field>(x);
+  }
+  circuit assertReady(): [] {
+  }
+}
+=== src/Token.compact
+pragma language_version >= 0.16;
+import CompactStandardLibrary;
+import "./access/Ownable";
+import Crypto;
+import { isZero as zero } from "./utils/Utils";
+include "inc/Shared";
+export circuit mint(x: Field): [] {
+  init(x);
+  const h = hashOf(x);
+  assert(!zero(h), "zero");
+  helper();
+  shared();
+  const v = map(hashOf, [1, 2]);
+}
+--- expect
+src/math/Use.compact 1 src/math/Wide.compact Wide import import-path
+# 같은 이름 module Wide 와 struct Wide — 만들기는 module(1줄)이 아니라 struct(2줄)로
+src/math/Use.compact 3 src/math/Wide.compact:2 Wide call item
+src/access/Ownable.compact 4 src/utils/Utils.compact Utils import import-path
+src/access/Ownable.compact 5 src/identifier/Identifier.compact Identifier import import-path
+src/access/Ownable.compact 12 src/identifier/Identifier.compact Caller call item
+src/Token.compact 3 src/access/Ownable.compact Ownable import import-path
+src/Token.compact 4 src/Crypto.compact Crypto import import-path
+src/Token.compact 5 src/utils/Utils.compact Utils import import-path
+src/Token.compact 6 src/inc/Shared.compact Shared import import-path
+src/Token.compact 8 src/access/Ownable.compact init call imported
+src/Token.compact 9 src/Crypto.compact hashOf call imported
+# 바꿔 묶은 이름(isZero as zero)은 파일까지만 — 이름 zero 로는 정의를 못 찾는다
+src/Token.compact 10 src/utils/Utils.compact zero call item-file INFERRED
+src/Token.compact 12 src/inc/Shared.compact shared call imported
+src/Token.compact 13 src/Crypto.compact hashOf call imported
+# 잇지 않는 것: Utils_isZero(prefix 로 바꾼 이름) · count.increment(ledger 연산) · persistentHash(표준 라이브러리) ·
+# helper()(Token 은 Utils 를 이름 골라 가져왔을 뿐 helper 는 고르지 않음)

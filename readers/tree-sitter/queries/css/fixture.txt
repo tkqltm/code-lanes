@@ -1,0 +1,38 @@
+=== src/app.css
+@import "tokens.css";
+@import url("./base.css");
+@import "tailwindcss";
+@import url("https://fonts.example.com/x.css");
+.card { color: var(--brand); animation: fade 1s ease-in; margin: var(--local) }
+:root { --local: 1px }
+.x { background: url("../img/bg.png"); mask: url(#frag) }
+.y { background: url("//cdn.example.com/a.png") }
+.z { padding: var(--dup) var(--nowhere, var(--brand)) }
+=== src/tokens.css
+:root { --brand: #333; }
+=== src/base.css
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+.card { color: red; }
+=== other/theme.css
+:root { --brand: blue; --dup: 1px }
+.u { animation-name: fade }
+.v { animation: ease 2s }
+=== other/theme2.css
+:root { --dup: 2px }
+.w { composes: card from "../src/base.css"; }
+=== img/bg.png
+--- expect
+src/app.css 1 src/tokens.css tokens import import-path
+src/app.css 2 src/base.css base import import-path
+# 꾸러미 이름(tailwindcss) · 바깥 주소(4 · 8줄) · #조각은 줄 없음
+src/app.css 7 img/bg.png bg import import-path
+# --brand 는 other/theme.css 에도 있지만 가져온 tokens.css 의 것
+src/app.css 5 src/tokens.css:1 --brand call imported EXTRACTED
+src/app.css 5 src/base.css:1 fade call imported EXTRACTED
+# 같은 파일의 --local 은 줄 없음. --dup 은 두 곳, --nowhere 는 없음
+src/app.css 9 other/theme.css --dup call ambiguous AMBIGUOUS
+src/app.css 9 other/theme2.css --dup call ambiguous AMBIGUOUS
+src/app.css 9 src/tokens.css --brand call imported
+other/theme.css 2 src/base.css fade call unique-global INFERRED
+# ease 는 움직임 곡선 낱말이지 @keyframes 이름이 아니다
+other/theme2.css 2 src/base.css base import import-path

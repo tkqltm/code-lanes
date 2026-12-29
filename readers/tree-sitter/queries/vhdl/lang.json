@@ -1,0 +1,9 @@
+{
+  "grammar": "vhdl",
+  "exts": [".vhd", ".vhdl"],
+  "seps": ["."],
+  "scope": "global",
+  "case_insensitive": true,
+  "module": { "seps": ["."], "by_def": true },
+  "note": "use lib.pkg.all 을 꾸러미(package) 이름으로 풀고 이름을 연다. use lib.pkg 는 pkg.f 로, use lib.pkg.f 는 f 하나만. 라이브러리 이름(work · neorv32 …)은 가리지 않아 저장소 전체를 한 라이브러리로 본다. entity 는 클래스로 적고 부품 넣기(u0 : entity work.e · u1 : comp · component comp)를 그 entity 로 잇는다. component 선언은 정의로 적지 않는다(같은 파일 선언이 entity 로 가는 길을 막지 않게). 꾸러미 명세의 선언으로 찾은 부름은 같은 이름 몸이 한 파일에만 있으면 package body 로 간다. 신호 · 변수 · 상수 · 포트 이름을 정의로 적어 같은 파일의 배열 a(0) 을 부름으로 잇지 않는다. 못 푸는 것: 괄호 없는 함수 부름(x := f), 다른 파일 entity 의 포트 배열 a(0) 이 같은 이름 함수와 만나는 것, configuration 으로 바꿔 단 entity, protected type 의 obj.m(), 겹쳐 쓴 이름(overload)의 타입 가리기, 라이브러리가 다른 같은 이름 entity."
+}

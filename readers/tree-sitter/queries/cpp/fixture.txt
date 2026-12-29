@@ -1,0 +1,309 @@
+=== include/core/base.h
+#pragma once
+
+class Base {
+ public:
+  virtual ~Base() {}
+  void reset() {}
+};
+=== include/legacy/crc.h
+#ifndef CRC_H
+#define CRC_H
+#ifdef __cplusplus
+extern "C" {
+#endif
+unsigned crc32(const char *s);
+#ifdef __cplusplus
+}
+#endif
+#endif
+=== src/legacy/crc.c
+#include "legacy/crc.h"
+
+unsigned crc32(const char *s) { return 0; }
+=== include/store/item.h
+#pragma once
+
+namespace store {
+class Item {
+ public:
+  void touch() {}
+  int get() const { return 0; }
+};
+}  // namespace store
+=== include/store/cache.h
+#pragma once
+
+class Cache {
+ public:
+  int get(int k) const { return k; }
+};
+=== include/store/index.h
+#pragma once
+
+class Index {
+ public:
+  int get(int k) const { return k; }
+};
+=== include/store/repo.h
+#pragma once
+#include <string>
+#include "store/item.h"
+
+namespace store {
+
+class Repo {
+ public:
+  Item get(const std::string& id);
+  int find(const std::string& id);
+  static Repo* Create();
+
+ private:
+  int helper();
+};
+
+std::string fmt(const std::string& s);
+
+}  // namespace store
+=== src/store/repo.cc
+#include "store/repo.h"
+
+namespace store {
+
+Item Repo::get(const std::string& id) {
+  helper();
+  return Item();
+}
+
+int Repo::find(const std::string& id) { return 0; }
+
+Repo* Repo::Create() { return new Repo(); }
+
+int Repo::helper() { return 1; }
+
+std::string fmt(const std::string& s) { return s; }
+
+}  // namespace store
+=== src/app/handler.h
+#pragma once
+#include <memory>
+#include "core/base.h"
+#include "store/repo.h"
+
+class Handler : public Base {
+ public:
+  void handle(const std::string& id);
+  void ping() { reset(); }
+
+ private:
+  std::unique_ptr<store::Repo> repo_;
+};
+=== src/app/handler.cpp
+#include "app/handler.h"
+#include "legacy/crc.h"
+#include <algorithm>
+
+static void log_line(const char* s) { std::printf("%s\n", s); }
+
+void Handler::handle(const std::string& id) {
+  store::Item it = repo_->get(id);
+  it.touch();
+  it.get();
+  repo_->find(id);
+  store::fmt(id);
+  store::Repo* r = store::Repo::Create();
+  r->get(id);
+  crc32(id.c_str());
+  log_line("x");
+  std::sort(r, r);
+  this->reset();
+  auto owned = std::make_unique<store::Repo>();
+  owned->get(id);
+}
+=== include/store/count.h
+#pragma once
+
+namespace store {
+inline int size(int n) { return n; }
+
+class Printer {
+ public:
+  void format(int x) {}
+};
+}  // namespace store
+=== src/app/extra.cpp
+#include "store/count.h"
+
+int make();
+
+void run_extra(int id) {
+  store::Printer pr;
+  fmtlib::format(id);
+  auto w = make();
+  w.size();
+  store::size(id);
+  pr.format(id);
+}
+--- expect
+# 머리 파일 넣기 — 쓴 폴더 → include · src 뿌리
+src/legacy/crc.c 1 include/legacy/crc.h crc import import-path
+include/store/repo.h 3 include/store/item.h item import import-path
+src/store/repo.cc 1 include/store/repo.h repo import import-path
+src/app/handler.h 3 include/core/base.h base import import-path
+src/app/handler.h 4 include/store/repo.h repo import import-path
+src/app/handler.cpp 1 src/app/handler.h handler import import-path
+src/app/handler.cpp 2 include/legacy/crc.h crc import import-path
+# repo.cc: helper() 는 이 파일 안 것, Item() · new Repo() 는 넣은 머리 파일의 클래스
+src/store/repo.cc 7 include/store/item.h Item call imported
+src/store/repo.cc 12 include/store/repo.h Repo call imported
+# 클래스 몸 안 부름 reset() — 넣은 base.h 의 Base::reset
+# this 를 뺀 부모 메서드 부름 — bare=both 가 자기 클래스 · 부모를 먼저 본다(클래스 안 메서드는 imported 로 닿지 않는다)
+src/app/handler.h 9 include/core/base.h reset call inherited
+src/app/handler.cpp 9 include/store/item.h touch call typed-var-strict
+src/app/handler.cpp 10 include/store/item.h get call typed-var-strict
+# repo_ 는 handler.h 의 필드(unique_ptr<store::Repo>) — 같은 줄기 머리 파일의 변수 타입(header_vars)으로 Repo 의 get · find
+src/app/handler.cpp 8 src/store/repo.cc get call typed-var
+src/app/handler.cpp 11 src/store/repo.cc find call typed-var
+src/app/handler.cpp 12 src/store/repo.cc fmt call qualified
+src/app/handler.cpp 13 src/store/repo.cc Create call qualified
+src/app/handler.cpp 14 src/store/repo.cc get call typed-var-strict
+# C 머리 파일 원형 → C 몸(한 무리)
+src/app/handler.cpp 15 src/legacy/crc.c crc32 call imported
+# this->reset() — 밖에 쓴 Handler::handle 의 클래스는 머리 파일에 있다: 그 정의의 부모(owner_parents) Base 에서
+src/app/handler.cpp 18 include/core/base.h reset call inherited
+# make_unique<store::Repo>() 는 Repo 만들기, owned 의 타입도 Repo — get 은 Item · Repo 둘에 있지만 Repo 것
+src/app/handler.cpp 19 include/store/repo.h Repo call qualified
+src/app/handler.cpp 20 src/store/repo.cc get call typed-var-strict
+src/app/extra.cpp 1 include/store/count.h count import import-path
+# fmtlib:: 는 저장소에 없는 이름공간 — 변수가 아니니 같은 이름 메서드(Printer::format)로 잇지 않는다(qual_stop, 7 줄 없음)
+# w 는 타입을 모른다 — 이름공간 안 자유 함수 store::size 는 메서드가 아니라 과녁이 아니다(class_methods, 9 줄 없음)
+src/app/extra.cpp 10 include/store/count.h size call qualified
+# 지역 변수 store::Printer pr 의 타입(매개변수 타입은 읽지 않는다 — tags.scm 주석)
+src/app/extra.cpp 11 include/store/count.h format call typed-var-strict
+
+# --- .cpp 는 C++ 만 맡으니 C++ 표시(class · namespace · ::)가 없어도 읽는다(sniff 는 .h 처럼 여러 언어가 맡을 때만)
+=== src/plain.cpp
+#include "core/base.h"
+
+int answer(void) { return 42; }
+--- expect
+src/plain.cpp 1 include/core/base.h base import import-path
+
+# --- 이름공간 안 함수의 받는 쪽 없는 부름: 같은 이름공간의 다른 파일 함수는 self-type(확정, lang.json grades) ·
+#     그 이름을 이 함수에서 람다 변수로 정했으면 같은 이름 함수가 아니라 그 람다를 부르는 것이라 self-type-loose(짐작)
+=== include/ns/util.h
+#pragma once
+namespace ns {
+void helper(int x);
+void shadowed(int x);
+void run();
+}
+=== src/ns/util.cc
+#include "ns/util.h"
+namespace ns {
+void helper(int x) {}
+void shadowed(int x) {}
+}
+=== src/ns/run.cc
+#include "ns/util.h"
+void ns::run() {
+  helper(1);
+  auto shadowed = [](int v) { return v; };
+  shadowed(2);
+}
+--- expect
+src/ns/util.cc 1 include/ns/util.h util import import-path
+src/ns/run.cc 1 include/ns/util.h util import import-path
+src/ns/run.cc 3 src/ns/util.cc helper call self-type EXTRACTED
+src/ns/run.cc 5 src/ns/util.cc shadowed call self-type-loose INFERRED
+
+# --- 같은 이름의 담는 곳 없는 함수가 다른 파일에도 있으면(플랫폼별 변형) 이름공간 안 정의 하나만 보고 확정하지 않는다: self-type-loose(짐작)
+=== include/at/clang.h
+#pragma once
+inline void atomic_put(int *a, int v) { *a = v; }
+=== include/at/msvc.h
+#pragma once
+namespace at {
+inline void atomic_put(int *a, int v) { *a = v; }
+inline void atomic_only(int *a) { *a = 0; }
+}
+=== src/at/use.cc
+#include "at/msvc.h"
+namespace at {
+void run(int *p) {
+  atomic_put(p, 1);
+  atomic_only(p);
+}
+}
+--- expect
+src/at/use.cc 1 include/at/msvc.h msvc import import-path
+src/at/use.cc 4 include/at/msvc.h atomic_put call self-type-loose INFERRED
+src/at/use.cc 5 include/at/msvc.h atomic_only call self-type EXTRACTED
+
+# --- 대문자 매크로 한 줄 뒤 template: 문법이 그 매크로를 앞 선언의 타입으로 읽고 뒤 템플릿 함수 전체를 ERROR 로 삼켰다. 읽기 전에 그 줄을 비워
+#     clang.h 의 load 도 정의로 읽힌다 — 플랫폼 변형 둘(clang.h · msvc.h)이 모두 후보라 한쪽(msvc.h)으로 확정하지 않고 ambiguous. 같은 파일 뒤쪽 정의의 이름공간도 잃지 않는다
+=== include/mt/clang.h
+#pragma once
+namespace mt {
+inline void put(int *a) { *a = 1; }
+MT_IGNORE_ALIGNMENT_BEGIN
+template <typename T>
+inline T load(const volatile T *a, int mo) {
+  return *a;
+}
+template <typename T>
+inline void store(volatile T *a, T v) { *a = v; }
+MT_IGNORE_ALIGNMENT_END
+}
+=== include/mt/msvc.h
+#pragma once
+namespace mt {
+template <typename T>
+inline T load(const volatile T *a, int mo) { return *a; }
+}
+=== include/mt/atomic.h
+#pragma once
+#include "mt/clang.h"
+#include "mt/msvc.h"
+=== src/mt/use.cc
+#include "mt/atomic.h"
+namespace mt {
+int run(int *p) {
+  store(p, 1);
+  return load(p, 0);
+}
+}
+--- expect
+src/mt/use.cc 1 include/mt/atomic.h atomic import import-path
+src/mt/use.cc 4 include/mt/clang.h store call self-type EXTRACTED
+src/mt/use.cc 5 include/mt/clang.h load call ambiguous AMBIGUOUS
+src/mt/use.cc 5 include/mt/msvc.h load call ambiguous AMBIGUOUS
+include/mt/atomic.h 2 include/mt/clang.h clang import import-path
+include/mt/atomic.h 3 include/mt/msvc.h msvc import import-path
+
+# --- 시험 틀 매크로(TEST · TEST_F)는 정의가 아니다 — 이름공간 안의 그 몸 안 부름이 시험 이름의 메서드 안 부름(self-type)이 아니라 가져온 머리 파일의 함수로 간다
+=== util/coding.h
+#pragma once
+namespace store {
+bool ParseValue(int x);
+}
+=== util/coding.cc
+#include "util/coding.h"
+namespace store {
+bool ParseValue(int x) { return x > 0; }
+}
+=== util/coding_test.cc
+#include "util/coding.h"
+namespace store {
+TEST(Coding, Parse) {
+  ASSERT_TRUE(ParseValue(1));
+}
+TEST_F(CodingTest, Again) {
+  ParseValue(2);
+}
+}
+--- expect
+util/coding.cc 1 util/coding.h coding import import-path
+util/coding_test.cc 1 util/coding.h coding import import-path
+util/coding_test.cc 4 util/coding.cc:3 ParseValue call imported EXTRACTED
+util/coding_test.cc 7 util/coding.cc:3 ParseValue call imported EXTRACTED

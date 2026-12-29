@@ -1,0 +1,61 @@
+{
+  "grammar": "julia",
+  "exts": [
+    ".jl"
+  ],
+  "seps": [
+    "."
+  ],
+  "ident": "!",
+  "grades": {
+    "reexport": "EXTRACTED"
+  },
+  "twin_apart": true,
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "any",
+    "exts": [
+      ".jl"
+    ]
+  },
+  "module": {
+    "seps": [
+      "."
+    ],
+    "exts": [
+      ".jl"
+    ],
+    "by_def": true,
+    "by_path": true,
+    "roots": [
+      "src",
+      ""
+    ]
+  },
+  "func_values": {
+    "literal": [
+      "arrow_function_expression",
+      "function_definition"
+    ],
+    "peel": [
+      "parenthesized_expression"
+    ]
+  },
+  "value_once": true,
+  "value_block": [
+    "function_definition",
+    "macro_definition",
+    "struct_definition",
+    "let_statement",
+    "do_clause",
+    "for_statement",
+    "while_statement",
+    "quote_statement",
+    "quote_expression",
+    "arrow_function_expression",
+    "compound_statement"
+  ],
+  "note": "include(\"x.jl\") · include(joinpath(@__DIR__, \"x.jl\")) 를 쓴 파일 폴더에서 찾아 이름을 다 열고, using M · import M: f 의 M 은 module 정의 이름(.M 은 앞 점을 뗌)이나 src/M.jl 로 푼다. using 은 그 모듈 파일이 include 한 파일까지 3 단 연다. export 목록은 보지 않아 내보내지 않은 이름도 using 뒤 맨 부름으로 잇는다(imported, EXTRACTED — DataStructures.jl 에서는 imported 68 가운데 0). M.f() 는 그 모듈 파일 안에서만 찾아, 모듈이 include 한 다른 파일의 f 는 모듈 파일로만 잇는다(추정). 같은 모듈에 include 된 다른 파일의 함수는 그 이름이 저장소에 하나일 때 잇되 추정으로 둔다(unique-global — DataStructures.jl · StatsBase.jl · OrderedCollections.jl 의 1225 줄 가운데 126 줄을 열어 봐 틀림 0 이었지만, 아래 이름 목록을 그 세 저장소로 다듬었고 다듬는 데 쓰지 않은 Julia 저장소로는 재 보지 못했다. 재 보고 맞으면 grades 에 unique-global 한 줄을 더하면 확정이 된다). using M: f 로 이름을 적어 가져온 것이 M 이 include 한 파일에 있으면(reexport) 역시 확정한다(DataStructures.jl 220 · StatsBase.jl 107 줄 모두 가져온 이름 · 과녁 줄 · 하나뿐임을 글로 맞춰 봄, 70 줄은 눈으로도 봄, 틀림 0). 다중 디스패치(같은 이름 여러 메서드)는 가리지 못해 그 이름의 첫 정의 줄로 간다. Base.f(…) 로 넓힌 메서드는 정의로 읽지 않는다. 다만 import Base: size 뒤 size(w::W) = … 처럼 맨 이름으로 넓힌 메서드는 정의로 읽혀, 다른 파일의 size(x) 가 그리로 간다. 그래서 Base · Statistics · LinearAlgebra 가 내보내는 이름과 한두 글자 이름(map 처럼 함수를 받아 부르는 f(x))은 어느 길로 이었든 추정으로 내린다 — StatsBase.jl 의 확정 403 줄 · OrderedCollections.jl 75 줄이 내려갔다(sum(x) 가 가중치용 sum(w::AbstractWeights) 로 가던 줄 따위. 뽑아 본 36 줄 가운데 절반쯤은 맞는 줄이었다). 매크로 @weights 와 함수 weights 는 이름이 같아도 다른 것이라 @ 를 붙인 부름은 매크로로만, 안 붙인 부름은 함수로만 잇는다(twin_apart). 몸을 문법이 못 읽어 ERROR 로 풀린 함수는 머리에서 되찾는다(mal 의 EVAL 7). 저장소 하나에 꾸러미가 여럿인 모노레포에서는 재 보지 못했다."
+}

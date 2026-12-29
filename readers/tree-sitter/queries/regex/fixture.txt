@@ -1,0 +1,16 @@
+=== dates/iso.regex
+^(?<year>\d{4})-(?<month>\d\d)-(?<day>\d\d)$
+=== dates/repeat.regex
+(?<word>\w+)\s+\k<word>
+=== py/tag.regexp
+(?P<tag>[a-z]+)>.*</(?P=tag)>
+=== other/use.regex
+\k<year>-(?P=month)
+(a)(b)\1\2
+=== look/around.regex
+(?<=foo)bar(?<!baz)(?:x)(?=y)(?!z)
+--- expect
+# 정규식 파일은 서로 가져오지 않는다. 지도 선이 나오면 틀림이다
+# other/use.regex 의 \k<year> · (?P=month) 는 dates/iso.regex 의 같은 이름 묶음과 다른 정규식이다 — 줄 없음
+# dates/repeat.regex 의 \k<word> · py/tag.regexp 의 (?P=tag) 는 같은 파일 안이라 지도 선이 아니다 — 줄 없음
+# 번호 되짚기 \1 · \2 와 뒤쪽 보기 (?<=…) · (?<!…) 는 이름이 아니다 — 줄 없음

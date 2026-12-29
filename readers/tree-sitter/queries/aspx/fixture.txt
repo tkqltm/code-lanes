@@ -1,0 +1,77 @@
+=== Default.aspx
+<%@ Page Language="C#" MasterPageFile="~/Site.master" CodeBehind="Default.aspx.cs" Inherits="App.Web.DefaultPage" %>
+<%@ Import Namespace="App.Core" %>
+<%@ Import Namespace="System.Linq" %>
+<%@ Register TagPrefix="uc" TagName="Box" Src="~/controls/Box.ascx" %>
+<%@ Register TagPrefix="uc" TagName="Gone" Src="~/controls/Gone.ascx" %>
+<script src="js/app.js"></script>
+<script src="<%= Root %>js/app.js"></script>
+<script src="https://cdn.example.com/lib.js"></script>
+<script runat="server">
+    void Page_Load(object s, EventArgs e) { Helper.Run(); }
+</script>
+<uc:Box runat="server" ID="box1" />
+=== Default.aspx.cs
+namespace App.Web { public partial class DefaultPage { } }
+=== Site.master
+<%@ Master Language="C#" CodeFile="Site.master.cs" Inherits="App.Web.SiteMaster" %>
+<asp:ContentPlaceHolder ID="Main" runat="server" />
+=== Site.master.cs
+namespace App.Web { public partial class SiteMaster { } }
+=== controls/Box.ascx
+<%@ Control Language="C#" Codebehind="Box.ascx.cs" Inherits="App.Web.Box" %>
+<%@ Reference Control="../controls/Other.ascx" %>
+=== controls/Box.ascx.cs
+namespace App.Web { public partial class Box { } }
+=== controls/Other.ascx
+<%@ Control Language="C#" %>
+=== Core/Helper.cs
+namespace App.Core { public static class Helper { public static void Run() { } } }
+=== js/app.js
+var app = 1;
+=== Admin/Users.aspx
+<%@ Page Language="VB" MasterPageFile="~/Site.master" CodeBehind="Users.aspx.vb" Inherits="App.Web.Users" %>
+<%@ MasterType VirtualPath="~/Site.master" %>
+=== sub/app/Edit.aspx
+<%@ Page Language="C#" MasterPageFile="~/Edit.master" %>
+=== sub/app/Edit.master
+<%@ Master Language="C#" %>
+=== Api/Ping.ashx
+<%@ WebHandler Language="C#" Class="App.Api.Ping" CodeBehind="Ping.ashx.cs" %>
+using App.Core;
+public class Pong { public void Go() { Helper.Run(); } }
+=== Api/Ping.ashx.cs
+namespace App.Api { public class Ping { } }
+=== vb/Global.asax
+<%@ Application Language="VB" %>
+<script runat="server">
+    Sub Application_Start(ByVal sender As Object, ByVal e As EventArgs)
+        Run()
+    End Sub
+    Protected Sub Session_End(ByVal sender As Object, ByVal e As EventArgs)
+    End Sub
+</script>
+--- expect
+Default.aspx 1 Site.master Site import import-path
+Default.aspx 1 Default.aspx.cs Default import import-path
+# App.Core 이름공간을 둔 C# 파일이 하나뿐이라 그 파일로 잇는다(C# using 과 같다 — C# 질의가 함께 있을 때)
+? Default.aspx 2 Core/Helper.cs Helper import import-module
+# System.Linq 는 밖(C# 질의처럼), Gone.ascx 는 저장소에 없다 — 줄 없음
+Default.aspx 4 controls/Box.ascx Box import import-path
+Default.aspx 6 js/app.js app import import-path
+# 7줄: 경로에 <%= %> 가 끼어 글이 정해지지 않는다 — 줄 없음. 8줄 CDN 은 저장소 밖 — 줄 없음
+# <script runat="server"> 몸은 C# 으로 읽는다(C# 질의가 함께 있을 때)
+? Default.aspx 10 Core/Helper.cs Run call qualified
+# 12줄 <uc:Box> 태그는 읽지 않는다(Register 의 Src 줄로만 잇는다)
+Site.master 1 Site.master.cs Site import import-path
+controls/Box.ascx 1 controls/Box.ascx.cs Box import import-path
+controls/Box.ascx 2 controls/Other.ascx Other import import-path
+# Users.aspx.vb 는 저장소에 없다 — 줄 없음. ~/ 는 앱 뿌리이고 여기서는 저장소 뿌리와 같다
+Admin/Users.aspx 1 Site.master Site import import-path
+Admin/Users.aspx 2 Site.master Site import import-path
+# 앱 뿌리가 저장소 안 폴더(sub/app)면 ~/ 를 저장소 뿌리에서 못 찾고 경로 꼬리로만 맞힌다 — 짐작
+sub/app/Edit.aspx 1 sub/app/Edit.master Edit import import-suffix INFERRED
+Api/Ping.ashx 1 Api/Ping.ashx.cs Ping import import-path
+# .ashx · .asmx 의 C# 몸은 읽지 않는다(끼워 넣은 C# 줄의 등급을 aspx 쪽에서 낮출 수 없어서) — 맞는 부름이지만 못 낸다
+? Api/Ping.ashx 4 Core/Helper.cs Run call qualified
+# vb/Global.asax 의 VB.NET 몸은 클래스 밖 Sub 라 문법이 못 읽는다 — Application_Start · Session_End 이름만 정의로 나오고(이 표에는 정의가 없다), 안의 Run() 은 C# Helper.Run 으로 잇지 않는다

@@ -1,0 +1,85 @@
+=== force-app/main/default/classes/BaseService.cls
+public virtual class BaseService {
+    public void log(String msg) {}
+    public virtual void save() {}
+}
+=== force-app/main/default/classes/AccountRepo.cls
+public with sharing class AccountRepo {
+    public static void staticOne(Integer n) {}
+    public void persist(List<Account> rows) {}
+    public void debug(Object o) {}
+    public void query(String q) {}
+    public void put(String k, String v) {}
+    public void getSObjectType() {}
+}
+=== force-app/main/default/classes/AccountService.cls
+public with sharing class AccountService extends BaseService {
+    private AccountRepo repo = new AccountRepo();
+    public void run(List<Account> rows) {
+        repo.persist(rows);
+        accountrepo.STATICONE(1);
+        log('x');
+        super.save();
+        System.debug(rows);
+        Database.query('SELECT Id FROM Account');
+        Account a = new Account();
+        a.clone();
+        rows.size();
+        missingHelper();
+        cache.byName.put('a', 'b');
+        lookup('a').put('a', 'b');
+        Account.getSObjectType();
+    }
+}
+=== force-app/main/default/triggers/AccountTrigger.trigger
+trigger AccountTrigger on Account (before insert, after update) {
+    AccountRepo.staticOne(Trigger.new.size());
+    new AccountService().run(Trigger.new);
+    new AccountService().log('y');
+    new Http().persist(null);
+}
+=== src/cls/invoice.cls
+\NeedsTeXFormat{LaTeX2e}
+% This class is in the public domain.
+\ProvidesClass{invoice}
+\newcommand{\run}{AccountRepo.staticOne(1);}
+=== force-app/main/default/classes/Overloads.cls
+public class Overloads {
+    public static void info(String msg) {}
+    public static void info(LogMessage msg) {}
+    public static void info(String msg, Account a) {}
+    public static void info(String msg, Contact c) {}
+    public static void info(String msg, Account a, Contact c) {}
+    public static void once(String msg) {}
+}
+=== force-app/main/default/classes/UseOverloads.cls
+public class UseOverloads {
+    public void run(Account a, Contact c) {
+        Overloads.info('x');
+        Overloads.info('x', a);
+        Overloads.info('x', a, c);
+        Overloads.once('x');
+    }
+}
+--- expect
+force-app/main/default/classes/AccountService.cls 2 force-app/main/default/classes/AccountRepo.cls:1 AccountRepo call unique-global EXTRACTED
+force-app/main/default/classes/AccountService.cls 4 force-app/main/default/classes/AccountRepo.cls:3 persist call typed-var INFERRED
+# Apex 는 큰 · 작은 글자를 가리지 않는다
+force-app/main/default/classes/AccountService.cls 5 force-app/main/default/classes/AccountRepo.cls:2 STATICONE call qualified
+force-app/main/default/classes/AccountService.cls 6 force-app/main/default/classes/BaseService.cls:2 log call inherited
+force-app/main/default/classes/AccountService.cls 7 force-app/main/default/classes/BaseService.cls:3 save call inherited
+# 8 · 9줄 System.debug · Database.query 는 표준 것 — 저장소의 AccountRepo.debug · query 로 잇지 않는다
+# 10 · 11 · 12줄 Account 는 sObject(저장소에 클래스 없음), rows.size() 는 List — 줄 없음
+# 15 · 16 · 17줄 — 표준 타입 메서드 이름(put · getSObjectType)을 필드 · 부름 결과 · sObject 이름에 부른 것은 저장소의 같은 이름 메서드로 잇지 않는다
+force-app/main/default/triggers/AccountTrigger.trigger 2 force-app/main/default/classes/AccountRepo.cls:2 staticOne call qualified
+force-app/main/default/triggers/AccountTrigger.trigger 3 force-app/main/default/classes/AccountService.cls:1 AccountService call unique-global
+force-app/main/default/triggers/AccountTrigger.trigger 3 force-app/main/default/classes/AccountService.cls:3 run call qualified
+force-app/main/default/triggers/AccountTrigger.trigger 4 force-app/main/default/classes/AccountService.cls:1 AccountService call unique-global
+force-app/main/default/triggers/AccountTrigger.trigger 4 force-app/main/default/classes/BaseService.cls:2 log call qualified-parent
+# 5줄 new Http() 는 표준 클래스 — 저장소의 persist 로 잇지 않는다
+# src/cls/invoice.cls 는 LaTeX 클래스 파일 — Apex 낱말이 없어 읽지 않는다
+# 타입만 다른 겹이름은 어느 것인지 모르니 정의 줄 없이 파일까지만. 인자 수로 갈리는 것 · 하나뿐인 것은 정의 줄까지
+force-app/main/default/classes/UseOverloads.cls 3 force-app/main/default/classes/Overloads.cls:- info call overload-file EXTRACTED
+force-app/main/default/classes/UseOverloads.cls 4 force-app/main/default/classes/Overloads.cls:- info call overload-file EXTRACTED
+force-app/main/default/classes/UseOverloads.cls 5 force-app/main/default/classes/Overloads.cls:6 info call qualified
+force-app/main/default/classes/UseOverloads.cls 6 force-app/main/default/classes/Overloads.cls:7 once call qualified

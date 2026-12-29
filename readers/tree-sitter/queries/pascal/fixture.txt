@@ -1,0 +1,530 @@
+=== src/Logger.pas
+unit Logger;
+
+interface
+
+type
+  TLogger = class
+  public
+    procedure Write(const Msg: string);
+  end;
+
+procedure Info(const Msg: string);
+procedure Next;
+
+implementation
+
+procedure TLogger.Write(const Msg: string);
+begin
+  WriteLn(Msg);
+end;
+
+procedure Info(const Msg: string);
+begin
+  WriteLn('[info] ', Msg);
+end;
+
+procedure Next;
+begin
+  WriteLn('next');
+end;
+
+end.
+=== src/Base.pas
+unit Base;
+
+interface
+
+type
+  TBase = class
+  public
+    procedure Describe; virtual;
+  end;
+
+implementation
+
+uses Logger;
+
+procedure TBase.Describe;
+begin
+  Info('base');
+end;
+
+end.
+=== src/Shapes.pas
+unit Shapes;
+
+interface
+
+uses
+  SysUtils, Base;
+
+type
+  TSquare = class(TBase)
+  private
+    FSide: Integer;
+  public
+    constructor Create(ASide: Integer);
+    procedure Describe; override;
+    function Area: Integer;
+  end;
+
+implementation
+
+constructor TSquare.Create(ASide: Integer);
+begin
+  FSide := ASide;
+end;
+
+procedure TSquare.Describe;
+begin
+  inherited Describe;
+  WriteLn(IntToStr(Area));
+end;
+
+function TSquare.Area: Integer;
+begin
+  Result := FSide * FSide;
+end;
+
+end.
+=== src/Api.pas
+unit Api;
+
+interface
+
+type
+  IRepo = interface
+    procedure Save(const Id: Integer);
+  end;
+
+implementation
+
+end.
+=== src/Impl.pas
+unit Impl;
+
+interface
+
+uses Api;
+
+type
+  TRepo = class(TInterfacedObject, IRepo)
+    procedure Save(const Id: Integer); overload;
+    procedure Save(const Id: Integer; const Name: string); overload;
+  end;
+
+implementation
+
+procedure TRepo.Save(const Id: Integer);
+begin
+end;
+
+procedure TRepo.Save(const Id: Integer; const Name: string);
+begin
+end;
+
+end.
+=== src/App.dpr
+program App;
+
+uses
+  Api, Impl;
+
+var
+  R: IRepo;
+  T: TRepo;
+begin
+  R.Save(1);
+  T.Save(1);
+  T.Save(1, 'a');
+end.
+=== src/Main.dpr
+program Main;
+
+uses
+  Shapes, Logger;
+
+procedure Run(const Next: TProc);
+begin
+  Next();
+end;
+
+var
+  Sq: TSquare;
+  Log: TLogger;
+begin
+  Sq := TSquare.Create(3);
+  Sq.Describe;
+  Logger.Info('area');
+  Log.Write('done');
+  Info(IntToStr(Sq.Area));
+end.
+--- expect
+# uses — unit 이름 정의로(파일 이름 큰 · 작은 글자에 기대지 않는다). SysUtils 는 저장소 밖
+src/Base.pas 13 src/Logger.pas Logger import import-module
+src/Shapes.pas 6 src/Base.pas Base import import-module
+src/Main.dpr 4 src/Shapes.pas Shapes import import-module
+src/Main.dpr 4 src/Logger.pas Logger import import-module
+# uses 로 연 단위의 이름 — interface 절 선언을 거쳐 implementation 의 몸으로
+src/Base.pas 17 src/Logger.pas Info call imported
+src/Main.dpr 19 src/Logger.pas Info call imported
+# 단위 이름 · 클래스 이름 한정
+src/Main.dpr 17 src/Logger.pas Info call alias
+src/Main.dpr 15 src/Shapes.pas Create call qualified
+# 변수 타입(Sq: TSquare · Log: TLogger) — 괄호 없는 Sq.Area 도
+src/Main.dpr 16 src/Shapes.pas Describe call typed-var
+src/Main.dpr 18 src/Logger.pas Write call typed-var
+src/Main.dpr 19 src/Shapes.pas Area call typed-var
+# inherited Describe 는 부모(TBase)의 것 — 이 파일도 Describe 를 정의하지만 super_names 라 부모에서만 찾는다
+src/Shapes.pas 27 src/Base.pas Describe call inherited
+# 선언(proto)을 몸으로 넘길 때 같은 클래스 몸만 — IRepo.Save 는 TRepo.Save 몸으로 가지 않는다(proto_owner)
+src/Impl.pas 5 src/Api.pas Api import import-module
+src/App.dpr 4 src/Api.pas Api import import-module
+src/App.dpr 4 src/Impl.pas Impl import import-module
+src/App.dpr 10 src/Api.pas:7 Save call typed-var
+# 덮어쓰기(overload): 인자 수가 맞는 몸 — Save(Id) 15줄 · Save(Id, Name) 19줄
+src/App.dpr 11 src/Impl.pas:15 Save call typed-var
+src/App.dpr 12 src/Impl.pas:19 Save call typed-var
+# Next() 는 매개변수(콜백)라 Logger.Next 로 잇지 않는다 · WriteLn · IntToStr(밖) · Shapes.pas 의 Area(같은 파일)도
+
+# --- 아는 클래스 이름 길(qualified)은 과녁 unit 이 uses 에 보일 때만(qual_visible).
+#     Timer 는 Clock 을 uses 하지 않는다 — TStopwatch 는 밖(System.Diagnostics)의 것이라 Clock 으로 잇지 않는다
+=== src/Clock.pas
+unit Clock;
+
+interface
+
+type
+  TStopwatch = class
+  public
+    class function StartNew: TStopwatch; virtual; abstract;
+  end;
+
+implementation
+
+end.
+=== src/Timer.dpr
+program Timer;
+
+uses
+  System.Diagnostics, Shapes;
+
+begin
+  TStopwatch.StartNew;
+  TSquare.Create(2);
+end.
+--- expect
+src/Timer.dpr 4 src/Shapes.pas Shapes import import-module
+src/Timer.dpr 8 src/Shapes.pas Create call qualified EXTRACTED
+
+# --- uses 한 unit 이 같은 이름 별칭(TSquare = Shapes.TSquare;)으로 다시 내놓은 타입은 한 번 건너 보인다
+=== src/Facade.pas
+unit Facade;
+
+interface
+
+uses Shapes;
+
+type
+  TSquare = Shapes.TSquare;
+
+implementation
+
+end.
+=== src/Client.dpr
+program Client;
+
+uses Facade;
+
+begin
+  TSquare.Create(4);
+end.
+--- expect
+src/Facade.pas 5 src/Shapes.pas Shapes import import-module
+src/Client.dpr 3 src/Facade.pas Facade import import-module
+src/Client.dpr 6 src/Shapes.pas Create call qualified EXTRACTED
+
+# --- 문법이 unit 머리를 못 읽은 파일(uses 가 {$IF} 갈래마다 끝나 꾸러미 이름을 잘못 읽음)도 uses Store 는 파일 이름 Store.pas 로 찾는다(file_name, 경로 꼬리라 INFERRED).
+#     그래야 그 unit 의 클래스가 보인다
+=== src/Store.pas
+unit Store;
+
+{$IF DEFINED(FPC)}
+  {$MODE DELPHI}{$H+}
+{$ENDIF}
+
+interface
+
+uses
+{$IF DEFINED(FPC)}
+  Generics.Collections;
+{$ELSE}
+  System.Generics.Collections;
+{$ENDIF}
+
+type
+  TStore = class
+  public
+    class function Open: TStore;
+  end;
+
+implementation
+
+class function TStore.Open: TStore;
+begin
+  Result := nil;
+end;
+
+end.
+=== src/Shop.dpr
+program Shop;
+
+uses Store;
+
+begin
+  TStore.Open;
+end.
+--- expect
+src/Shop.dpr 3 src/Store.pas Store import import-suffix INFERRED
+src/Shop.dpr 6 src/Store.pas Open call qualified EXTRACTED
+=== src/Shop.Notice.pas
+unit Shop.Notice;
+
+interface
+
+uses
+{$IF DEFINED(FPC)}
+  Generics.Collections;
+{$ELSE}
+  System.Generics.Collections;
+{$ENDIF}
+
+type
+  TNotice = class
+  private
+    FCount: Integer;
+  public
+    class procedure Send(const AText: string);
+    procedure Close;
+  end;
+
+implementation
+
+class procedure TNotice.Send(const AText: string);
+begin
+end;
+
+procedure TNotice.Close;
+begin
+end;
+
+end.
+=== src/Shop.Front.pas
+unit Shop.Front;
+
+interface
+
+uses
+  Shop.Notice;
+
+procedure Tell;
+
+implementation
+
+procedure Tell;
+begin
+  TNotice.Send('open');
+  TNotice.Print('open');
+end;
+
+end.
+--- expect
+# uses 가 {$IF} 갈래마다 ; 로 끝나면 문법이 type 절을 낱말로 흩는다 — 낱말 차례(이름 = class)로 타입을 줍는다. 없는 TNotice.Print 는 잇지 않는다
+src/Shop.Front.pas 6 src/Shop.Notice.pas Shop import import-suffix INFERRED
+src/Shop.Front.pas 14 src/Shop.Notice.pas:23 Send call qualified EXTRACTED
+
+# --- 겹이름은 인자 수로: 이름 댄 클래스(T.F)의 같은 이름 가운데 이 인자 수를 받는 것. 기본값은 선언에만 적으므로 선언으로 견주고, 매개변수 수가 같은 몸으로 간다.
+#     괄호 없는 이름은 부름이 아니라 메서드를 넘긴 것일 수 있어(@T.F) 0 개를 받는 것이 없어도 확정을 내리지 않는다
+=== src/Fit.Pool.pas
+unit Fit.Pool;
+
+interface
+
+type
+  TFitPool = class
+  public
+    constructor Create; overload;
+    constructor Create(ASize: Integer; AMax: Integer = 8); overload;
+    class procedure Ring(A: Integer); overload;
+    class procedure Ring(A, B: Integer); overload;
+  end;
+
+implementation
+
+constructor TFitPool.Create;
+begin
+end;
+
+constructor TFitPool.Create(ASize: Integer; AMax: Integer);
+begin
+end;
+
+class procedure TFitPool.Ring(A: Integer);
+begin
+end;
+
+class procedure TFitPool.Ring(A, B: Integer);
+begin
+end;
+
+end.
+=== src/Fit.Use.pas
+unit Fit.Use;
+
+interface
+
+uses Fit.Pool;
+
+procedure FitAll;
+
+implementation
+
+procedure FitAll;
+var
+  P: TFitPool;
+  H: Pointer;
+begin
+  P := TFitPool.Create;
+  P := TFitPool.Create(4);
+  P := TFitPool.Create(4, 9);
+  TFitPool.Ring(1, 2);
+  H := @TFitPool.Ring;
+  TFitPool.Ring(1, 2, 3);
+end;
+
+end.
+--- expect
+src/Fit.Use.pas 5 src/Fit.Pool.pas Fit import import-module
+src/Fit.Use.pas 16 src/Fit.Pool.pas:16 Create call qualified EXTRACTED
+src/Fit.Use.pas 17 src/Fit.Pool.pas:20 Create call qualified EXTRACTED
+src/Fit.Use.pas 18 src/Fit.Pool.pas:20 Create call qualified EXTRACTED
+src/Fit.Use.pas 19 src/Fit.Pool.pas:28 Ring call qualified EXTRACTED
+src/Fit.Use.pas 20 src/Fit.Pool.pas:24 Ring call qualified EXTRACTED
+src/Fit.Use.pas 21 src/Fit.Pool.pas:24 Ring call qualified INFERRED
+
+# --- 매개변수 수를 잘못 아는 두 자리. ① 기본값만 {$IFDEF} 로 감싼 매개변수는 빼도 되는 매개변수다 — 수를 모른다고 보면 수를 아는 다른 겹이름으로 옮겨 간다.
+#     매개변수를 통째로 감싼 것(Cut)은 갈래마다 수가 달라 모르는 채로 둔다. ② 문법이 클래스를 놓치면(property Items; default; 뒤) 기본값을 적은 선언의 담는 곳을 잃는다 —
+#     몸보다 적게 넘긴 부름은 확정을 내리지 않고, 많게 넘긴 부름은 안 맞는다. 남은 것 가운데 받을 수 있는 몸이 하나면 그리로 간다
+=== src/Cond.Text.pas
+unit Cond.Text;
+
+interface
+
+type
+  TCondOpts = set of (oA, oB);
+
+function CondSwap(const A, B, C: string; UseSub: Boolean{$IFDEF DefParam} = False{$ENDIF}): string; overload;
+function CondSwap(const A, B, C: string; Options: TCondOpts): string; overload;
+procedure CondCut(const A: string{$IFDEF WIDE}; Len: Integer{$ENDIF}); overload;
+procedure CondCut(const A: string; From, Len: Integer); overload;
+
+implementation
+
+function CondSwap(const A, B, C: string; UseSub: Boolean{$IFDEF DefParam} = False{$ENDIF}): string;
+begin
+  Result := A;
+end;
+
+function CondSwap(const A, B, C: string; Options: TCondOpts): string;
+begin
+  Result := B;
+end;
+
+procedure CondCut(const A: string{$IFDEF WIDE}; Len: Integer{$ENDIF});
+begin
+end;
+
+procedure CondCut(const A: string; From, Len: Integer);
+begin
+end;
+
+end.
+=== src/Lost.Token.pas
+unit Lost.Token;
+
+interface
+
+type
+  TLostBase = class(TLostDict)
+  public
+    property Items; default;
+  end;
+
+  TLostToken = class
+  public
+    constructor Create(const Key: string; const Leeway: Cardinal = 300); overload;
+    constructor Create(const Key: string; const Leeway: Cardinal; const Name, Alg: string); overload;
+    class procedure Check(const Key: string); overload;
+    class procedure Check(const Key: string; const A, B: Integer; const C: Integer = 0); overload;
+  end;
+
+implementation
+
+constructor TLostToken.Create(const Key: string; const Leeway: Cardinal);
+begin
+end;
+
+constructor TLostToken.Create(const Key: string; const Leeway: Cardinal; const Name, Alg: string);
+begin
+end;
+
+class procedure TLostToken.Check(const Key: string);
+begin
+end;
+
+class procedure TLostToken.Check(const Key: string; const A, B: Integer; const C: Integer);
+begin
+end;
+
+end.
+=== src/Cond.Use.pas
+unit Cond.Use;
+
+interface
+
+uses Cond.Text, Lost.Token;
+
+procedure CondAll;
+
+implementation
+
+procedure CondAll;
+var
+  S: string;
+  T: TLostToken;
+begin
+  S := CondSwap('a', S, 'b', True);
+  S := CondSwap('a', S, 'b');
+  CondCut(S);
+  CondCut(S, 1, 2);
+  T := TLostToken.Create('secret');
+  T := TLostToken.Create('secret', 5, 'n', 'a');
+  T := TLostToken.Create('secret', 5, 'n', 'a', 0);
+  TLostToken.Check(S);
+  TLostToken.Check(S, 1, 2);
+end;
+
+end.
+--- expect
+src/Cond.Use.pas 5 src/Cond.Text.pas Cond import import-module
+src/Cond.Use.pas 5 src/Lost.Token.pas Lost import import-suffix INFERRED
+src/Cond.Use.pas 16 src/Cond.Text.pas:15 CondSwap call imported EXTRACTED
+src/Cond.Use.pas 17 src/Cond.Text.pas:15 CondSwap call imported EXTRACTED
+src/Cond.Use.pas 18 src/Cond.Text.pas:25 CondCut call imported EXTRACTED
+src/Cond.Use.pas 19 src/Cond.Text.pas:29 CondCut call imported EXTRACTED
+src/Cond.Use.pas 20 src/Lost.Token.pas:21 Create call qualified EXTRACTED
+src/Cond.Use.pas 21 src/Lost.Token.pas:25 Create call qualified EXTRACTED
+src/Cond.Use.pas 22 src/Lost.Token.pas:21 Create call qualified INFERRED
+src/Cond.Use.pas 23 src/Lost.Token.pas:29 Check call qualified EXTRACTED
+src/Cond.Use.pas 24 src/Lost.Token.pas:33 Check call qualified EXTRACTED

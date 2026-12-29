@@ -1,0 +1,52 @@
+=== app/src/appInclude.dbd
+# 같은 폴더의 파일과 다른 폴더의 파일
+include "base.dbd"
+include "devFoo.dbd"
+include "missing.dbd"
+# include "commented.dbd"
+registrar("fooRegister")
+=== app/src/devFoo.dbd
+device(ai, INST_IO, devAiFoo, "foo")
+driver(drvFoo)
+=== base/dbd/base.dbd
+include "menuGlobal.dbd"
+menu(menuScan) {
+    choice(menuScanPassive, "Passive")
+    choice(menuScanEvent, "Event")
+}
+recordtype(foo) {
+    include "dbCommon.dbd"
+    field(VAL, DBF_DOUBLE) {
+        prompt("Value")
+    }
+}
+=== base/dbd/menuGlobal.dbd
+breaktable(typeKdegF) {
+    0.0 32.0
+}
+=== a/ipacInclude.dbd
+driver(drvIpac)
+=== b/ipacInclude.dbd
+driver(drvIpac)
+=== app/src/two.dbd
+include "ipacInclude.dbd"
+=== app/Db/foo.db
+record(ai, "plain:rec") {
+    alias("plain:alias")
+    field(INP, "other:rec NPP")
+    field(DESC, "base.dbd")
+}
+record(ai, "$(P)$(R)Read") {
+    field(FLNK, "$(P)$(R).PROC")
+}
+alias("plain:rec", "plain:alias2")
+alias("plain:rec", "bad.NAME")
+--- expect
+app/src/appInclude.dbd 2 base/dbd/base.dbd base import import-suffix INFERRED
+app/src/appInclude.dbd 3 app/src/devFoo.dbd devFoo import import-path EXTRACTED
+# 같은 이름 파일이 두 폴더에 있으면 어느 것인지 모른다(둘 다 AMBIGUOUS)
+app/src/two.dbd 1 a/ipacInclude.dbd ipacInclude import import-many AMBIGUOUS
+app/src/two.dbd 1 b/ipacInclude.dbd ipacInclude import import-many AMBIGUOUS
+base/dbd/base.dbd 1 base/dbd/menuGlobal.dbd menuGlobal import import-path EXTRACTED
+# 이으면 안 되는 것: 없는 파일(missing.dbd · dbCommon.dbd 는 빌드 때 만들어진다) · 주석 줄 ·
+# 필드 값 글(DESC "base.dbd")은 가져오기가 아니다

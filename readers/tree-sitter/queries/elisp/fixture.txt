@@ -1,0 +1,113 @@
+=== lisp/app-util.el
+;;; app-util.el --- helpers
+(defun app-util-log (msg)
+  (message "%s" msg))
+
+(defmacro app-util-with (&rest body)
+  `(progn ,@body))
+
+(defun value (x) x)
+
+(cl-defun app-util-join (a &key b)
+  (list a b))
+
+(provide 'app-util)
+=== lisp/app-extra.el
+(require 'app-util)
+
+(defun app-extra-run ()
+  (app-util-log "extra"))
+
+(provide 'app-extra)
+=== lisp/app-far.el
+(defun app-far-fn () nil)
+(defun app-far-other () nil)
+(provide 'app-far)
+=== lisp/app.el
+(require 'cl-lib)
+(require 'app-extra)
+(declare-function app-far-fn "app-far" (a b))
+
+(defun app-run (items)
+  "Run ITEMS."
+  (interactive)
+  (let ((value (app-extra-run))
+        (other 1))
+    (dolist (item items)
+      (app-util-log item))
+    (app-util-with
+     (mapcar #'app-util-log items))
+    (cond ((null value) (app-util-join 1))
+          (other (app-far-fn)))
+    (app-far-other)
+    '(app-extra-run nil)
+    (message "done")))
+
+(define-minor-mode app-mode "App mode.")
+=== lisp/app-macro.el
+(require 'app-util)
+
+(defmacro app-macro-log (msg)
+  `(app-util-log ,msg))
+
+(defun app-macro-data (x)
+  (list :version `(app-util . "1.0")
+        (pcase x
+          (`(value ,v) v))))
+=== test/app-test.el
+(require 'app)
+
+(ert-deftest app-test-run ()
+  (app-run nil)
+  (app-mode 1))
+=== lisp/app-ver.el
+(defun app-version< (n)
+  n)
+
+(defun app-version ()
+  "1.0")
+
+(provide 'app-ver)
+=== lisp/app-ver-use.el
+(require 'app-ver)
+
+(app-version)
+(app-version< "2")
+--- expect
+lisp/app-extra.el 1 lisp/app-util.el app-util import import-module
+lisp/app-extra.el 4 lisp/app-util.el:2 app-util-log call imported
+lisp/app.el 2 lisp/app-extra.el app-extra import import-module
+lisp/app.el 3 lisp/app-far.el app-far import import-path
+lisp/app.el 8 lisp/app-extra.el:3 app-extra-run call imported
+# (value …) 는 let 의 묶기이지 app-util 의 value 를 부르는 것이 아니다. (item items) 도 묶기
+lisp/app.el 11 lisp/app-util.el:2 app-util-log call imported
+lisp/app.el 12 lisp/app-util.el:5 app-util-with call imported
+lisp/app.el 13 lisp/app-util.el:2 app-util-log call imported
+# (other (app-far-fn)) 의 other 는 cond 갈래의 시험 값이지 부름이 아니다
+lisp/app.el 14 lisp/app-util.el:10 app-util-join call imported
+lisp/app.el 15 lisp/app-far.el:1 app-far-fn call item
+# require 하지 않은 정의는 추정
+lisp/app.el 16 lisp/app-far.el:2 app-far-other call unique-global INFERRED
+# '(app-extra-run nil) 은 글자 그대로 — 줄 없음
+lisp/app-macro.el 1 lisp/app-util.el app-util import import-module
+lisp/app-macro.el 4 lisp/app-util.el:2 app-util-log call imported
+# `(app-util . "1.0") 은 글자 자료, `(value ,v) 는 pcase 꼴 — 줄 없음
+test/app-test.el 1 lisp/app.el app import import-module
+test/app-test.el 4 lisp/app.el:5 app-run call imported
+test/app-test.el 5 lisp/app.el:20 app-mode call imported
+# 이름 끝의 < 를 떼면 app-version 이 app-version< 의 정의로 간다
+lisp/app-ver-use.el 1 lisp/app-ver.el app-ver import import-module
+lisp/app-ver-use.el 3 lisp/app-ver.el:4 app-version call imported
+lisp/app-ver-use.el 4 lisp/app-ver.el:1 app-version< call imported
+
+# --- defvar · defcustom · defconst 변수는 값(const)으로 읽지만, 값 없는 (defvar x) 는 다른 파일 것을 알리는 선언이라 읽지 않는다 — (defvar hmode) 뒤 (hmode 1) 부름이 다른 파일 함수로 닿는다
+=== flags/mode.el
+(define-minor-mode hmode "doc" :lighter " h")
+(defcustom hmode-delay 3 "doc" :type 'integer)
+=== flags/user.el
+(defvar hmode)
+(defvar hmode-count 0)
+(defun hmode-start ()
+  (hmode 1))
+--- expect
+flags/user.el 4 flags/mode.el:1 hmode call unique-global

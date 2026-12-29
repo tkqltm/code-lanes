@@ -1,0 +1,56 @@
+=== rt/alloc.ll
+%struct.Obj = type { i32, ptr }
+@counter = global i32 0
+
+define ptr @rt_alloc(i64 %n) {
+  %p = call ptr @malloc(i64 %n)
+  ret ptr %p
+}
+
+define void @log_msg() {
+  ret void
+}
+
+declare ptr @malloc(i64)
+=== src/main.ll
+%struct.Obj = type { i32, ptr }
+@counter = external global i32
+
+declare ptr @rt_alloc(i64)
+
+define internal i32 @helper(i32 %x) {
+  ret i32 %x
+}
+
+define i32 @main() personality ptr @__gxx_personality_v0 {
+entry:
+  %o = call ptr @rt_alloc(i64 16)
+  %h = tail call i32 @helper(i32 1)
+  call void @log_msg()
+  invoke void @rt_alloc(i64 8) to label %ok unwind label %bad
+ok:
+  %v = load i32, ptr @counter
+  ret i32 %v
+bad:
+  %lp = landingpad { ptr, i32 } cleanup
+  ret i32 0
+}
+
+declare i32 @__gxx_personality_v0(...)
+=== tests/a.ll
+define i32 @src(i32 %x) {
+  %r = call i32 @tgt(i32 %x)
+  ret i32 %r
+}
+=== tests/b.ll
+define i32 @tgt(i32 %x) {
+  ret i32 %x
+}
+--- expect
+# LLVM IR 파일은 저마다 한 모듈이라 다른 파일을 가리키는 글이 없다(여러 .ll 을 묶는 것은 llvm-link 같은 파일 밖 도구가 정한다).
+# 그래서 아래는 모두 이으면 안 된다 — 기대 줄이 없다:
+# - main.ll 의 declare @rt_alloc 과 그 부름(call · invoke) → alloc.ll 의 define @rt_alloc
+# - main.ll 이 선언 없이 부른 @log_msg → alloc.ll 의 define @log_msg
+# - 같은 이름 타입 %struct.Obj · 전역 @counter
+# - 시험 파일 a.ll 의 @tgt 부름 → 다른 시험 파일 b.ll 의 @tgt (표본 alive2 처럼 시험마다 따로인 모듈)
+# 같은 파일 안 부름(@helper · @malloc)은 지도 선이 아니라 defs --local 로만 나온다.

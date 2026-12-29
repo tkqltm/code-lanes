@@ -1,0 +1,29 @@
+=== lib/vec.fpcore
+; 이름 있는 FPCore 둘과 이름 없는 것 하나
+(FPCore vec-add ((a n) (b n))
+ (tensor ([i n]) (+ (ref a i) (ref b i))))
+
+(FPCore dot ((a n) (b n))
+ :name "dot product"
+ (for ([i n]) ([s 0 (+ s (* (ref a i) (ref b i)))]) s))
+
+(FPCore (x)
+ :name "anonymous"
+ :precision (float 15 256)
+ (sqrt x))
+=== bench/use.fpcore
+; 다른 파일의 이름 있는 FPCore 와 같은 이름 — FPCore 는 파일 사이에 가져오기가 없어 잇지 않는다
+(FPCore (x y)
+ :name "uses dot from another file"
+ :pre (and (< 0 x) (< 0 y))
+ (dot x y))
+
+(FPCore helper (x) (* x 2))
+
+(FPCore main (x)
+ (let ([y (helper x)])
+  (vec-add y y)))
+--- expect
+# 이으면 안 되는 것: bench/use.fpcore 의 (dot x y) · (vec-add y y) 는 lib/vec.fpcore 의 같은 이름 정의로 가지 않는다(파일 사이 가져오기가 없다).
+# (helper x) 는 같은 파일 부름이라 쓰임 표(sites)에 나오지 않는다. 이름 없는 FPCore 의 :name "dot product" · "anonymous" 는 정의가 아니다.
+# sqrt · + · * · ref · and · < 는 표준 연산이라 부름이 아니다. :precision (float 15 256) 의 float 는 속성 값이라 부름이 아니다.

@@ -1,0 +1,22 @@
+{
+  "grammar": "agentica",
+  "exts": [
+    ".agc"
+  ],
+  "seps": [
+    "."
+  ],
+  "ident": "?!",
+  "scope": "file",
+  "qual_visible": true,
+  "path": {
+    "exts": [
+      ".agc"
+    ],
+    "prefix_map": {
+      "std/": "/../std/",
+      "pkg/": "/../pkg/"
+    }
+  },
+  "note": "import A from \"x\" · import {f, g as h} from \"x\" 를 쓴 파일 폴더의 x.agc 로 풀고(\"../a/b\" 도 같음), A.f(…) · 괄호 없는 A.f · &A.f · A.T(…) 를 그 파일 맨 위의 f · T 로, 고른 이름 f(…) · T(…) · &f 를 그 파일의 정의로 잇는다. std/… 는 실행 파일에 박힌 표준 라이브러리, pkg/… 는 agc_libs · 꾸러미라 잇지 않는다(옆 폴더의 std/ · pkg/ 가 같은 이름이어도 — 그 파일은 표준 라이브러리를 가리지 못한다). 확장자를 붙인 경로(\"lib.agc\") · 마지막 조각에 점이 있는 경로 · / 로 끝나는 경로는 CHECK-IMPORT-PATH 오류라 가져오기로 잡지 않는다. 사용자 메서드가 없는 언어라 값.m(…) · 값&.m(…) 은 내장 메서드나 Fn 칸 부름으로 보고 잡지 않는다. 세 조각 A.B.f · A.B.C(…)(가져온 파일의 module 블록 · enum 값)는 잡지 않는다. module Name … end 는 담는 곳이라 안의 def 는 Name.f 로만 닿고, A.f 는 그 파일 맨 위 f 로 간다. 단 언어가 막는 코드(블록이 파일 이름을 다시 쓰거나(CHECK-SHADOWED-NAME) 이름이 블록 안에만 있을 때(CHECK-IMPORT-NAME))에서는 A.f · 고른 이름 f(…)가 블록 안 정의로 확정 줄을 그을 수 있다 — 풀이 코드가 블록 안 정의도 후보로 보고 같은 이름이 둘이면 앞에 나온 것으로 가기 때문이다(표본 1,695 파일에는 이런 줄이 없었다). 이름 끝 ? · ! 는 이름이다(is? · unwrap!). 한계: import {g as h} 로 바꿔 묶은 이름의 부름 h(…)는 풀이 코드가 바꾸기 전 이름 g 로 찾지 않아 파일까지만(item-file, 짐작) 잇는다. export A.f 로 다시 내보낸 이름을 이 파일에서 가져와 부르면 몸이 있는 파일이 아니라 다시 내보낸 파일까지만(alias-file · item-file, 짐작) 잇는다. 잰 값(12-15 에이전트 검사, agentica 표본 9019126): 그은 줄 11,620(확정 11,576) — alias 9,543 · import-path 1,987 · item 46 은 스크립트로 모든 줄을 원문과 맞춤(가져오기 경로가 그 파일로 풀리고 그 파일 맨 위에 그 이름 정의가 있음, 여러 줄 import 6 줄은 손으로) 틀림 0, 무작위 30 줄씩 손으로 봄 틀림 0. item-file 23 줄(바꿔 묶은 이름 22 · 상수를 함수처럼 부른 오류 시험 자료 1)은 모두 그 이름의 정의가 있는 파일로 감. alias-file 21 줄은 다시 내보낸 파일로 감 11 · 일부러 틀린 이름을 쓴 시험 자료(suggest-* · nope)라 없는 이름 9(틀림) · 상수를 함수처럼 부른 오류 시험 자료 1. 못 읽은 파일 17/1,695(저장소의 .agc 1,699 가운데 deps/ 폴더 3 개는 읽개가 늘 건너뛰고, 제어 글자가 든 tests/fixtures/vm/string-inspect.agc 1 개는 맡는 언어가 없다) — 5 개는 이름에 lex-error · parse-error 가 든 일부러 틀린 시험 자료, 나머지 12 개(comptime-* 6 · host-type · expansion-limit · duplicate-declaration · wrong-kind-* 2 · std-queue-embedded/std/queue.agc)는 까닭 확인 못 함."
+}

@@ -1,0 +1,27 @@
+=== disk/hello.ibas
+10 D$ = ""
+20 PRINT D$;"CHAIN NEXT"
+30 PRINT D$;"OPEN NEXT"
+40 PRINT "CHAIN NEXT"
+50 PRINT D$;"RUN MISSING"
+60 PRINT D$;"RUN NEXT,D2"
+70 REM CHAIN NEXT
+80 GOSUB 100
+90 END
+100 RETURN
+=== disk/NEXT.ibas
+10 PRINT "run hello"
+20 PRINT "HELLO"
+=== disk/menu.bas
+10 PRINT CHR$(4);"RUN NEXT"
+=== other/hello.ibas
+10 PRINT "CHAIN NEXT"
+--- expect
+# (줄 칸은 파일의 줄 차례다 — BASIC 줄 번호가 아니다) 20 줄 DOS 명령 PRINT D$;"CHAIN NEXT" 는 같은 폴더의 프로그램 NEXT(디스크 이름 → 파일 NEXT.ibas)를 불러 이어 돈다
+disk/hello.ibas 2 disk/NEXT.ibas NEXT import import-path INFERRED
+# 글 안에 Ctrl-D 를 바로 쓴 꼴, 작은 글자 run 도 같다
+disk/NEXT.ibas 1 disk/hello.ibas hello import import-path INFERRED
+# 잇지 않음: 30 OPEN(데이터 파일), 40 Ctrl-D 도 글 변수도 없는 PRINT "CHAIN NEXT"(화면에 찍는 글), 50 없는 파일,
+# 60 ,D2 같은 드라이브 · 슬롯 덧붙임, 70 REM, 80 GOSUB 100(줄 번호)
+# disk/menu.bas 는 Applesoft 쪽 확장자라 이 언어가 맡지 않는다
+# other/hello.ibas 의 CHAIN NEXT 는 같은 폴더에 NEXT 가 없다 — 다른 폴더(disk/NEXT.ibas)로 잇지 않는다

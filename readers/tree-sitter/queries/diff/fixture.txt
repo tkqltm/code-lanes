@@ -1,0 +1,52 @@
+=== src/a.c
+int a;
+=== src/new_name.c
+int n;
+=== lib/vendor/util.c
+int u;
+=== changes/fix.patch
+diff --git a/src/a.c b/src/a.c
+index 111..222 100644
+--- a/src/a.c
++++ b/src/a.c
+@@ -1 +1 @@
+-int b;
++int a;
+diff --git a/src/old_name.c b/src/new_name.c
+similarity index 100%
+rename from src/old_name.c
+rename to src/new_name.c
+diff --git a/src/util.c b/src/util.c
+--- a/src/util.c
++++ b/src/util.c
+@@ -1 +1 @@
+-x
++y
+diff --git a/src/gone.c b/src/gone.c
+deleted file mode 100644
+--- a/src/a.c
++++ /dev/null
+@@ -1 +0,0 @@
+-int g;
+=== README.md
+# x
+=== changes/external.patch
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -1 +1 @@
+-a
++b
+=== changes/plain.diff
+--- a/src/a.c	2020-01-01 00:00:00
++++ b/src/a.c	2020-01-02 00:00:00
+@@ -1 +1 @@
+-int b;
++int a;
+--- expect
+changes/fix.patch 4 src/a.c a import import-path INFERRED
+changes/fix.patch 11 src/new_name.c new_name import import-path INFERRED
+# 12~17줄 src/util.c 는 저장소 뿌리에 없다(lib/vendor/util.c 와 끝 이름만 같음) — 줄 없음. 23줄 /dev/null — 줄 없음
+# external.patch — 밖 프로젝트 패치의 README.md 는 저장소 뿌리의 README.md 로 잇지 않는다(줄 없음)
+# 빈틈: diff -u · svn 머리의 탭 + 시각이 이름에 붙어 못 푼다
+? changes/plain.diff 2 src/a.c a import import-path

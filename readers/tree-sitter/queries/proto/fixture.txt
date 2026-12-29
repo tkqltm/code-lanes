@@ -1,0 +1,53 @@
+=== proto/acme/common/v1/money.proto
+syntax = "proto3";
+package acme.common.v1;
+
+message Money {
+  string currency = 1;
+  int64 units = 2;
+}
+=== proto/acme/shop/v1/order.proto
+syntax = "proto3";
+package acme.shop.v1;
+
+import "acme/common/v1/money.proto";
+import "google/protobuf/timestamp.proto";
+
+message Order {
+  string id = 1;
+  acme.common.v1.Money total = 2;
+  google.protobuf.Timestamp created_at = 3;
+  repeated Item items = 4;
+
+  message Item {
+    string sku = 1;
+    acme.common.v1.Money price = 2;
+  }
+}
+=== proto/acme/shop/v1/service.proto
+syntax = "proto3";
+package acme.shop.v1;
+
+import "acme/shop/v1/order.proto";
+
+message GetOrderRequest {
+  string id = 1;
+}
+
+service OrderService {
+  rpc GetOrder(GetOrderRequest) returns (Order);
+  rpc ListItems(GetOrderRequest) returns (stream Order.Item);
+}
+--- expect
+# protoc -I proto 처럼 proto/ 뿌리에서 찾는다
+proto/acme/shop/v1/order.proto 4 proto/acme/common/v1/money.proto money import import-path
+# google/protobuf/timestamp.proto 는 저장소 밖 — 줄 없음(10줄 Timestamp 도)
+# 꾸러미로 한정한 타입(acme.common.v1.Money) — 그 꾸러미 파일에서 찾는다(qualified)
+proto/acme/shop/v1/order.proto 9 proto/acme/common/v1/money.proto Money call qualified
+# Item(11줄)은 같은 파일 안 메시지 — 줄 없음
+proto/acme/shop/v1/order.proto 15 proto/acme/common/v1/money.proto Money call qualified
+proto/acme/shop/v1/service.proto 4 proto/acme/shop/v1/order.proto order import import-path
+# GetOrderRequest 는 같은 파일 — 줄 없음
+proto/acme/shop/v1/service.proto 11 proto/acme/shop/v1/order.proto Order call imported
+# Order.Item — 메시지 안 메시지는 담는 메시지 이름으로 찾는다(qualified)
+proto/acme/shop/v1/service.proto 12 proto/acme/shop/v1/order.proto Item call qualified

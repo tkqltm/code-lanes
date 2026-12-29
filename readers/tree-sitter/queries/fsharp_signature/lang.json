@@ -1,0 +1,21 @@
+{
+  "grammar": "fsharp_signature",
+  "family": "dotnet",
+  "exts": [
+    ".fsi"
+  ],
+  "seps": [
+    "."
+  ],
+  "ident": "'",
+  "keep_ends": true,
+  "scope": "file",
+  "open_import": true,
+  "module": {
+    "seps": [
+      "."
+    ],
+    "by_def": true
+  },
+  "note": "F# 서명 파일(.fsi). val · member · type 선언을 몸통 없는 정의(proto)로만 두고, 이름이 같은 몸통이 한 파일(.fs)에만 있으면 그리로 잇는다. module · namespace 는 일부러 정의로 두지 않는다 — 두면 open M 이 .fs 와 .fsi 두 파일로 풀려 모든 부름이 후보 둘(ambiguous)이 된다. open X 는 가져오기 줄로 푼다. 못 하는 것: 서명 안의 타입 이름 쓰임(부름이 아니다)."
+}

@@ -1,0 +1,40 @@
+=== index.hbs
+{{!< default}}
+{{> "post-card"}}
+{{> post-card size="s"}}
+{{#> layout}}<p>몸</p>{{/layout}}
+{{> (whichPartial) }}
+{{> nope}}
+{{#*inline "sidebar"}}<p>옆</p>{{/inline}}
+{{> sidebar}}
+{{img_url feature_image size="s"}} {{t "post-card"}}
+=== default.hbs
+<html>{{{body}}}</html>
+=== layout.hbs
+<main>{{> @partial-block}}</main>
+=== post.hbs
+글
+=== partials/post-card.hbs
+{{> "icons/lock"}}
+{{> icons/lock}}
+{{> "post"}}
+{{> ../post title="x"}}
+=== partials/icons/lock.hbs
+<svg></svg>
+--- expect
+# {{!< default}} 은 Ghost 의 틀 지정 — 주석 노드 안 글이라 질의로 이름을 뗄 수 없다
+? index.hbs 1 default.hbs default import import-path
+# 조각 틀 이름은 쓴 파일 폴더가 아니라 partials/ → 뿌리에서 찾는다
+index.hbs 2 partials/post-card.hbs post-card import import-path
+index.hbs 3 partials/post-card.hbs post-card import import-path
+index.hbs 4 layout.hbs layout import import-path
+# (식)으로 만든 이름 · 없는 파일 · 같은 파일의 inline 틀 sidebar · 도우미 img_url · t 와 그 글 인자는 줄 없음
+# @partial-block 은 Handlebars 것이라 줄 없음
+# partials/ 안에서 쓴 "icons/lock" 도 partials/ 기준(쓴 파일 폴더 기준이 아니다)
+partials/post-card.hbs 1 partials/icons/lock.hbs lock import import-path
+# / 를 쓴 맨 이름(따옴표 없음)은 Handlebars 에서 맞는 쓰임이지만 이 문법이 못 읽는다(ERROR) — 잘린 이름 icons 로 긋지 않게 잡지 않는다
+? partials/post-card.hbs 2 partials/icons/lock.hbs lock import import-path
+# "post" 는 partials/post.hbs 가 없어 뿌리의 post.hbs 로(뿌리 차례)
+partials/post-card.hbs 3 post.hbs post import import-path
+# ./ · ../ 로 시작하면 쓴 파일 폴더 기준
+partials/post-card.hbs 4 post.hbs post import import-path

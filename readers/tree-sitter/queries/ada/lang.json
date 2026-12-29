@@ -1,0 +1,13 @@
+{
+  "grammar": "ada",
+  "exts": [".ads", ".adb", ".ada"],
+  "seps": ["."],
+  "scope": "file",
+  "case_insensitive": true,
+  "overload": true,
+  "overload_decl": true,
+  "decl_unsure": [".ads", ".adb"],
+  "arity": { "kinds": ["parameter_specification", "parameter_association", "if_expression", "case_expression", "quantified_expression", "declare_expression"], "opt": [":="], "group": { "parameter_specification": "identifier" }, "not_under": ["generic_instantiation"], "recv_first": true },
+  "module": { "seps": ["."], "by_def": true },
+  "note": "with A.B 를 명세(.ads)의 꾸러미 이름으로 푼다(파일 이름에 기대지 않는다). with 는 A.B.F 꼴만, use A.B 는 이름을 연다. 명세의 선언(proto)으로 찾은 부름은 같은 이름 몸이 한 파일에만 있으면 .adb 로 간다(흔한 이름은 명세에 남는다). 자식 꾸러미 몸의 Parent.F 는 부모 명세에서 찾는다. 인자 없는 부름(F;  X := F;)은 이름만이라 F; 꼴 문장 말고는 못 본다. 타입 바꾸기 T (X) · 배열 A (I) 는 부름 꼴이지만 타입 · 변수는 부를 정의가 아니라 잇지 않는다. 명세의 with 가 몸에도 걸리는 것, use 의 줄인 이름(부모 안에서 쓴 use Sibling), 겹쳐 쓴 이름(overload)의 타입 가리기, obj.Op 앞붙임 부름은 못 푼다. 잘못 잇는 것: use 로 연 것이 파일 안에 든 꾸러미(use Alire.Directories.Operators)면 그 파일의 이름을 다 열어, Ada.Directories 의 Full_Name · Exists 같은 부름이 그 파일로 간다(alire imported 102 줄 가운데 6). 한정어는 마지막 조각만 꾸러미 이름과 견주어, 필드를 거친 This.Hashes.Clear · 밖 라이브러리 CLIC.Config.Edit.Set 이 같은 짧은 이름 꾸러미(Alire.Builds.Hashes · Alire.Settings.Edit)로 간다(qualified 596 줄 가운데 14 쯤). 같은 인자 수 겹이름은 인자 수만으로 가리지 못한다 — 인자 수가 맞는 선언은 같은 파일 몸(private 쪽 식 함수)에 밀리지 않고 앞 줄(공개 선언)을 고른다(overload_decl). 12-10 alire: EXTRACTED 158 줄의 정의 줄만 바뀌고 과녁 파일은 그대로 — 다른 겹이름 식 함수에서 맞는 공개 선언으로 53(Errors.Set (글) 39 · Errors.Wrap (글, 글) 11 · Platform_Deployer (Origin) 2 · Configurations.Image 1), 같은 겹이름의 private 완성에서 그 공개 선언으로 68(맞고 틀림은 그대로), 둘 다 틀림 34(Errors.Get (E) 31 — 맞는 것은 42줄 Exception_Occurrence 쪽 · Image 3), 새로 틀림 3(Already_Installed (Origin) · Bool.Key (Labels) · Platform_Deployer (String) — 앞 줄 다른 겹이름 선언으로). 선언에서 몸(.adb)으로 넘어갈 때 같은 인자 수 몸이 여럿이면 첫 몸으로 가는 것(alire 10 줄, 대개 다른 겹이름 몸)은 바꾸지 않았다. 12-15 decl_unsure: 몸을 두고 선언에서 멈춘 부름(짝 .adb 에 그 이름의 몸이 있음)과 renames 선언으로 간 부름(제 명세에서 끝낸 이름을 바꿔 부른 것은 그대로)은 INFERRED. hac 4f5f70d 손채점 100 자리(12-14, AI 채점)에서 그리는 선의 틀림 58/84 → 1/27, 찾은 정답 26/59 는 그대로. 틀림의 까닭은 선언에 멈춤 27 · HAT 의 renames · 같은 수 겹이름이 가리키는 저장소 밖 부름 30 · 안쪽 use 1 이었고 앞의 둘은 타입 없이 고를 수 없어 내렸다."
+}

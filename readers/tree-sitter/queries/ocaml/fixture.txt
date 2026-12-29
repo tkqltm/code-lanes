@@ -1,0 +1,377 @@
+=== lib/store.ml
+type t = { mutable items : string list }
+
+let create () = { items = [] }
+
+let save t s = t.items <- s :: t.items
+
+let load t = List.rev t.items
+
+module Sub = struct
+  let deep n = n * 2
+end
+=== lib/util.ml
+let helper x = x + 1
+
+let log msg = print_endline msg
+=== lib/report.ml
+let summary items = String.concat "," items
+
+let print_all items = print_endline (summary items)
+=== bin/main.ml
+open Util
+module S = Store
+
+let local_helper x = x
+
+let run () =
+  let st = S.create () in
+  Store.save st "a";
+  Store.Sub.deep 3 |> ignore;
+  log "saved";
+  let helper y = y * 10 in
+  helper 1 |> string_of_int |> print_endline;
+  local_helper 2 |> ignore;
+  st |> Store.load |> Report.print_all
+
+let () = run ()
+--- expect
+bin/main.ml 1 lib/util.ml util import import-path
+bin/main.ml 2 lib/store.ml store import import-path
+# S 는 앞에서 묶은 별칭 — S.create 줄도 store.ml 에 기댄다
+bin/main.ml 7 lib/store.ml store import import-path
+bin/main.ml 7 lib/store.ml create call alias
+# M.f 는 가져오기 문 없이 모듈 Store 를 쓰는 자리 — 그 줄이 store.ml 에 기댄다(ocamldep 와 같음)
+bin/main.ml 8 lib/store.ml store import import-path
+bin/main.ml 8 lib/store.ml save call alias
+bin/main.ml 9 lib/store.ml store import import-path
+bin/main.ml 9 lib/store.ml deep call alias
+bin/main.ml 10 lib/util.ml log call imported
+bin/main.ml 14 lib/store.ml store import import-path
+bin/main.ml 14 lib/store.ml load call alias
+bin/main.ml 14 lib/report.ml report import import-path
+bin/main.ml 14 lib/report.ml print_all call alias
+# 못 이어야 하는 것: let … in 의 helper(Util.helper 를 가린다), List.rev · String.concat · print_endline(표준 라이브러리), 같은 파일 local_helper · run
+
+# --- module D = Store.Sub — D.f 는 Store 안 Sub 의 f
+=== bin/alias.ml
+module D = Store.Sub
+
+let go () = D.deep 1
+--- expect
+bin/alias.ml 1 lib/store.ml store import import-path
+bin/alias.ml 3 lib/store.ml store import import-path
+bin/alias.ml 3 lib/store.ml:10 deep call alias EXTRACTED
+
+# --- 같은 폴더의 모듈은 확정, 다른 폴더에만 있는 이름은 짐작 — Unix 는 표준 라이브러리일 수 있다(eio: 시험 폴더의 unix.ml 로 20 줄이 틀리게 갔다)
+=== tests/unix.ml
+let fork_now f = f ()
+=== core/cells.ml
+module Unsafe = struct
+  let init n = n * 8
+end
+
+module Make (Cell : CELL) = struct
+  let resume t = Cell.wake t
+end
+
+let init n = n + 1
+=== core/option.ml
+include Base.Option
+
+module Optional_syntax = struct
+  module Optional_syntax = struct
+    let is_none t = t = 0
+  end
+end
+=== core/sync.ml
+let take t = t + 1
+
+(* 가려진 앞 정의 *)
+let take t = (take t : int)
+
+let close t = ignore t
+let start t = t
+=== core/use_core.ml
+let a n = Cells.init n
+let b n = Cells.Unsafe.init n
+let c n = Cells.Unsafe.resume n
+let d o = Option.is_none o
+let e q = Sync.take q
+let f q = Sync.close q
+let g h = Unix.fork_now h
+--- expect
+core/use_core.ml 1 core/cells.ml cells import import-path
+# 안쪽 모듈의 같은 이름(1 줄)이 아니라 맨 위 것
+core/use_core.ml 1 core/cells.ml:9 init call alias
+core/use_core.ml 2 core/cells.ml cells import import-path
+core/use_core.ml 2 core/cells.ml:2 init call alias
+core/use_core.ml 3 core/cells.ml cells import import-path
+# Unsafe 에 resume 이 없다(다른 모듈의 것) — 짐작
+core/use_core.ml 3 core/cells.ml:6 resume call alias INFERRED
+core/use_core.ml 4 core/option.ml option import import-path
+# is_none 은 Base.Option 에서 온 것 — 안쪽 모듈의 같은 이름은 짐작
+core/use_core.ml 4 core/option.ml:5 is_none call alias INFERRED
+core/use_core.ml 5 core/sync.ml sync import import-path
+# 뒤에서 다시 정의한 것이 앞의 것을 가린다
+core/use_core.ml 5 core/sync.ml:4 take call alias EXTRACTED
+core/use_core.ml 6 core/sync.ml sync import import-path
+core/use_core.ml 6 core/sync.ml:6 close call alias
+core/use_core.ml 7 tests/unix.ml unix import import-suffix INFERRED
+core/use_core.ml 7 tests/unix.ml:1 fork_now call alias INFERRED
+# --- 펑터 매개변수는 무엇을 넘기는지 모른다 — 이름이 같은 파일로 짐작만 한다. 펑터가 만든 모듈의 f 는 펑터 몸의 f 다
+=== core/worker.ml
+module Run (Sync : QUEUE) = struct
+  let go q = Sync.close q
+end
+
+module Cells = Cells.Make (struct let wake t = t end)
+
+let h n = Cells.resume n
+let k n = Cells.init n
+--- expect
+core/worker.ml 2 core/sync.ml:6 close call alias INFERRED
+core/worker.ml 5 core/cells.ml cells import import-path
+core/worker.ml 7 core/cells.ml:6 resume call alias EXTRACTED
+# init 은 펑터 몸에 없다
+core/worker.ml 8 core/cells.ml:2 init call alias INFERRED
+=== core/wrap.ml
+module Sync = struct
+  include Sync
+
+  let close t = Sync.close t
+end
+
+let i q = Sync.close q
+let j q = Sync.start q
+--- expect
+core/wrap.ml 2 core/sync.ml sync import import-path
+# 모듈 안에서 Sync 는 아직 바깥 것이다
+core/wrap.ml 4 core/sync.ml sync import import-path
+core/wrap.ml 4 core/sync.ml:6 close call alias EXTRACTED
+# 7 줄은 이 파일이 다시 적은 close — 잇지 않는다. 8 줄의 start 는 include 로 얻은 것
+core/wrap.ml 8 core/sync.ml:7 start call alias EXTRACTED
+# --- 이름 하나로 부른 M.f 가 안쪽 모듈의 f 에 닿으면, M 이 그 모듈을 include 했을 때만 확정한다
+=== nest/rule.ml
+module Info = struct
+  let loc t = t
+end
+
+module T = struct
+  let make t = t
+  let loc t = Info.loc t
+end
+
+include T
+include Comparable.Make (T)
+=== nest/disk.ml
+module Unix = struct
+  let fsync t = t
+end
+=== nest/shell.ml
+let run prog = prog
+let run' prog = run prog
+=== nest/expand.ml
+let expand_path t = t
+=== nest/decoder.ml
+let bool x = x
+=== nest/use_rule.ml
+let a r = Rule.make r
+let b r = Rule.loc r
+let c r = Rule.Info.loc r
+let d t = Disk.fsync t
+let e p = Shell.run p
+let f p = Shell.run' p
+=== nest/make_disk.ml
+module Make (Disk : Disk.S) = struct
+  module Disk = Disk
+
+  let g t = Disk.fsync t
+end
+=== nest/use_expand.ml
+let before t = Expand.expand_path t
+
+module Inner = struct
+  module Expand = struct
+    let expand_path t = Expand.expand_path (fst t)
+    let again = Expand.expand_path
+  end
+
+  let after t = Expand.expand_path t
+end
+=== nest/use_decoder.ml
+let to_dyn x = bool x
+
+open Decoder
+
+let decode x = bool x
+--- expect
+nest/use_rule.ml 1 nest/rule.ml rule import import-path
+# include 한 T 의 것
+nest/use_rule.ml 1 nest/rule.ml:6 make call alias
+nest/use_rule.ml 2 nest/rule.ml rule import import-path
+# 앞선 Info 의 것(2 줄)이 아니라 include 한 T 의 loc
+nest/use_rule.ml 2 nest/rule.ml:7 loc call alias EXTRACTED
+nest/use_rule.ml 3 nest/rule.ml rule import import-path
+nest/use_rule.ml 3 nest/rule.ml:2 loc call alias
+nest/use_rule.ml 4 nest/disk.ml disk import import-path
+# disk.ml 은 Unix 를 include 하지 않는다 — Disk.fsync 는 거기 없다
+nest/use_rule.ml 4 nest/disk.ml:2 fsync call alias INFERRED
+nest/use_rule.ml 5 nest/shell.ml shell import import-path
+nest/use_rule.ml 5 nest/shell.ml:1 run call alias
+nest/use_rule.ml 6 nest/shell.ml shell import import-path
+# run' 은 run 이 아니라 2 줄의 것
+nest/use_rule.ml 6 nest/shell.ml:2 run' call alias EXTRACTED
+nest/use_expand.ml 1 nest/expand.ml expand import import-path
+nest/use_expand.ml 1 nest/expand.ml:1 expand_path call alias
+nest/use_expand.ml 5 nest/expand.ml expand import import-path
+nest/use_expand.ml 5 nest/expand.ml:1 expand_path call alias
+# 9 줄의 Expand 는 이 파일의 Inner.Expand 다
+nest/use_decoder.ml 3 nest/decoder.ml decoder import import-path
+# 1 줄은 open 앞이라 Decoder 의 bool 이 아니다
+nest/use_decoder.ml 5 nest/decoder.ml:1 bool call imported EXTRACTED
+# make_disk.ml 의 Disk 는 펑터 매개변수를 다시 내놓은 것 — 짐작. disk.ml 의 fsync 는 안쪽 Unix 의 것이다
+nest/make_disk.ml 4 nest/disk.ml:2 fsync call alias INFERRED
+=== opened/common.ml
+let check t = t
+let bool x = x
+let equal a b = a = b
+let sprintf f = f
+=== opened/use.ml
+open Common
+
+let a t = check t
+let b t = Alcotest.(check t)
+let c x =
+  let open Dyn in
+  bool x
+let d x =
+  let open Fiber.O in
+  sprintf x
+let e xs x ~equal = List.exists xs ~f:(fun y -> equal x y)
+let f x y = equal x y
+let g x = Int.O.(abs x)
+--- expect
+opened/use.ml 1 opened/common.ml common import import-path
+opened/use.ml 3 opened/common.ml:1 check call imported
+# Alcotest 가 내놓는 check 다 — open Common 의 것으로 확정하지 않는다
+opened/use.ml 4 opened/common.ml:1 check call imported INFERRED
+# Dyn 의 bool 일 수 있다
+opened/use.ml 7 opened/common.ml:2 bool call imported INFERRED
+# O 는 연산자만 연다
+opened/use.ml 10 opened/common.ml:4 sprintf call imported
+# 11 줄의 equal 은 매개변수 ~equal 이다
+opened/use.ml 12 opened/common.ml:3 equal call imported
+# --- 연 모듈 안의 모듈을 다시 열면 그 안의 이름이 보인다. include 로 얻은 이름도 그 파일의 것이다
+=== errs/common.ml
+module With_errors = struct
+  let return x = (x, [])
+end
+
+module Base = struct
+  let fail_all e = Error e
+end
+
+include Base
+
+let plain x = x
+=== errs/use.ml
+open Common
+open With_errors
+
+let a x = return x
+let b x = plain x
+let c e = fail_all e
+let d x =
+  let return y = y in
+  return x
+--- expect
+errs/use.ml 1 errs/common.ml common import import-path
+errs/use.ml 4 errs/common.ml:2 return call imported EXTRACTED
+errs/use.ml 5 errs/common.ml:11 plain call imported EXTRACTED
+errs/use.ml 6 errs/common.ml:6 fail_all call imported EXTRACTED
+# --- 라이브러리 kit 의 대표 파일이 내놓은 Driver — 쓴 파일이 같은 이름(driver.ml)이어도 자기 자신이 아니다
+=== kit/src/dune
+(library
+ (name kit))
+=== kit/src/kit.ml
+module Driver = Driver
+module Tools = Driver.Tools
+=== kit/src/driver.ml
+module Tools = struct
+  let sharpen t = t
+end
+
+let register name = name
+=== kit/test/driver.ml
+open Kit
+
+let () = Driver.register "x"
+let e t = Kit.Tools.sharpen t
+let f t = Tools.sharpen t
+=== crate/src/dune
+(library
+ (name crate))
+=== crate/src/lid.ml
+let close t = t
+=== crate/test/use.ml
+let g t = Crate.Lid.close t
+--- expect
+kit/src/kit.ml 1 kit/src/driver.ml driver import import-path
+kit/src/kit.ml 2 kit/src/driver.ml driver import import-path
+kit/test/driver.ml 1 kit/src/kit.ml kit import import-path EXTRACTED
+kit/test/driver.ml 3 kit/src/driver.ml driver import import-suffix INFERRED
+kit/test/driver.ml 3 kit/src/driver.ml:5 register call alias EXTRACTED
+kit/test/driver.ml 4 kit/src/kit.ml kit import import-path EXTRACTED
+kit/test/driver.ml 4 kit/src/driver.ml:2 sharpen call alias EXTRACTED
+kit/test/driver.ml 5 kit/src/driver.ml:2 sharpen call alias EXTRACTED
+# 대표 파일이 없는 라이브러리 crate — 폴더의 파일이 그 모듈이다
+crate/test/use.ml 1 crate/src/lid.ml:1 close call alias EXTRACTED
+# --- 서명(.mli)이 감춘 모듈은 열어도 보이지 않는다. 펑터의 결과가 앞의 정의를 가리는지는 모른다
+=== hide/arr.ml
+let sub t = t
+let get t = t
+
+module Walk = struct
+  let first t = t
+end
+
+include Search.Make (struct
+  let get t = t
+end)
+=== hide/arr0.ml
+let sub t = t
+=== hide/search.ml
+module Make (T : ARG) = struct
+  let get = T.get
+  let find t = get t
+end
+=== hide/hub.ml
+module Arr = Arr0
+module Open = Arr0
+
+let empty = 0
+=== hide/hub.mli
+module Open : S
+
+val empty : int
+=== hide/use.ml
+open Hub
+
+let a t = Arr.sub t
+let b t = Open.sub t
+let c t = Arr.get t
+let d t = Arr.find t
+--- expect
+hide/arr.ml 8 hide/search.ml search import import-path
+hide/hub.ml 1 hide/arr0.ml arr0 import import-path
+hide/hub.ml 2 hide/arr0.ml arr0 import import-path
+hide/use.ml 1 hide/hub.ml hub import import-path
+hide/use.ml 3 hide/arr.ml arr import import-path
+hide/use.ml 3 hide/arr.ml:1 sub call alias EXTRACTED
+hide/use.ml 4 hide/arr0.ml:1 sub call alias EXTRACTED
+hide/use.ml 5 hide/arr.ml arr import import-path
+# Search.Make 의 몸에도 get 이 있지만 도우미일 수 있다
+hide/use.ml 5 hide/arr.ml:2 get call alias INFERRED
+hide/use.ml 6 hide/arr.ml arr import import-path
+hide/use.ml 6 hide/search.ml:3 find call alias EXTRACTED

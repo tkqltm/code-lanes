@@ -1,0 +1,50 @@
+{
+  "grammar": "applesoft",
+  "exts": [
+    ".abas",
+    ".bas"
+  ],
+  "names": [],
+  "sniff": [
+    "0 PRINT",
+    "0  PRINT",
+    "0 REM",
+    "0  REM",
+    "0 HOME",
+    "0  HOME",
+    "0 GOSUB",
+    "0  GOSUB",
+    "0 GOTO",
+    "0  GOTO",
+    "0 IF",
+    "0  IF",
+    "0 FOR",
+    "0  FOR",
+    "0 INPUT",
+    "0  INPUT",
+    "0 DIM",
+    "0  DIM",
+    "0 HGR",
+    "0  HGR",
+    "0 POKE",
+    "0  POKE",
+    "0 CALL",
+    "0  CALL",
+    "0 D$",
+    "0  D$",
+    "0 print",
+    "0 rem",
+    "0 home",
+    "0 gosub",
+    "0 goto",
+    "0 hgr",
+    "0 poke"
+  ],
+  "sniff_alone": [
+    ".bas"
+  ],
+  "priority": -1,
+  "scope": "file",
+  "case_insensitive": true,
+  "note": "Applesoft BASIC(애플 II 의 줄 번호 BASIC, 문법 tree-sitter-applesoft 5.0.0). 프로그램은 파일 하나가 한 덩이라 다른 파일을 가져오는 글이 없고, 지도 선(다른 파일로 가는 줄)은 나오지 않는다(scope file). 정의: DEF FN 이름(X) = 식 → function. 부름: FN 이름(식) — 같은 파일의 DEF FN 으로만 잇는다(defs --local 의 same-file, 지도 선 아님). 다른 파일의 같은 이름 DEF FN 으로는 잇지 않는다(다른 프로그램이다). 큰 · 작은 글자는 가리지 않는다(fn cube = FN CUBE). .abas 는 이 언어만 쓴다. .bas 는 VBA 와 다른 BASIC(GW-BASIC · QBasic · FreeBASIC …)도 쓴다: 줄 번호 + 낱말 꼴(0 PRINT · 0 REM · 0 GOSUB · 0  HOME 따위 — 줄 번호는 흔히 0 으로 끝난다)이 앞 8KB 에 있어야 맡고(sniff_alone), Attribute VB_Name 이 있는 VBA 파일은 VBA 가 먼저다(priority -1). 그래서 줄 번호를 쓰는 다른 BASIC(GW-BASIC 따위)의 .bas 도 이 언어로 읽힌다 — 표본 a2kit tests/disk_builders/msdos_builder.bas(MS-DOS BASIC: OPEN \"O\",1 · PRINT #1 · SYSTEM)가 그렇게 읽혀 못 읽은 자리 4 가 났다. 줄 번호가 0 으로 끝나는 줄이 하나도 없는 Applesoft .bas 는 맡지 못한다. 못 하는 것: GOSUB · GOTO · ON … GOSUB 의 줄 번호 과녁(서브루틴이 이름이 아니라 줄 번호다 — 모든 줄을 정의로 둘 수는 없다), PRINT CHR$(4);\"RUN X\" · \"CHAIN X\" · \"BRUN X\" 같은 DOS 명령 글 안의 파일 이름, & 명령 · CALL 주소. Applesoft 는 이름의 앞 두 글자만 가린다(FN CUBE 와 FN CUTE 는 같은 함수) — 읽개는 이름 전체로 맞추므로 앞 두 글자만 같은 부름(DEF FN CUBE 에 FN CU)은 잇지 않아 빠진다. 또 한 파일에 앞 두 글자가 같은 정의가 둘 이상이면(DEF FN CUBE 다음 DEF FN CUTE) 실행 때는 나중 정의가 쓰이지만, 같은 파일 줄(INFERRED)은 이름이 다 같은 가려진 정의(CUBE)를 가리킬 수 있다 — 틀린 줄이 날 수 있다. 이 줄은 짐작 등급(INFERRED, EXTRACTED 아님)이고 지도 선도 아니며, 표본에는 이런 부름이 없다. 이름 안 빈칸은 읽개(문법)도 무시한다: 빈칸 든 이름도 같은 이름으로 읽는다(DEF FN MY F · FN MYF 는 둘 다 MYF, DEFFNAB 는 AB). 같은 이름 DEF FN 이 한 파일에 둘이면 실행 때는 나중에 지나간 것이 쓰이지만 읽개는 둘 다 AMBIGUOUS 로 낸다. 잰 값(12-15, 에이전트 검사 — 사람 아님): 표본 Nebula-AppleSoft-Basic ce78ba0 · a2kit 9674b14 의 .bas · .abas 36 파일 가운데 못 읽은 파일 3: msdos_builder.bas(다른 BASIC), test-lines.abas(일부러 틀린 줄 번호 -1 을 넣은 시험 파일), snake_expanded.bas 7010 줄 'IF LS > LE THEN GOTO 7060'(줄 하나씩 읽어 찾음 — 변수 이름 LE 를 LX 로 바꾸면 읽힌다: 빈칸을 무시하는 Applesoft 규칙으로 LE THEN 이 LET 로 읽힌다. 실제 애플 II 에서도 같은 까닭으로 틀린 줄이다). 정의 7/7 을 소스와 맞춤(모두 맞음). 같은 파일 부름 4 줄: f1 · f2 2 줄 맞음, test-functions.abas 의 MYFUNC 는 두 정의로 AMBIGUOUS 2 줄 — 실행 때 쓰이는 것은 나중 줄(2)이라 1 줄로 가는 쪽은 틀림."
+}

@@ -1,0 +1,75 @@
+=== test/test_helper.bash
+assert_ok() {
+  [ "$status" -eq 0 ]
+}
+
+make_tmp() {
+  mkdir -p "$BATS_TEST_TMPDIR/x"
+}
+=== test/helpers/extra.bash
+extra_fn() {
+  echo extra
+}
+=== other/test_helper.bash
+assert_ok() {
+  return 0
+}
+
+only_other() {
+  :
+}
+=== test/foo.bats
+#!/usr/bin/env bats
+
+load test_helper
+load 'helpers/extra'
+load "$BATS_TEST_DIRNAME/other"
+load nonexistent
+
+mk() {
+  make_tmp
+}
+
+setup() {
+  mk
+}
+
+@test "runs the helper" {
+  run mk
+  assert_ok
+  run -0 extra_fn
+  run ! assert_ok
+  run cat /etc/hosts
+  skip "later"
+}
+
+@test only_other {
+  run --separate-stderr only_other
+}
+--- expect
+# load x 는 시험 파일 폴더의 x.bash
+test/foo.bats 3 test/test_helper.bash test_helper import import-path
+test/foo.bats 4 test/helpers/extra.bash extra import import-path
+# 변수 든 경로 · 저장소에 없는 이름은 줄 없음
+test/foo.bats 9 test/test_helper.bash make_tmp call imported
+test/foo.bats 18 test/test_helper.bash assert_ok call imported
+test/foo.bats 19 test/helpers/extra.bash extra_fn call imported
+test/foo.bats 20 test/test_helper.bash assert_ok call imported
+# mk 는 같은 파일, cat 은 밖 명령, run · skip · load 는 bats 가 주는 명령 — 줄 없음
+# 같은 이름 assert_ok 가 든 other/test_helper.bash 는 load 하지 않았으므로 잇지 않는다
+# only_other 는 load 하지 않은 파일에만 있다 — 저장소에 하나뿐이라 셸처럼 짐작으로 잇는다
+test/foo.bats 26 other/test_helper.bash only_other call unique-global INFERRED
+
+# --- 이름 끝 ? 도 이름이다 — empty? 부름이 empty 로 가지 않는다
+=== test/names.bash
+empty () { r=""; }
+empty? () { [ -z "$1" ]; }
+=== test/names.bats
+load names
+
+check() {
+  empty? "$1"
+}
+--- expect
+test/names.bats 1 test/names.bash names import import-path
+test/names.bats 4 test/names.bash:2 empty? call imported

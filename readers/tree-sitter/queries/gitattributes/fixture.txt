@@ -1,0 +1,34 @@
+=== .gitattributes
+[attr]noeol    -text
+[attr]gen linguist-generated=true diff=gen
+*.rs text eol=lf
+phpunit.xml.dist export-ignore
+docs/guide.md linguist-documentation
+*.md linguist-documentation
+.gitignore export-ignore
+tests/ export-ignore
+=== sub/.gitattributes
+*.txt noeol
+/data.bin gen
+nested/x.c -gen
+Makefile text
+# noeol gen in a comment
+=== phpunit.xml.dist
+=== docs/guide.md
+=== sub/data.bin
+=== data.bin
+=== sub/nested/x.c
+=== .gitignore
+=== Makefile
+=== tests/a.txt
+--- expect
+.gitattributes 4 phpunit.xml.dist phpunit import import-path
+.gitattributes 5 docs/guide.md guide import import-path
+# 와일드카드 · 점 파일 · 폴더(/) 패턴은 줄 없음
+sub/.gitattributes 1 .gitattributes:1 noeol call unique-global INFERRED
+# 앞 / 는 그 .gitattributes 폴더 기준(sub/data.bin — 뿌리 data.bin 이 아니다)
+sub/.gitattributes 2 sub/data.bin data import import-path
+sub/.gitattributes 2 .gitattributes:2 gen call unique-global INFERRED
+sub/.gitattributes 3 sub/nested/x.c x import import-path
+sub/.gitattributes 3 .gitattributes gen call unique-global INFERRED
+# sub/ 의 Makefile 패턴은 뿌리 Makefile 에 맞지 않는다 — 줄 없음

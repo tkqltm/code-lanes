@@ -1,0 +1,33 @@
+{
+  "grammar": "integerbasic",
+  "exts": [
+    ".ibas"
+  ],
+  "names": [],
+  "scope": "file",
+  "case_insensitive": true,
+  "path": {
+    "exts": [
+      ".ibas"
+    ],
+    "prefix_map": {
+      "\u0004CHAIN ": "./",
+      "\u0004chain ": "./",
+      "\u0004Chain ": "./",
+      "\u0004RUN ": "./",
+      "\u0004run ": "./",
+      "\u0004Run ": "./",
+      "CHAIN ": "./",
+      "chain ": "./",
+      "Chain ": "./",
+      "RUN ": "./",
+      "run ": "./",
+      "Run ": "./"
+    },
+    "suffix": false
+  },
+  "grades": {
+    "import-path": "INFERRED"
+  },
+  "note": "Integer BASIC(애플 II 의 첫 줄 번호 BASIC, 문법 tree-sitter-integerbasic 3.0.0). 정의는 없다: DEF FN 이 없고 함수는 ABS · PEEK 같은 내장뿐이며, 서브루틴(GOSUB 100 · GOTO 100)은 이름이 아니라 줄 번호라 잡지 않는다. 가리킴(import-path, 짐작 등급 INFERRED): DOS 3.3 명령 CHAIN · RUN 뒤의 프로그램 이름을 같은 폴더의 그 이름 .ibas 파일로 잇는다. 두 꼴만 본다 — 글 안에 Ctrl-D(\\x04)를 바로 쓴 PRINT \"^DCHAIN X\", 글 변수 바로 뒤의 글 PRINT D$;\"CHAIN X\". 둘째 꼴은 변수(D$)에 Ctrl-D 가 들었는지 보지 못하고, 디스크 이름과 저장소 파일 이름이 같다고 짐작하므로 EXTRACTED 가 아니다. 낱말은 CHAIN · chain · Chain · RUN · run · Run 만(prefix_map 이 큰 · 작은 글자를 가린다). 못 하는 것: ,D2 · ,S6 같은 드라이브 · 슬롯 덧붙임이 붙은 이름(잇지 않는다), 빈칸 둘 이상 띄운 명령, LOAD · EXEC · BRUN, 다른 폴더 · 다른 확장자(.bas · .abas — Applesoft 로 RUN 하는 것)의 과녁, 큰 · 작은 글자만 다른 파일 이름, 글 변수에 명령을 통째로 담은 꼴(A$=\"RUN X\": PRINT D$;A$). OPEN · WRITE · BSAVE · DELETE · RENAME 은 데이터 파일이라 잇지 않는다. 다른 파일의 이름을 부르는 글이 없어 scope file. .ibas 만 맡는다: .bas 는 Applesoft(sniff_alone · priority -1)와 VBA 가 쓰고, 줄 번호 + 낱말 꼴로는 Integer BASIC 과 Applesoft 를 믿을 만하게 가를 낱말이 없어 맡지 않는다 — 그래서 .bas 로 둔 Integer BASIC 파일은 Applesoft 로 읽힌다. 잰 값(12-15, 에이전트 검사 — 사람 아님): 표본 a2kit 9674b14 의 .ibas 11 파일 가운데 못 읽은 파일 6 · 자리 11: test-functions.ibas 6(일부러 인자 수를 틀린 SCRN(1,2,3) 따위), test-collisions.ibas 1(80 줄 let print = 1 — 낱말을 변수로 쓴 시험), test-lines.ibas 1(줄 번호 -1), test.chain1 · 2 · 3.ibas 각 1(마지막 줄이 글로 끝나고 줄 바꿈이 없음 — 줄 바꿈을 붙이면 0). 마지막 줄의 ERROR 안에서도 D$;\"CHAIN X\" 차례를 보게 해 세 파일의 줄을 모두 낸다. 그은 import-path 3 줄을 소스와 맞춰 틀림 0(test.chain2 의 D$ 는 Ctrl-D, test.chain3 은 CHAIN 으로 그 값을 이어받음). 30 줄에 못 미쳐 짐작 등급. 정의 0."
+}

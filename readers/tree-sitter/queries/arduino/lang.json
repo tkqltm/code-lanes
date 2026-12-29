@@ -1,0 +1,38 @@
+{
+  "grammar": "arduino",
+  "family": "c",
+  "exts": [
+    ".ino"
+  ],
+  "self_names": [
+    "this"
+  ],
+  "seps": [
+    "::",
+    "->",
+    "."
+  ],
+  "value_recv": true,
+  "qual_type": true,
+  "class_methods": true,
+  "owner_parents": true,
+  "header_vars": true,
+  "scope": "package",
+  "bare": "both",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "exts": [
+      ""
+    ],
+    "roots": [
+      "",
+      "include",
+      "src",
+      "inc"
+    ],
+    "suffix": true
+  },
+  "note": "Arduino 스케치(.ino). 문법이 C++ 를 넓힌 것이라 cpp/tags.scm 을 그대로 옮기고, C · C++ 와 한 무리(c)로 #include 를 푼다(같은 폴더 \"x.h\" · 라이브러리 꺾쇠 <Lib.h> 를 저장소의 같은 꼬리 파일로). C++ 와 다른 점 셋: (1) 보이는 범위를 저장소 전체(global)가 아니라 폴더(package)로 둔다 — IDE 가 한 스케치 폴더의 .ino 탭들을 한 파일로 붙여 컴파일하므로 탭 사이 부름은 same-package 로 잇고, 다른 스케치 폴더의 같은 이름 함수(예제 저장소마다 흔하다)로는 잇지 않는다. 그 대신 저장소 전체에서 이름 하나로 잇는 길(unique-global)은 없다. same-package 는 표본에 여러 탭 스케치가 없어 재지 못해 짐작(INFERRED) 그대로다. imported · qualified · typed-var 도 표본 .ino 에 줄이 하나도 없어 재지 못했다(확인 못 함). (2) 보드 코어 객체 Serial · Serial1 … · SerialUSB 의 메서드 부름은 뺀다(12-15 arduino-examples: 이 조건이 없으면 begin 부름 60 줄 — Serial 50 · Serial1 2 · Keyboard 5 · Mouse 3 — 이 모두 ArduinoISP 의 BitBangedSPI::begin 으로 갔고, 조건이 그 가운데 Serial · Serial1 52 줄을 없앤다). Keyboard · Mouse · BLE · Wire 같은 라이브러리 전역 객체는 빼지 않아 저장소의 같은 이름 메서드로 짐작 줄이 난다(남는 unique-method 8 줄은 위 60 줄 안의 Keyboard · Mouse 줄로 8/8 틀림 · ambiguous 22 가운데 16 틀림, 둘 다 지도에 그리지 않는 등급). (3) 몸 없는 함수 원형(proto)에서 객체 만들기 줄을 뺀다. 'BLESerial BLESerial(BLE_REQ, BLE_RDY, BLE_RST);' 처럼 인자가 모두 낱말 하나면 문법이 이름 없는 매개변수를 가진 원형으로 읽기 때문이다. 이름 앞 * · &, 빈 괄호, 괄호 안의 낱말 아닌 글자나 '타입 이름' 두 낱말, 괄호 안의 기본 타입 낱말(void · int · byte · boolean …), 앞 타입의 기본 타입 낱말(앞 타입에 꺾쇠 < > · :: 같은 낱말 아닌 글자가 나오면 그 뒤는 안 본다 — 'Foo<int> obj(PIN);' 객체를 빼려고) 가운데 하나가 있어야 원형으로 남긴다(12-15 표본: .ino 원형 3 가운데 StrandtestBLE · StrandtestBLE_nodelay 53 줄의 BLESerial 둘이 빠지고 ArduinoISP 의 pulse 는 남는다. sites 줄 수는 그대로). 한계: 괄호 안이 기본 타입 아닌 꾸밈 없는 낱말 하나씩뿐인(const · * · & · :: · < > 없음, 매개변수 이름 없음) 원형 가운데 돌려주는 타입이 사용자 타입이거나('Foo f(Bar);') 기본 타입 낱말이 꺾쇠 · :: 뒤에만 있는 것('std::vector<int> f(Bar);')은 객체와 못 갈라 같이 빠진다. 객체로 읽어 변수 타입(@var)을 매기지는 않는다. .pde 는 Processing 과 겹쳐 맡지 않는다. 표본(12-15): arduino-examples(50b66a3c) .ino 81 파일 · Adafruit_NeoPixel(3a8bb927) .ino 11 파일, 못 읽은 파일 0/92. 에이전트 검사: 그리는 import-path 15/15 맞음. 못 하는 것: 라이브러리 머리 파일이 앞 8KB 에 class · :: 같은 C++ 표시가 없으면 C 로 읽혀(Adafruit_NeoPixel.h — 긴 머리글 뒤 219 줄에 class) 클래스가 안 생기고, 그래서 strip.setPixelColor() · strip.Color() 같은 부름이 잇지 못한다(머리 파일 맨 앞에 'class ' 를 넣어 C++ 로 읽힌 사본으로 재면 .ino 의 typed-var 줄 218 이 새로 난다). strip.show() 는 그렇게 해도 잇지 못한다 — Adafruit_NeoPixel.cpp 484 줄의 show 정의가 dump 에 정의로 나오지 않는다(이 파일 못 읽은 자리 75, 왜 빠지는지는 확인 못 함). 그 밖의 한계(오버로드 · 템플릿 · 함수 포인터 · 받는 쪽 없는 부름이 다른 클래스 메서드로)는 C++ 와 같다.",
+  "qual_stop": true
+}

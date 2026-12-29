@@ -1,0 +1,245 @@
+=== app/src/main.rs
+mod store;
+mod util;
+
+use crate::store::Repo;
+use util::{log, Level};
+
+fn main() {
+    let r = Repo::new();
+    r.get(1);
+    log(Level::Info);
+    store::helper();
+    local();
+}
+
+fn local() {}
+=== app/src/store/mod.rs
+pub mod disk;
+
+pub struct Repo;
+
+impl Repo {
+    pub fn new() -> Self {
+        Self::with(0)
+    }
+    fn with(n: u32) -> Self {
+        disk::flush(n);
+        Repo
+    }
+    pub fn get(&self, id: u32) -> u32 {
+        self.with_id(id)
+    }
+}
+
+pub fn helper() {}
+=== app/src/store/disk.rs
+use super::Repo;
+
+pub fn flush(n: u32) {}
+
+impl Repo {
+    pub fn with_id(&self, id: u32) -> u32 { id }
+}
+=== app/src/util.rs
+pub enum Level { Info }
+
+pub fn log(l: Level) {}
+--- expect
+app/src/main.rs 1 app/src/store/mod.rs mod import import-module
+app/src/main.rs 2 app/src/util.rs util import import-module
+app/src/main.rs 4 app/src/store/mod.rs mod import import-module
+app/src/main.rs 5 app/src/util.rs util import import-module
+app/src/main.rs 8 app/src/store/mod.rs new call alias
+app/src/main.rs 9 app/src/store/mod.rs get call unique-method
+app/src/main.rs 10 app/src/util.rs log call item
+app/src/main.rs 11 app/src/store/mod.rs helper call alias
+app/src/store/mod.rs 1 app/src/store/disk.rs disk import import-module
+app/src/store/mod.rs 10 app/src/store/disk.rs flush call alias
+app/src/store/mod.rs 14 app/src/store/disk.rs with_id call self-type
+app/src/store/disk.rs 1 app/src/store/mod.rs mod import import-module
+
+# --- 부름 결과를 거치는 받는 쪽은 앞 부름이 확정으로 한 정의로 풀리면 그 반환형 타입 안에서 뒤 부름을 잇는다(return-type).
+#     반환형은 소스에 적힌 타입 이름 하나(Foo · Foo<T> · &Foo · &mut Foo)만 쓰고, Self 는 impl 의 타입으로 푼다. 타입은 정의 파일 안에서만 찾고
+#     그 타입을 impl 한 같은 파일의 메서드만 잇는다.
+#     맞는 꼴: 자기 타입을 돌려주는 만들기(Pool::open().drain) · &mut Self 를 돌려주는 체인 · 같은 파일의 다른 타입(slot().spin) · 같은 이름 다른 타입이
+#     다른 파일에 있어도 반환형이 적힌 파일의 것
+#     틀리게 나오면 안 되는 꼴: 타입 매개변수 T(저장소에 타입 T 가 있어도) · 경로로 쓴 반환형(crate::misc::Pool) · 밖 타입(String · Option) · 튜플 ·
+#     다른 파일의 impl 에 있는 메서드. 이들은 return-type 줄이 없다(다른 방식의 짐작은 남을 수 있다)
+=== rt/src/main.rs
+mod gen;
+mod misc;
+mod pool;
+
+use crate::pool::{mk, Pool};
+
+fn main() {
+    Pool::open().drain();
+    Pool::open().tune(1).trim(2).drain();
+    Pool::open().slot().spin();
+    mk().spin();
+    gen::pick(1).boom();
+    Pool::open().label().boom();
+    Pool::open().peer().halt();
+    Pool::open().pair().spin();
+    Pool::open().maybe().spin();
+    Pool::open().far().nudge();
+}
+=== rt/src/pool.rs
+pub struct Pool;
+pub struct Slot;
+
+impl Pool {
+    pub fn open() -> Self { Pool }
+    pub fn tune(&mut self, n: u32) -> &mut Self { self }
+    pub fn trim(&mut self, n: u32) -> &mut Self { self }
+    pub fn drain(&self) -> u32 { 0 }
+    pub fn slot(&self) -> Slot { Slot }
+    pub fn label(&self) -> String { String::new() }
+    pub fn peer(&self) -> crate::misc::Pool { crate::misc::Pool }
+    pub fn pair(&self) -> (Pool, u32) { (Pool, 0) }
+    pub fn maybe(&self) -> Option<Slot> { None }
+    pub fn far(&self) -> Far { Far }
+}
+
+impl Slot {
+    pub fn spin(&self) {}
+}
+
+pub struct Far;
+
+pub fn mk() -> Slot { Slot }
+
+pub trait Make {
+    fn make() -> Self where Self: Sized { loop {} }
+}
+=== rt/src/far.rs
+use crate::pool::Far;
+
+impl Far {
+    pub fn nudge(&self) {}
+}
+=== rt/src/misc.rs
+pub struct Pool;
+
+impl Pool {
+    pub fn halt(&self) {}
+    pub fn drain(&self) -> u32 { 1 }
+}
+=== rt/src/gen.rs
+pub struct T;
+
+impl T {
+    pub fn boom(&self) {}
+}
+
+pub fn pick<T>(x: T) -> T { x }
+--- expect
+rt/src/far.rs 1 rt/src/pool.rs pool import import-module
+rt/src/main.rs 1 rt/src/gen.rs gen import import-module
+rt/src/main.rs 2 rt/src/misc.rs misc import import-module
+rt/src/main.rs 3 rt/src/pool.rs pool import import-module
+rt/src/main.rs 5 rt/src/pool.rs pool import import-module
+rt/src/main.rs 8 rt/src/pool.rs:5 open call alias
+rt/src/main.rs 8 rt/src/pool.rs:8 drain call return-type INFERRED
+rt/src/main.rs 9 rt/src/pool.rs:5 open call alias
+rt/src/main.rs 9 rt/src/pool.rs:6 tune call return-type INFERRED
+rt/src/main.rs 9 rt/src/pool.rs:7 trim call return-type INFERRED
+rt/src/main.rs 9 rt/src/pool.rs:8 drain call return-type INFERRED
+rt/src/main.rs 10 rt/src/pool.rs:5 open call alias
+rt/src/main.rs 10 rt/src/pool.rs:9 slot call return-type INFERRED
+rt/src/main.rs 10 rt/src/pool.rs:18 spin call return-type INFERRED
+rt/src/main.rs 11 rt/src/pool.rs:23 mk call item
+rt/src/main.rs 11 rt/src/pool.rs:18 spin call return-type INFERRED
+# gen::pick(1).boom — pick 의 반환형 T 는 타입 매개변수다(파일에 타입 T 가 있어도 그 타입이 아니다): 이름 하나로 짐작한 줄만
+rt/src/main.rs 12 rt/src/gen.rs pick call alias
+rt/src/main.rs 12 rt/src/gen.rs boom call unique-method INFERRED
+# label 은 String(밖 타입)
+rt/src/main.rs 13 rt/src/pool.rs:5 open call alias
+rt/src/main.rs 13 rt/src/pool.rs:10 label call return-type INFERRED
+rt/src/main.rs 13 rt/src/gen.rs boom call unique-method INFERRED
+# peer 의 반환형은 경로로 쓴 crate::misc::Pool — 읽지 않는다. 뒤 줄은 이름 하나로 짐작한 것
+rt/src/main.rs 14 rt/src/pool.rs:5 open call alias
+rt/src/main.rs 14 rt/src/pool.rs:11 peer call return-type INFERRED
+rt/src/main.rs 14 rt/src/misc.rs halt call unique-method INFERRED
+# pair 는 튜플 · maybe 는 Option<Slot> — 뒤 줄은 이름 하나로 짐작한 것
+rt/src/main.rs 15 rt/src/pool.rs:5 open call alias
+rt/src/main.rs 15 rt/src/pool.rs:12 pair call return-type INFERRED
+rt/src/main.rs 15 rt/src/pool.rs spin call unique-method INFERRED
+rt/src/main.rs 16 rt/src/pool.rs:5 open call alias
+rt/src/main.rs 16 rt/src/pool.rs:13 maybe call return-type INFERRED
+rt/src/main.rs 16 rt/src/pool.rs spin call unique-method INFERRED
+# far 가 돌려주는 Far 의 nudge 는 다른 파일의 impl 에 있다 — 타입 파일 안에서만 찾으니 return-type 줄 없음
+rt/src/main.rs 17 rt/src/pool.rs:5 open call alias
+rt/src/main.rs 17 rt/src/pool.rs:14 far call return-type INFERRED
+rt/src/main.rs 17 rt/src/far.rs nudge call unique-method INFERRED
+
+# --- use 나무(목록 안의 목록)와 가져온 이름이 타입일 때의 부름.
+#     `use crate::{a::{self, X}, b::Y, c::Z as W}` 는 목록마다 둘러싼 경로를 이어(join "::") 항목마다 정확한 모듈로 푼다. 한 목록의 경로만 쓰면
+#     `crate` 파일(lib.rs)에서 아무 `new` 나 골라 틀린 확정을 그렸다. 가져온 이름이 그 파일의 타입이면 부름은 그 타입 안의 메서드만 잇는다 —
+#     같은 파일에 `new` 가 여럿이어도 타입의 것만, 타입 별칭(`type Span = Other`)에는 메서드가 없어 파일까지만(alias-file 짐작).
+=== nu/src/lib.rs
+mod dir;
+mod git;
+mod walk;
+
+pub struct Crate;
+
+impl Crate {
+    pub fn new() -> Self { Crate }
+}
+=== nu/src/git.rs
+pub struct Builder;
+pub struct Other;
+pub type Span = Other;
+
+impl Other {
+    pub fn new() -> Self { Other }
+}
+
+impl Builder {
+    pub fn new(n: u32) -> Self { Builder }
+    pub fn add(&self) {}
+}
+
+pub fn helper() {}
+=== nu/src/dir.rs
+pub struct Plain;
+
+impl Plain {
+    pub fn new() -> Self { Plain }
+}
+
+pub fn dirfn() {}
+
+pub type Alias = Plain;
+=== nu/src/walk.rs
+use crate::{
+    dir::{self, Plain},
+    git::{Builder, Span, helper},
+};
+
+fn go() {
+    Builder::new(1);
+    Plain::new();
+    Span::new();
+    dir::dirfn();
+    helper();
+    dir::Plain::new();
+    dir::Alias::new();
+}
+--- expect
+nu/src/lib.rs 1 nu/src/dir.rs dir import import-module
+nu/src/lib.rs 2 nu/src/git.rs git import import-module
+nu/src/lib.rs 3 nu/src/walk.rs walk import import-module
+nu/src/walk.rs 2 nu/src/dir.rs dir import import-module
+nu/src/walk.rs 3 nu/src/git.rs git import import-module
+nu/src/walk.rs 7 nu/src/git.rs:10 new call alias
+nu/src/walk.rs 8 nu/src/dir.rs:4 new call alias
+# Span 은 타입 별칭 — 안에 메서드가 없어 어느 new 인지 모른다(Other::new 인 줄은 별칭을 따라가야 알 수 있다). 파일까지만
+nu/src/walk.rs 9 nu/src/git.rs new call alias-file INFERRED
+nu/src/walk.rs 10 nu/src/dir.rs dirfn call alias
+nu/src/walk.rs 11 nu/src/git.rs helper call item
+# 모듈 별칭 뒤의 타입(`dir::Plain::new()`)도 그 타입 안의 것만 — 타입 별칭 `dir::Alias` 는 파일까지만
+nu/src/walk.rs 12 nu/src/dir.rs:4 new call alias
+nu/src/walk.rs 13 nu/src/dir.rs new call alias-file INFERRED

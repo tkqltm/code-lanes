@@ -1,0 +1,376 @@
+=== src/Data/Nat/Base.agda
+module Data.Nat.Base where
+
+data ℕ : Set where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+double : ℕ → ℕ
+double zero    = zero
+double (suc m) = suc (suc (double m))
+
+private
+  secret : ℕ
+  secret = zero
+=== src/Data/List/Base.agda
+module Data.List.Base where
+
+open import Data.Nat.Base using (ℕ; zero; suc)
+
+data List (A : Set) : Set where
+  []  : List A
+  _∷_ : A → List A → List A
+
+length : ∀ {A} → List A → ℕ
+length []       = zero
+length (x ∷ xs) = suc (length xs)
+=== src/Main.agda
+module Main where
+
+open import Data.Nat.Base
+import Data.List.Base as List
+import Data.Nat.Base
+open import Agda.Builtin.Equality
+open import Helper
+
+quad : ℕ → ℕ
+quad n = double (double n)
+
+size : ℕ
+size = List.length List.[]
+
+check : quad zero ≡ zero
+check = refl
+
+leak : ℕ
+leak = secret
+
+other : ℕ
+other = helper zero
+  where
+  helper : ℕ → ℕ
+  helper k = k
+=== src/Helper.agda
+module Helper where
+
+open import Data.Nat.Base using (ℕ)
+
+helper : ℕ → ℕ
+helper k = k
+=== src/Qualified.agda
+module Qualified where
+
+import Data.Nat.Base
+
+bare : Set
+bare = double
+
+full : Set
+full = Data.Nat.Base.double
+=== src/Mods.agda
+module Mods where
+
+module Fst where
+  item : Set
+  item = Set
+
+module Snd where
+  item : Set
+  item = Set
+
+module Par {a : Set} where
+  other : Set
+  other = a
+=== src/UseMods.agda
+module UseMods where
+
+import Mods as M
+
+snd1 : Set
+snd1 = M.Snd.item
+
+fst1 : Set
+fst1 = M.Fst.item
+
+par1 : Set
+par1 = M.Par.other
+
+none1 : Set
+none1 = M.Nope.item
+=== src/UsingMod.agda
+module UsingMod where
+
+open import Mods using (module Snd)
+
+snd2 : Set
+snd2 = Snd.item
+=== src/Shapes.agda
+module Shapes where
+
+{- 주석 안의 들여쓰지 않은 줄
+is not code -}
+module Box {a : Set} (rel : a) where
+
+  -- 주석
+  shift : Set
+  shift = a
+
+module Dia {a : Set} (rel : a) where
+
+  shift : Set
+  shift = a
+
+record First : Set where
+  field
+    carrier : Set
+
+record Second : Set where
+  field
+    carrier : Set
+=== src/UseShapes.agda
+module UseShapes where
+
+import Shapes as Base
+open import Shapes using (First; Second)
+
+dia1 : Set
+dia1 = Base.Dia.shift
+
+box1 : Set
+box1 = Base.Box.shift
+
+two : Set
+two = Second.carrier
+
+one : Set
+one = First.carrier
+=== src/Order.agda
+module Order where
+
+base : Set → Set
+base x = x
+
+<-trans : Set → Set
+<-trans x = x
+
+neg-mono-< : Set → Set
+neg-mono-< x = x
+=== src/UseOrder.agda
+module UseOrder where
+
+open import Order
+import Order as O
+
+one : Set → Set
+one = <-trans
+
+two : Set → Set
+two = O.neg-mono-<
+=== src/Alg/Defs.agda
+open import Order
+
+module Alg.Defs
+  where
+
+Both ∙ \\ = (Left ∙ \\) × (Right ∙ \\)
+
+Other : Set → Set → Set
+Other ∙ // = (Left ∙ //) × (Right ∙ //)
+
+Last : Set
+Last = Set
+=== src/UseDefs.agda
+module UseDefs where
+
+open import Alg.Defs
+--- expect
+src/Data/List/Base.agda 3 src/Data/Nat/Base.agda Base import import-module
+src/Data/List/Base.agda 9 src/Data/Nat/Base.agda ℕ call item INFERRED
+src/Data/List/Base.agda 10 src/Data/Nat/Base.agda zero call item INFERRED
+src/Data/List/Base.agda 11 src/Data/Nat/Base.agda suc call item INFERRED
+src/Main.agda 3 src/Data/Nat/Base.agda Base import import-module
+src/Main.agda 4 src/Data/List/Base.agda Base import import-module
+src/Main.agda 5 src/Data/Nat/Base.agda Base import import-module
+# Agda.Builtin.Equality(6줄)는 저장소 밖 — 줄 없음
+src/Main.agda 7 src/Helper.agda Helper import import-module
+src/Main.agda 9 src/Data/Nat/Base.agda ℕ call imported INFERRED
+src/Main.agda 10 src/Data/Nat/Base.agda double call imported INFERRED
+# n 은 변수(한 글자) — 줄 없음
+src/Main.agda 12 src/Data/Nat/Base.agda ℕ call imported INFERRED
+src/Main.agda 13 src/Data/List/Base.agda length call alias
+# List.[] — 빈 목록은 흔히 바탕 모듈의 것을 다시 내놓은 것이라, 그 파일에 다른 타입의 [] 가 있으면 틀린다. 줄을 내지 않는다
+src/Main.agda 15 src/Data/Nat/Base.agda zero call imported INFERRED
+# quad 는 이 파일 것, refl 은 밖, private 의 secret(20줄)은 밖에서 못 부른다
+src/Main.agda 18 src/Data/Nat/Base.agda ℕ call imported INFERRED
+src/Main.agda 21 src/Data/Nat/Base.agda ℕ call imported INFERRED
+# where 안 helper 가 가져온 src/Helper.agda 의 것을 가린다 — 22줄 helper 는 줄 없음
+src/Main.agda 22 src/Data/Nat/Base.agda zero call imported INFERRED
+src/Main.agda 24 src/Data/Nat/Base.agda ℕ call imported INFERRED
+src/Helper.agda 3 src/Data/Nat/Base.agda Base import import-module
+src/Helper.agda 5 src/Data/Nat/Base.agda ℕ call item INFERRED
+src/Qualified.agda 3 src/Data/Nat/Base.agda Base import import-module
+# import M 만 하면 이름을 열지 않는다 — 6줄 double 은 잇지 않고 9줄의 전체 이름만
+src/Qualified.agda 9 src/Data/Nat/Base.agda double call alias
+# `M.Snd.item` 은 Snd 안의 item 이다(파일의 첫 item 이 아니다). 그런 모듈이 없으면 파일까지만 짐작으로
+src/UseMods.agda 3 src/Mods.agda Mods import import-module
+src/UseMods.agda 6 src/Mods.agda:8 item call alias
+src/UseMods.agda 9 src/Mods.agda:4 item call alias
+src/UseMods.agda 12 src/Mods.agda:12 other call alias
+src/UseMods.agda 15 src/Mods.agda item call alias-file INFERRED
+src/UsingMod.agda 3 src/Mods.agda Mods import import-module
+src/UsingMod.agda 6 src/Mods.agda:8 item call alias
+# 매개변수 있는 모듈 · record 이름도 그 안의 것으로(들여쓰기로 센다)
+src/UseShapes.agda 3 src/Shapes.agda Shapes import import-module
+src/UseShapes.agda 4 src/Shapes.agda Shapes import import-module
+src/UseShapes.agda 7 src/Shapes.agda:13 shift call alias
+src/UseShapes.agda 10 src/Shapes.agda:8 shift call alias
+src/UseShapes.agda 13 src/Shapes.agda:22 carrier call alias
+src/UseShapes.agda 16 src/Shapes.agda:18 carrier call alias
+# < > 로 시작 · 끝나는 이름(<-trans · neg-mono-<)도 정의 · 부름이다(keep_ends)
+src/UseOrder.agda 3 src/Order.agda Order import import-module
+src/UseOrder.agda 4 src/Order.agda Order import import-module
+src/UseOrder.agda 7 src/Order.agda <-trans call imported INFERRED
+src/UseOrder.agda 10 src/Order.agda:9 neg-mono-< call alias
+# 머리가 못 읽은 자리 안에 든 파일(머리 뒤 \\ 이름 줄 때문에 파일 전체가 ERROR)도 꾸러미 이름을 안다 — import 가 그 파일로 간다
+src/Alg/Defs.agda 1 src/Order.agda Order import import-module
+src/UseDefs.agda 3 src/Alg/Defs.agda Defs import import-module
+=== src/Counts.agda
+module Counts where
+
+open import Agda.Builtin.Nat
+
+n1 : Nat
+n1 = 1
+
+f2 : Nat → Nat
+f2 x = x
+=== src/UseCounts.agda
+module UseCounts where
+
+import Counts
+
+total : Nat
+total = Counts.n1
+
+twice : Nat → Nat
+twice k = Counts.f2 k
+--- expect
+# 글자 하나에 ASCII 숫자가 붙은 서명(n1 · f2)은 변수가 아니라 정의다 — 전체 이름으로 부르면 그 정의로 간다
+src/UseCounts.agda 3 src/Counts.agda Counts import import-module
+src/UseCounts.agda 6 src/Counts.agda:5 n1 call alias
+src/UseCounts.agda 9 src/Counts.agda:8 f2 call alias
+=== src/Core/Bag.agda
+module Core.Bag where
+
+open import Agda.Primitive
+
+private
+  variable
+    ℓ : Level
+
+data Bag (A : Set ℓ) : Set ℓ where
+  none : Bag A
+  more : A → Bag A → Bag A
+=== src/Shop/Bag.agda
+module Shop.Bag where
+
+open import Core.Bag
+
+spare : Bag Level → Bag Level
+spare same = more shelf same
+--- expect
+# private variable 묶음 바로 뒤의 data — 문법이 data 를 ERROR 로 떼고 머리를 함수로 읽는다. 타입과 생성자를 줍는다
+# 파일 이름(Shop.Bag)이 가져온 타입 Bag 과 같아도 Bag 은 가져온 것이다 — 파일 머리는 나열만 한다. 함수의 매개변수 same · 없는 shelf 는 잇지 않는다
+src/Shop/Bag.agda 3 src/Core/Bag.agda Bag import import-module
+src/Shop/Bag.agda 5 src/Core/Bag.agda:9 Bag call imported INFERRED
+src/Shop/Bag.agda 6 src/Core/Bag.agda:11 more call imported INFERRED
+=== src/Kit/Signs.agda
+module Kit.Signs where
+
+open import Agda.Primitive
+
+private
+  variable
+    ℓ : Level
+
+wrapper : Set ℓ → Set ℓ
+wrapper A = A
+
+splitter
+  : Set → Set
+  → Set
+splitter A B = A
+
+≡→≅ : Set → Set
+≡→≅ A = A
+
+private
+  inner
+    : Set → Set
+  inner A = A
+=== src/Kit/Lid.agda
+open import Kit.Signs
+
+module Kit.Lid
+  (cover : ∀ {ℓ} → Set ℓ → Set ℓ)
+  (let family = λ {ℓ : Level} (A : Set ℓ) → cover A)
+  (closed : ∀ {ℓ} → Set ℓ → Set ℓ)
+  where
+
+lidded : Set
+lidded = Set
+=== src/Kit/Hold.agda
+module Kit.Hold where
+
+record Cover {l : Level} (H : (n : Set) → Set l) : Set l
+  where
+=== src/Kit/Named.agda
+module Kit.Named
+  {A : Set}      -- 바탕
+  (same : A)     -- 같음
+  where
+
+named : Set
+named = Set
+=== src/UseKit.agda
+module UseKit where
+
+open import Kit.Signs
+open import Kit.Hold
+import Kit.Signs as Signs
+import Kit.Lid
+open import Kit.Named
+
+one : Set
+one = wrapper Set
+
+two : Set
+two = splitter Set Set
+
+three : Set
+three = Signs.≡→≅ Set
+
+four : Set
+four = inner Set
+
+five : Set
+five = Cover Set
+
+six : Set
+six = named
+--- expect
+# private variable 묶음 바로 뒤의 서명(문법이 이름과 `: T` 를 함수 둘로 가른다) · `:` 를 다음 줄에 쓴 서명 · 연산 기호로만 지은 이름도 정의다
+src/Kit/Lid.agda 1 src/Kit/Signs.agda Signs import import-module
+src/UseKit.agda 3 src/Kit/Signs.agda Signs import import-module
+src/UseKit.agda 4 src/Kit/Hold.agda Hold import import-module
+src/UseKit.agda 5 src/Kit/Signs.agda Signs import import-module
+# 머리에 let 이 있어 통째로 못 읽은 자리에 든 모듈(Kit.Lid)로도 import 가 간다
+src/UseKit.agda 6 src/Kit/Lid.agda Lid import import-module
+src/UseKit.agda 7 src/Kit/Named.agda Named import import-module
+src/UseKit.agda 10 src/Kit/Signs.agda:9 wrapper call imported INFERRED
+src/UseKit.agda 13 src/Kit/Signs.agda:12 splitter call imported INFERRED
+src/UseKit.agda 16 src/Kit/Signs.agda:17 ≡→≅ call alias
+# private 안의 inner 는 서명이 같은 꼴로 갈라져도 밖에서 못 부른다 — 19줄은 줄 없음
+# 못 읽은 자리에 머리만 남은 record 도 타입이다
+src/UseKit.agda 22 src/Kit/Hold.agda:3 Cover call imported INFERRED
+src/UseKit.agda 25 src/Kit/Named.agda:6 named call imported INFERRED

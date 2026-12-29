@@ -1,0 +1,81 @@
+=== app/src/limits.h
+#define CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
+double scale(double v);
+=== app/src/helpers.h
+int helper_init(int n);
+=== app/src/monitor.st
+program monitor("P=TEST:")
+
+option +r;
+
+%%#include "helpers.h"
+#include "limits.h"
+
+double v;
+assign v to "{P}value";
+monitor v;
+
+double twice(double x)
+{
+    return 2 * x;
+}
+
+ss watch {
+    state init {
+        when () {
+            helper_init(3);
+        } state run
+    }
+    state run {
+        when (v > 1.0) {
+            v = scale(CLAMP(v, 0, 10));
+            v = twice(v);
+            pvPut(v);
+        } state run
+    }
+}
+=== app/src/common.st
+ss shared {
+    state idle {
+        when (delay(1.0)) {
+        } state idle
+    }
+}
+=== app/src/user.st
+program user
+int n;
+#include "common.st"
+=== other/alone.st
+program alone
+double w;
+ss s {
+    state a {
+        when () {
+            w = scale(w);
+            w = twice(w);
+        } state a
+    }
+}
+=== plc/motor.h
+int motor_init(void);
+=== plc/motor.st
+#include "motor.h"
+PROGRAM Motor
+VAR
+  speed : INT;
+END_VAR
+speed := 1;
+END_PROGRAM
+--- expect
+# #include "x.h" · #include "x.st" — snc 앞의 C 전처리기가 쓴 파일 폴더에서 찾는다
+app/src/monitor.st 6 app/src/limits.h limits import import-path
+app/src/user.st 3 app/src/common.st common import import-path
+# %%#include "helpers.h" 는 끼워 넣은 C(@embed.c)가 낸다 — C 질의가 함께 있을 때만 나온다(snl 폴더 하나로 돌린 check 에는 없음)
+? app/src/monitor.st 5 app/src/helpers.h helpers import import-path
+# 넣은 C 머리 파일의 원형 · 매크로를 SNL 부름에서 잇는 것은 아직 못 한다(무리가 C 와 달라서)
+? app/src/monitor.st 20 app/src/helpers.h helper_init call imported
+? app/src/monitor.st 25 app/src/limits.h scale call imported
+? app/src/monitor.st 25 app/src/limits.h CLAMP call imported
+# 이으면 안 되는 것: twice(같은 파일) · pvPut · delay(시퀀서 내장) · state run(같은 ss 안 상태 옮김)
+# other/alone.st 는 아무것도 넣지 않았으니 monitor.st 의 twice · limits.h 의 scale 로 잇지 않는다
+# plc/motor.st 는 IEC Structured Text(END_VAR) — snl 이 맡지 않는다(맡으면 #include "motor.h" 줄이 생겨 틀린다)

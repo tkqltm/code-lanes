@@ -1,0 +1,11 @@
+{
+  "grammar": "gdscript",
+  "exts": [".gd"],
+  "self_names": ["self", "super"],
+  "seps": ["."],
+  "scope": "global",
+  "file_class": true,
+  "bare": "self",
+  "path": { "unread": "any", "prefix_map": { "res://": "/" }, "suffix": true },
+  "note": "class_name 이 있는 파일은 파일 전체가 그 클래스이고 extends 가 부모 — 받는 쪽 없는 부름은 자기 클래스와 부모 것만 찾는다(내장 함수는 잇지 않는다). class_name 은 어디서나 보인다. const X = preload(\"res://x.gd\") 는 별칭, res:// 는 저장소 뿌리(project.godot 가 아래 폴더면 경로 꼬리로). 변수 · 매개변수 타입으로 x.m() 을 찾는다. extends \"경로\" 로 적은 부모의 메서드 · autoload 이름(Global.x) · 시그널 연결은 못 잇는다. class_name 없는 스크립트도 파일 전체가 한 클래스다(file_class): preload 별칭을 타입으로 쓴 변수의 x.m() 은 그 파일의 맨 위 func 로(12-10 Pixelorama: typed-var 13 줄 새로, 표본 2 줄 원문 확인)."
+}

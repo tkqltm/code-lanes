@@ -1,0 +1,44 @@
+{
+  "grammar": "arkts",
+  "family": "js",
+  "exts": [
+    ".ets"
+  ],
+  "self_names": [
+    "this",
+    "super"
+  ],
+  "seps": [
+    "."
+  ],
+  "ident": "$",
+  "scope": "file",
+  "path": {
+    "exts": [
+      ".ets",
+      ".ts",
+      ".d.ets",
+      ".d.ts",
+      ".js"
+    ],
+    "index": [
+      "Index.ets",
+      "index.ets",
+      "index.ts",
+      "Index.ts",
+      "index.js"
+    ],
+    "dot_relative": true
+  },
+  "note": "TypeScript 와 같은 풀이(family js)에 struct · build() 안 UI 부품 · import lazy 를 더했다. ./ · ../ 상대 가져오기를 파일로 풀고(폴더면 Index.ets), 가져온 부품 · 함수 부름과, 그 파일에서 보이는(같은 파일 · 상대 경로로 가져온) 클래스 이름으로 부른 정적 메서드를 잇는다. 내장 부품(Text · Column …)과 앞 점 속성(.fontSize(1))은 가져온 것이 아니면 잇지 않고, SDK 모듈(@kit.… · @ohos.…)에서 고른 이름은 밖 이름으로 본다. 클래스 이름 부름을 보이는 파일로만 잇는 까닭(qual_visible): 이것 없이는 밖 꾸러미(@ohos/mpchart)에서 가져온 LogUtil 의 부름 2줄이 저장소의 같은 이름 클래스로 그어졌다. 대가가 크다 — 저장소 안 꾸러미를 이름으로 가져와(from '@ohos/settings.common/src/…') 부르는 선도 함께 빠진다(applications_settings 에서 .ets 가 긋는 줄 29378 → 9581, 빠진 19797 가운데 19684 가 꾸러미 이름 가져오기. ccplayer 444 → 241). 못 하는 것: 꾸러미 이름 가져오기(oh-package.json5 의 file: 의존)를 파일로 풀지 않는다 — 그 가져오기 선 · 고른 이름 부름 · 정적 메서드 부름이 빠진다 · 다시 내보내기(Index)를 거친 정적 메서드 부름 · .ts 파일에서 .ets 를 가져온 것(typescript 읽개의 확장자에 .ets 없음) · @Extend · @Styles 함수를 .f() 로 쓴 부름 · build() 안 속성 부름의 끝 쉼표(.visibility(x,))는 문법이 못 읽는다. 잰 값(12-14): openharmony/applications_settings 3c76f7f(못 읽은 파일 2/1895) · seagazer/ccplayer 7299409(0/62). applications_settings 의 그린 줄을 qualified · item · alias · import-path 마다 30줄씩 원문과 손으로 대조해 틀림 0. 두 저장소에서 .ets 가 긋는 줄 9822 는 원문의 가져오기 글과 기계로도 견줘 모두 맞음(typescript 읽개와 함께 잰 것). 부름 결과를 거치는 받는 쪽(`Manager.getInstance().open()`)은 앞 부름이 확정으로 한 정의로 풀리고 그 메서드가 자기 클래스 이름을 돌려줄 때만 잇는다(return_type, 방식 return-type — tags.scm 의 @ret 는 메서드 반환형이 둘러싼 클래스 이름과 같을 때만 붙는다. 읽개의 반환형 풀이가 TS 의 `import { B } from` 을 풀지 못하고 가져오지 않은 같은 폴더 타입으로 틀리게 이을 수 있어 일부러 좁혔다). 12-15 applications_settings · NextE · applications_launcher 에서 새 확정 941 줄(.ets, 앞서 짐작이던 39 줄 포함) · 잃은 확정 0. 원문에서 만든 기대(클래스 이름 · static getInstance 반환형 · 그 클래스 몸 안 직접 정의 메서드)와 도구 출력과 무관하게 소스에서 만든 기대로 기계 대조: 이 저장소들의 return-type 줄 1006(.ts 짐작 65 포함) 가운데 996 맞음 · 틀림 0 · 같은 클래스 빌더 체인 10 줄은 손검사 10 맞음. 저장소별 무작위 62 줄 표본은 같은 기계 대조 58 줄 + 손으로 본 4 줄이다(눈가림은 소스에서 만든 정규식 기대로 대신했고, 사람이 도구 출력보다 먼저 정한 것은 아니다). 못 하는 것: 다른 타입을 돌려주는 메서드 · `: this` · 가져온 타입 · 물려받은 메서드 · 인터페이스 선언. 12-22: 타입이 적힌 필드(`this.vm.load()` — 방식 field-type)와 변수 · 매개변수(new-assign)의 부름을 확정으로 잇는다. ArkTS 는 변수의 타입이 선언에서 정해지므로 적힌 타입(`x: Foo` · `x?: Foo` · `Foo | null` · `new Foo()` · `… as Foo`)이 곧 정적 타입이다. 타입 이름은 이 파일이 상대 경로로 가져온 파일의 맨 위 클래스 하나로만 풀고 메서드는 그 클래스에 바로 적힌 것만이라, 밖 꾸러미의 같은 이름 클래스로 가지 않는다. 읽개와 따로 원문만으로(정규식 · 중괄호 · 가져오기 길) 다시 푼 것과 applications_settings 903 · NextE 715 · applications_launcher 74 · ccplayer 127 줄을 다 대어 틀림 0(선언이 보이는 범위까지 가려서), 기계가 못 푼 22 줄은 원문을 열어 모두 맞고, 네 저장소에서 무작위로 뽑은 80 줄도 열어 모두 맞았다. 읽개는 이름이 보이는 블록을 가리지 않으므로 파일 맨 위 변수 · 가져온 이름과 같은 이름에는 타입을 주지 않는다 — 끝난 콜백의 매개변수가 그 뒤 부름의 타입이 되던 것을 막는 값으로 맞는 줄 36(applications_launcher 24 · applications_settings 12)을 짐작에 두었다. 이름 붙은 함수 안의 콜백 · 블록이 그 함수를 감싼 바깥 함수의 변수와 같은 이름을 다른 타입으로 쓰는 꼴은 못 막는다(잰 줄에는 없었다). 확정 몫: applications_settings 34.3% → 38.8%, NextE 37.1% → 44.2%, applications_launcher 42.9% → 56.5%, ccplayer 19.9% → 40.6%, Vulkan 100% 그대로. 물려받은 메서드(inherited)도 확정이다: 가장 가까운 조상의 것을 고르고, applications_settings 795 줄을 원문의 부모 사슬과 대어 705 맞음 · 틀림 0 · 스크립트가 못 푼 90(그 가운데 네 메서드는 열어 보아 맞음), NextE 4 · ccplayer 1 맞음. 정규식 표본에서 찾은 정의는 applications_settings 85 · NextE 92 · applications_launcher 62 · ccplayer 88 · Vulkan 93/100 그대로인데, 못 찾은 줄은 시험 밖 전체 3671 줄 가운데 3661 이 정의가 아니라 `Column() {` 같은 부품 부름이다.",
+  "qual_visible": true,
+  "return_type": true,
+  "new_assign": true,
+  "field_types": true,
+  "grades": {
+    "return-type": "EXTRACTED",
+    "new-assign": "EXTRACTED",
+    "field-type": "EXTRACTED",
+    "inherited": "EXTRACTED"
+  }
+}

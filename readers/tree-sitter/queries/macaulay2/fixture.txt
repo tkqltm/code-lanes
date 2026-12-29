@@ -1,0 +1,51 @@
+=== m2/util.m2
+-- 메서드 함수 · 보통 함수 · 타입
+helper = method()
+helper ZZ := n -> n + 1
+twice = x -> 2 * x
+Shape = new Type of HashTable
+toString = x -> x
+toString' = method()
+=== m2/main.m2
+needs "util.m2"
+needsPackage "Graphs"
+
+area = method()
+area Shape := s -> twice helper s.side
+sq := new Shape from {"side" => 3}
+print area sq
+-- 매개변수 f 는 저장소의 f 가 아니다
+apply2 = (f, x) -> f x
+-- 맨 위 g = … 은 이 파일 이름이다(무엇을 담았는지 모름)
+g = apply2 1
+g()
+-- 메서드 설치 helper Shape := … 의 helper 는 부르는 자리가 아니라 메서드를 더하는 자리 — 오른쪽의 부름 twice 는 그대로
+helper Shape := s -> twice s
+=== m2/loop.m2
+-- for 변수 f 는 other.m2 의 f 가 아니다(이 파일 전체에서 가린다)
+for f in {twice, helper} do print f 3
+=== m2/other.m2
+r = twice 3
+s = Shape {}
+f = y -> toString' y
+g = () -> 0
+helper String := s -> s
+=== packages/Graphs.m2
+newPackage "Graphs"
+--- expect
+m2/main.m2 1 m2/util.m2 util import import-path
+m2/main.m2 2 packages/Graphs.m2 Graphs import import-suffix
+# area Shape := … 은 이 파일 area 에 메서드를 더하는 자리(이 파일 것이라 줄 없음), 몸 안 twice · helper 는 부름
+m2/main.m2 5 m2/util.m2 twice call imported
+m2/main.m2 5 m2/util.m2 helper call imported
+# area 는 이 파일 것, f · g 는 매개변수 · 이 파일 이름이라 잇지 않는다. loop.m2 의 for 변수 f 도 잇지 않는다
+# 메서드 설치 줄(14)의 helper 는 줄은 내되 짐작이다(가져온 파일의 helper 로 잇지만 호출 위치가 아니다). 오른쪽 twice 부름은 확정 그대로
+m2/main.m2 14 m2/util.m2 helper call imported INFERRED
+m2/main.m2 14 m2/util.m2 twice call imported EXTRACTED
+# needs "util.m2" 를 하지 않은 파일은 저장소에 하나뿐인 이름으로 짐작한다
+m2/other.m2 1 m2/util.m2 twice call unique-global INFERRED
+m2/other.m2 2 m2/util.m2 Shape call unique-global INFERRED
+# 메서드 설치 helper String := … 의 helper 도 그 메서드 함수로 잇는다(부르는 자리가 아니라 그 함수에 메서드를 더하는 자리)
+m2/other.m2 5 m2/util.m2 helper call unique-global INFERRED
+# ' 는 이름 글자다 — 잘린 이름 toString 이 아니라 toString' 으로 간다
+m2/other.m2 3 m2/util.m2:7 toString' call unique-global INFERRED

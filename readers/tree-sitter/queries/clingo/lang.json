@@ -1,0 +1,19 @@
+{
+  "grammar": "clingo",
+  "exts": [
+    ".lp"
+  ],
+  "ident": "'",
+  "keep_ends": true,
+  "scope": "file",
+  "open_import": true,
+  "transitive": true,
+  "overload": true,
+  "arity_unsure": true,
+  "path": {
+    "exts": [
+      ""
+    ]
+  },
+  "note": "Clingo(답 집합 프로그래밍). 규칙 머리(몸이 있는 규칙 · 고르기 { } · 모으기 · 조건 붙은 머리 · 이접)와 #external 의 술어를 정의로, #const 를 상수, #program 을 부분(module)으로 읽는다. 규칙 몸 · 조건(: 뒤) · 몸 쪽 모으기 안의 술어와 #show · #project 이름/인자 수 · #heuristic · #project 술어를 가리킴(call)으로, #include \"경로\" 를 쓴 파일 폴더 기준 가져오기로 읽는다. #include 는 글을 끼워 넣는 것이라 넣은 파일(그 파일이 넣은 것까지)의 술어를 받는 쪽 없이 잇는다(imported). 같은 파일의 같은 이름 술어는 인자 수로 고른다. 못 하는 것: 몸 없는 사실(node(1). edge(1,2).)은 정의로 잡지 않는다 — 문제 자료 파일에 사실이 수십만 줄 있어(표본 clingo 21894154 에서 정의 319,915 → 1,552) 사실로만 정의된 술어로는 잇지 않는다(표본 examples/clingo/include 의 b(t). 따위). 넣은 파일에 같은 이름의 다른 인자 수 술어만 있어도 잇되, 인자 수가 확실히 안 맞으면 짐작(INFERRED)으로 낸다(arity_unsure — link(X,Y,1) 이 link/2 로 가는 줄. 표본 20줄에는 없음). #include <incmode> 같은 clingo 안 프로그램, 명령 줄에 함께 주는 파일끼리(같은 폴더의 encoding.lp · instance.lp)의 술어, -p(X) 와 p(X) 의 구별, #const 이름을 쓰는 항, @f(X) 스크립트(Python · Lua) 함수, &theory 원자는 잇지 않는다. .lp 는 선형 계획(LP) 파일 꼴과 확장자가 같아 그런 파일도 읽으려 든다(못 읽은 자리로 센다). 12-15 에이전트 검사: potassco/clingo 21894154(.lp 322 개, 못 읽은 자리가 있는 파일 1) 그은 줄 26 — import-path 6/6 · imported 20/20 소스와 맞춰 틀림 0."
+}

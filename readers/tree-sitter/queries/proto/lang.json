@@ -1,0 +1,26 @@
+{
+  "grammar": "proto",
+  "exts": [
+    ".proto"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "file",
+  "open_import": true,
+  "path": {
+    "unread": "any",
+    "exts": [
+      ""
+    ],
+    "roots": [
+      "",
+      "proto",
+      "protos",
+      "src",
+      "api"
+    ],
+    "suffix": true
+  },
+  "note": "import \"a/b.proto\" 를 쓴 파일 폴더 → 저장소 뿌리 · proto · protos · src · api(protoc -I 자리) → 경로 꼬리 차례로 푼다. 필드 · map 값 · rpc 요청 · 응답 타입은 끝 이름으로 가져온 파일에서 찾는다(protoc 도 가져온 파일의 타입만 보인다). 못 하는 것: 한정 이름(a.b.Money)의 꾸러미로 가리기 — 가져온 두 파일에 같은 끝 이름이 있으면 후보로만 낸다, 한정 이름의 파일이 저장소 밖이면(xds.type.matcher.v3.Matcher) 저장소 안 다른 가져온 파일의 같은 끝 이름으로 잘못 잇는다(envoy imported 1450 가운데 2), import public 을 건너 다시 보이는 타입, 옵션 · extend."
+}

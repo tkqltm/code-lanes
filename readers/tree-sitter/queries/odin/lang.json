@@ -1,0 +1,20 @@
+{
+  "grammar": "odin",
+  "exts": [
+    ".odin"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "package",
+  "path_alias": true,
+  "path": {
+    "exts": [
+      ""
+    ],
+    "index": [
+      "*"
+    ]
+  },
+  "note": "꾸러미 = 폴더. import \"폴더\" · import x \"../폴더\" 를 쓴 파일 폴더에서 풀고 pkg.f() · pkg.T{} 를 그 폴더 파일에서 찾는다(받는 쪽 없는 부름은 같은 폴더). core: · base: · vendor: · shared: 모음, 빌드 때 -collection 으로 정한 모음(src: 같은 것), 내장 함수(len · make · append …)는 밖으로 본다. 메서드가 없는 언어라 변수 타입은 쓰지 않는다. 프로시저 값 · p->f() vtable 부름 · using 으로 연 이름 · @(private=\"file\") 가림 · when 으로 고른 플랫폼 파일은 못 가린다."
+}

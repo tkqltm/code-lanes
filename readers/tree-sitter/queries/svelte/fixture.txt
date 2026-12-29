@@ -1,0 +1,95 @@
+=== src/lib/fmt.ts
+export function fmt(s: string): string {
+  return s.trim();
+}
+=== src/Button.svelte
+<script lang="ts">
+  export let label: string;
+</script>
+<button>{label}</button>
+=== src/App.svelte
+<script context="module">
+  export const title = 'demo';
+</script>
+<script lang="ts">
+  import Button from './Button.svelte';
+  import { fmt } from './lib/fmt';
+  export let name: string;
+  const shown = fmt(name);
+  console.log(shown);
+</script>
+
+<h1>{title}</h1>
+<Button label={shown} />
+<p>{fmt(name)}</p>
+{#each fmt(name) as c}{c}{fmt(c)}{:else}<i title="a {fmt(name)}" on:click={() => fmt(c)} {...fmt(c)} />{/each}
+{#if fmt(name)}{@html fmt(name)}{/if}<Other />
+=== src/main.js
+import App from './App.svelte';
+
+const app = new App({ target: document.body });
+export default app;
+=== src/ui/index.ts
+import Root from '../Button.svelte';
+export { Root, Root as Button };
+export { default as Plain } from '../Button.svelte';
+=== src/Page.svelte
+<script lang="ts">
+  import { Button, Plain } from './ui';
+  import * as Ui from './ui';
+</script>
+<Button /><Ui.Root />
+<Plain />
+=== src/i18n.ts
+export const t = readable((k: string) => k);
+export const state = (k: string) => k;
+=== src/Store.svelte
+<script lang="ts">
+  import { t, state } from './i18n';
+  const a = $t('hi');
+  const b = $state(0);
+</script>
+<p>{$t('hi')}</p>
+--- expect
+src/Store.svelte 2 src/i18n.ts i18n import import-path
+# $t 는 가져온 스토어 t 의 값이다. $state 는 같은 이름을 가져왔어도 Svelte 가 준 이름이라 줄 없음
+src/Store.svelte 3 src/i18n.ts t call item-file INFERRED
+src/Store.svelte 6 src/i18n.ts t call item-file INFERRED
+src/App.svelte 5 src/Button.svelte Button import import-path
+src/App.svelte 6 src/lib/fmt.ts fmt import import-path
+src/App.svelte 8 src/lib/fmt.ts fmt call item
+# console.log 은 밖 — 줄 없음
+# 마크업의 <Button> 은 5줄 script 가 가져온 부품이다. 부품은 파일 전체가 정의라 정의 줄이 없다
+src/App.svelte 13 src/Button.svelte Button call component EXTRACTED
+# 마크업 { } · 블록 머리 · 속성 안의 식. 가져오지 않은 <Other /> 와 붙어 적은 {c}{fmt(c)} 의 c 는 줄 없음
+src/App.svelte 14 src/lib/fmt.ts fmt call item
+src/App.svelte 15 src/lib/fmt.ts fmt call item
+src/App.svelte 16 src/lib/fmt.ts fmt call item
+src/main.js 1 src/App.svelte App import import-path
+# .svelte 를 기본으로 가져온 것은 곧 그 부품이다
+src/main.js 3 src/App.svelte App call component EXTRACTED
+# 부품을 모아 다시 내보내는 파일(shadcn 꼴)을 거쳐도 그 부품으로
+src/ui/index.ts 1 src/Button.svelte Button import import-path
+src/ui/index.ts 3 src/Button.svelte Button import import-path
+src/Page.svelte 2 src/ui/index.ts index import import-path
+src/Page.svelte 3 src/ui/index.ts index import import-path
+src/Page.svelte 5 src/Button.svelte Button call component EXTRACTED
+src/Page.svelte 5 src/Button.svelte Root call component EXTRACTED
+src/Page.svelte 6 src/Button.svelte Plain call component EXTRACTED
+=== src/kit.ts
+export const row = (x: unknown) => x;
+export const item = (x: unknown) => x;
+export const done = (x: unknown) => x;
+export const show = (x: unknown) => x;
+=== src/List.svelte
+<script lang="ts">
+  import { row, item, done, show } from './kit';
+</script>
+{#each list as item, i}<p>{item(1)}</p>{/each}
+{#await job then done}<p>{done(1)}</p>{/await}
+{#snippet cell(row)}{row(1)}{/snippet}
+<p>{show(1)}</p>
+--- expect
+src/List.svelte 2 src/kit.ts kit import import-path
+# each · then · snippet 이 묶은 이름(4 · 5 · 6줄)은 가져온 함수가 아니다
+src/List.svelte 7 src/kit.ts:4 show call item

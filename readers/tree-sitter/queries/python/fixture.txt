@@ -1,0 +1,1000 @@
+=== pkg/__init__.py
+from .util import helper
+
+VERSION = "1"
+
+def version():
+    return VERSION
+=== pkg/util.py
+import os
+
+def helper(x):
+    return os.path.join(x)
+
+class Base:
+    def run(self):
+        return helper(1)
+
+    def stop(self):
+        pass
+=== pkg/models.py
+from .util import Base
+
+class Model(Base):
+    def save(self):
+        self.run()
+        self.validate()
+
+    def validate(self):
+        return True
+=== pkg/sub/__init__.py
+from . import deep
+from .. import util
+=== pkg/sub/deep.py
+def dig():
+    return 1
+=== app/more.py
+from pkg import sub
+from pkg import util as ut
+from pkg import helper
+from pkg import version
+from pkg import VERSION
+
+def run():
+    ut.helper(1)
+    helper(2)
+    version()
+=== kit/__init__.py
+from .consts import LIMIT
+from .stars import *
+from .tools import shape as outline
+from os import path
+=== kit/consts.py
+LIMIT = 3
+=== kit/stars.py
+def star_fn():
+    return 1
+=== kit/tools.py
+def shape():
+    return 2
+=== app/kit_use.py
+from kit import LIMIT
+from kit import star_fn
+from kit import outline
+from kit import path
+=== app/main.py
+import pkg.util
+import pkg.util as u
+from pkg import models
+from pkg.models import Model
+from pkg.util import *
+
+def main():
+    pkg.util.helper(1)
+    u.helper(2)
+    m = Model()
+    models.Model()
+    m.save()
+    helper(3)
+    print("x")
+=== sh/__init__.py
+from .impl import y
+from .stars import *
+from . import a
+from .b import b
+from . import impl as z
+
+def x():
+    return 1
+=== sh/x.py
+def other():
+    return 2
+=== sh/y.py
+def other():
+    return 3
+=== sh/impl.py
+def y():
+    return 4
+=== sh/stars.py
+def s():
+    return 5
+
+def _p():
+    return 6
+=== sh/s.py
+def other():
+    return 7
+=== sh/_p.py
+def other():
+    return 8
+=== sh/a.py
+def other():
+    return 9
+=== sh/b.py
+def b():
+    return 10
+=== sh/z.py
+def y():
+    return 11
+=== app/sh_use.py
+from sh import x
+from sh import y
+from sh import s
+from sh import a
+from sh import b
+from sh import _p
+from sh import z
+
+z.y()
+=== st/__init__.py
+from .sub import *
+=== st/sub/__init__.py
+from .helper import thing
+from .more import *
+from . import extra as ex
+import st.sub.deep
+from .nest.leaf import leaf_fn
+
+def other():
+    return 1
+=== st/sub/helper.py
+def thing():
+    return 2
+=== st/sub/more.py
+def more_fn():
+    return 3
+=== st/sub/extra.py
+def extra_fn():
+    return 4
+=== st/sub/deep.py
+def deep_fn():
+    return 5
+=== st/sub/idle.py
+def idle_fn():
+    return 6
+=== st/sub/nest/__init__.py
+NEST = 1
+=== st/sub/nest/leaf.py
+def leaf_fn():
+    return 8
+=== st/nest.py
+def nest_fn():
+    return 9
+=== st/idle.py
+def idle_fn():
+    return 7
+=== app/st_use.py
+from st import helper
+from st import more
+from st import extra
+from st import ex
+from st import deep
+from st import idle
+from st import nest
+=== lz/__init__.py
+from .sub import *
+=== lz/sub/__init__.py
+from typing import TYPE_CHECKING
+import typing
+
+try:
+    from .tried import t_fn
+except ImportError:
+    t_fn = None
+
+class Box:
+    from .boxed import b_fn
+
+if TYPE_CHECKING:
+    from .checked import c_fn
+if typing.TYPE_CHECKING:
+    from .checked2 import c2_fn
+else:
+    from .other import o_fn
+if not TYPE_CHECKING:
+    from .runtime import r_fn
+
+from .inner import *
+
+def later():
+    from .lazy import l_fn
+    from .deep.leaf import leaf_fn
+    return l_fn, leaf_fn
+=== lz/sub/tried.py
+def t_fn():
+    return 1
+=== lz/sub/boxed.py
+def b_fn():
+    return 2
+=== lz/sub/checked.py
+def c_fn():
+    return 3
+=== lz/sub/checked2.py
+def c2_fn():
+    return 4
+=== lz/sub/other.py
+def o_fn():
+    return 5
+=== lz/sub/runtime.py
+def r_fn():
+    return 6
+=== lz/sub/lazy.py
+def l_fn():
+    return 7
+=== lz/sub/deep/__init__.py
+DEEP = 1
+=== lz/sub/deep/leaf.py
+def leaf_fn():
+    return 8
+=== lz/sub/inner/__init__.py
+from .two import two_fn
+=== lz/sub/inner/two.py
+def two_fn():
+    return 9
+=== lz/sub/two.py
+def sub_two():
+    return 10
+=== lz/checked.py
+def top_checked():
+    return 11
+=== lz/checked2.py
+def top_checked2():
+    return 12
+=== lz/lazy.py
+def top_lazy():
+    return 13
+=== lz/deep.py
+def top_deep():
+    return 14
+=== lz/tried.py
+def top_tried():
+    return 15
+=== app/lz_use.py
+from lz import tried
+from lz import boxed
+from lz import checked
+from lz import checked2
+from lz import other
+from lz import runtime
+from lz import lazy
+from lz import deep
+from lz import two
+
+lazy.top_lazy()
+tried.t_fn()
+=== nb/__init__.py
+from .sub import *
+
+def test():
+    from nb.testing import _runner as runner
+    from .other import helper
+    return runner.main(), helper
+=== nb/runner.py
+def top():
+    return 1
+=== nb/helper.py
+def top_helper():
+    return 2
+=== nb/other.py
+def helper():
+    return 3
+=== nb/picked.py
+def top_picked():
+    return 4
+=== nb/testing/__init__.py
+TESTING = 1
+=== nb/testing/_runner.py
+def main():
+    return 5
+=== nb/sub/__init__.py
+def pick():
+    from . import picked
+    return picked
+=== nb/sub/picked.py
+def sub_picked():
+    return 6
+=== app/nb_use.py
+from nb import runner
+from nb import helper
+from nb import picked
+
+def go():
+    runner.top()
+    return runner.main()
+=== tk/__init__.py
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .impl import helper
+    from .impl import only
+    from .impl import both
+    from .stars import *
+else:
+    from .real import both
+
+def __getattr__(name):
+    if name == "only":
+        from .impl import only
+        return only
+    if name == "star_only":
+        from .stars import star_only
+        return star_only
+    if name == "late":
+        from .impl import late
+        return late
+    raise AttributeError(name)
+=== tk/impl.py
+def helper():
+    return 1
+
+def only():
+    return 2
+
+def both():
+    return 3
+
+def late():
+    return 9
+=== tk/real.py
+def both():
+    return 4
+=== tk/stars.py
+def starred():
+    return 5
+
+def star_only():
+    return 6
+=== tk/helper.py
+def top():
+    return 7
+=== tk/starred.py
+def top_starred():
+    return 8
+=== app/tk_use.py
+from tk import helper
+from tk import only
+from tk import both
+from tk import starred
+from tk import star_only
+
+helper.top()
+from tk import late
+=== sx/__init__.py
+=== sx/compat.py
+from heapq import heappush
+from bisect import insort
+=== sx/green/__init__.py
+=== sx/green/heapq.py
+def heapify(x):
+    pass
+=== sx/green/bisect.py
+def insort(a, x):
+    pass
+=== app/sx_use.py
+from sx.compat import heappush
+from sx.compat import insort
+=== ws/__init__.py
+=== ws/asyncio/__init__.py
+=== ws/asyncio/compat.py
+from asyncio import TimeoutError
+=== app/ws_use.py
+from ws.asyncio.compat import TimeoutError
+=== dep/pk2/__init__.py
+from pk2.impl import thing
+from pk2.impl import LIMIT
+=== dep/pk2/impl.py
+LIMIT = 1
+
+def thing():
+    pass
+=== app/pk2_use.py
+from pk2 import thing
+from pk2 import LIMIT
+=== qu/__init__.py
+=== qu/udf.py
+class A:
+    def length(self):
+        pass
+
+class B:
+    @classmethod
+    def length(cls, n):
+        pass
+
+def top():
+    pass
+
+class C(B):
+    pass
+=== qu/reg.py
+class Loader:
+    def get(self, name):
+        pass
+
+loader = Loader()
+=== qu/binding/__init__.py
+from .targets import Target
+=== qu/binding/targets.py
+class Target:
+    @classmethod
+    def from_triple(cls, t):
+        pass
+=== app/qu_use.py
+from qu import udf as udfmod
+from qu import binding as llvm
+
+def f():
+    udfmod.B.length(1)
+    udfmod.top()
+    llvm.Target.from_triple("x")
+
+from qu import reg as registry
+
+def g():
+    udfmod.C.length(2)
+    registry.loader.get("x")
+=== cs/__init__.py
+from cs import config
+
+if config.SIM:
+    from .sim_init import *
+else:
+    from .dev_init import *
+=== cs/config.py
+SIM = 0
+=== cs/drv/__init__.py
+def x():
+    pass
+=== cs/drv/err.py
+class E:
+    pass
+=== cs/drv/devices.py
+def need():
+    pass
+=== cs/api.py
+from .drv import devices
+
+need = devices.need
+=== cs/dev_init.py
+from .drv.err import E
+from .api import *
+=== cs/sim_init.py
+from .sim import *
+=== cs/sim/__init__.py
+from cs import config
+
+if config.SIM:
+    from cs.sim import drv
+    from cs.sim.devices import need
+=== cs/sim/drv/__init__.py
+def x():
+    pass
+=== cs/sim/devices.py
+def need():
+    pass
+=== app/cs_use.py
+from cs import drv
+from cs import need
+from cs import E
+
+drv.x()
+=== dm/__init__.py
+=== dm/config.py
+FLINT = False
+=== dm/dfm.py
+from dm.config import FLINT
+
+if FLINT:
+    from ._dfm import DFM
+else:
+    class Dummy:
+        pass
+
+    DFM = Dummy
+=== dm/_dfm.py
+class DFM:
+    pass
+=== dm/base.py
+def angle(z):
+    pass
+
+def shape(z):
+    pass
+
+def root(z):
+    pass
+
+def same(z):
+    pass
+=== dm/core.py
+from dm.base import angle, shape, root, same
+
+def wrap(f):
+    def g(z):
+        return f(z)
+    return g
+
+angle = wrap(angle)
+
+if wrap is None:
+    root = wrap(root)
+
+same = same
+=== app/dm_use.py
+from dm.dfm import DFM
+from dm.core import angle
+from dm.core import shape
+from dm.core import root
+from dm.core import same
+=== tx/__init__.py
+=== tx/dec.py
+try:
+    from _bisect import *
+except ImportError:
+    from tx.pybisect import *
+=== tx/pybisect.py
+def insort_left(a, x):
+    pass
+=== tx/pick.py
+try:
+    from .fast import f
+except ImportError:
+    from .slow import f
+=== tx/fast.py
+def f():
+    pass
+=== tx/slow.py
+def f():
+    pass
+=== tx/cli.py
+try:
+    from .fast import f
+except ImportError:
+    from fast import f
+=== app/tx_use.py
+from tx.dec import insort_left
+from tx.pick import f
+from tx.cli import f as g
+=== bt/__init__.py
+from .funcs import *
+from .dists import *
+=== bt/funcs.py
+def beta(a, b):
+    pass
+=== bt/dists.py
+class gen:
+    pass
+
+beta = gen()
+=== app/bt_use.py
+from bt import beta
+=== pv/__init__.py
+=== pv/_backport/__init__.py
+=== pv/_backport/myglob.py
+def which(name):
+    pass
+=== pv/compat.py
+import sys
+
+if sys.version_info[0] < 3:
+    from ._backport import myglob as glob
+else:
+    import glob
+=== pv/ns/fnmatch.py
+def fnmatch(name, pat):
+    pass
+=== pv/lexer.py
+import fnmatch
+=== app/pv_use.py
+from pv.compat import glob
+from pv.lexer import fnmatch
+--- expect
+pkg/__init__.py 1 pkg/util.py util import import-module
+pkg/models.py 1 pkg/util.py util import import-module
+pkg/models.py 5 pkg/util.py run call inherited
+app/main.py 1 pkg/util.py util import import-module
+app/main.py 2 pkg/util.py util import import-module
+# from pkg import models — models 는 하위 모듈이라 pkg/models.py(전에는 pkg/__init__.py 로 잘못 기대했다)
+app/main.py 3 pkg/models.py models import import-module
+app/main.py 4 pkg/models.py models import import-module
+app/main.py 5 pkg/util.py util import import-module
+app/main.py 8 pkg/util.py helper call alias
+app/main.py 9 pkg/util.py helper call alias
+app/main.py 10 pkg/models.py Model call item
+app/main.py 11 pkg/models.py Model call alias
+# `m = Model()`(가져온 클래스를 만든 값 대입)의 m.save() — Model 의 save
+app/main.py 12 pkg/models.py:4 save call new-assign EXTRACTED
+app/main.py 13 pkg/util.py helper call imported
+# 고른 이름 가져오기의 줄은 그 이름이 있는 파일로(item_target): 하위 모듈 · 하위 꾸러미 · as 로 바꿔 묶은 하위 모듈 · 다시 내보낸 함수
+pkg/sub/__init__.py 1 pkg/sub/deep.py deep import import-module
+pkg/sub/__init__.py 2 pkg/util.py util import import-module
+app/more.py 1 pkg/sub/__init__.py __init__ import import-module
+app/more.py 2 pkg/util.py util import import-module
+app/more.py 3 pkg/util.py util import import-module
+# __init__ 에 바로 정의한 함수 · 변수는 __init__.py 그대로
+app/more.py 4 pkg/__init__.py __init__ import import-module
+app/more.py 5 pkg/__init__.py __init__ import import-module
+# as 로 바꿔 묶은 하위 모듈의 부름은 진짜 이름(util)으로 하위 모듈을 찾는다
+app/more.py 8 pkg/util.py helper call alias
+app/more.py 9 pkg/util.py helper call reexport
+app/more.py 10 pkg/__init__.py version call item
+# 다시 내보낸 변수 · * 로 다시 내보낸 함수 · 이름을 바꿔 다시 내보낸 함수는 그 파일로, 밖 이름을 묶은 것은 모듈 파일 그대로
+kit/__init__.py 1 kit/consts.py consts import import-module
+kit/__init__.py 2 kit/stars.py stars import import-module
+kit/__init__.py 3 kit/tools.py tools import import-module
+app/kit_use.py 1 kit/consts.py consts import import-module
+app/kit_use.py 2 kit/stars.py stars import import-module
+app/kit_use.py 3 kit/tools.py tools import import-module
+app/kit_use.py 4 kit/__init__.py __init__ import import-module
+# 하위 모듈과 __init__ 의 묶기가 다른 파일을 가리키면 Python 처럼 __init__ 의 속성이 먼저(python3 로 돌려 확인):
+# 맨 위 정의 x · 다른 파일에서 묶은 y · * 로 온 s 는 sh/x.py · sh/y.py · sh/s.py 가 아니다
+sh/__init__.py 1 sh/impl.py impl import import-module
+sh/__init__.py 2 sh/stars.py stars import import-module
+sh/__init__.py 3 sh/a.py a import import-module
+sh/__init__.py 4 sh/b.py b import import-module
+sh/__init__.py 5 sh/impl.py impl import import-module
+app/sh_use.py 1 sh/__init__.py __init__ import import-module
+app/sh_use.py 2 sh/impl.py impl import import-module
+app/sh_use.py 3 sh/stars.py stars import import-module
+# 제 꾸러미에서 고른 묶기(from . import a · from .b import b)는 제자리로 돌지 않고 하위 모듈로, _ 로 시작하는 이름은 * 로 오지 않아 하위 모듈로
+app/sh_use.py 4 sh/a.py a import import-module
+app/sh_use.py 5 sh/b.py b import import-module
+app/sh_use.py 6 sh/_p.py _p import import-module
+# __init__ 이 z 를 impl 에 묶었으니 z 도, z.y() 부름(1b)도 sh/z.py 가 아니라 sh/impl.py
+app/sh_use.py 7 sh/impl.py impl import import-module
+app/sh_use.py 9 sh/impl.py y call alias
+# * 로 연 파일(st/sub/__init__.py)이 스스로 불러온 하위 모듈은 그 파일의 속성이 되어 * 로 온다(python3 로 돌려 확인):
+# from .helper import thing · from .more import * · from . import extra as ex · import st.sub.deep · from .nest.leaf import(안을 불러오면 꾸러미 nest 도 불러온다)는 st/sub 의 하위 모듈로
+st/__init__.py 1 st/sub/__init__.py __init__ import import-module
+st/sub/__init__.py 1 st/sub/helper.py helper import import-module
+st/sub/__init__.py 2 st/sub/more.py more import import-module
+st/sub/__init__.py 3 st/sub/extra.py extra import import-module
+st/sub/__init__.py 4 st/sub/deep.py deep import import-module
+st/sub/__init__.py 5 st/sub/nest/leaf.py leaf import import-module
+app/st_use.py 1 st/sub/helper.py helper import import-module
+app/st_use.py 2 st/sub/more.py more import import-module
+app/st_use.py 3 st/sub/extra.py extra import import-module
+app/st_use.py 4 st/sub/extra.py extra import import-module
+app/st_use.py 5 st/sub/deep.py deep import import-module
+# st/sub/__init__.py 가 불러오지 않은 st/sub/idle.py 는 * 로 오지 않는다 — st 의 하위 모듈 st/idle.py
+app/st_use.py 6 st/idle.py idle import import-module
+app/st_use.py 7 st/sub/nest/__init__.py __init__ import import-module
+# * 로 연 파일이 '불러온다' 는 그 파일을 돌릴 때 실행되는 가져오기만(python3 -I 로 확인):
+# try 안 · 클래스 몸 안 · else 쪽 · if not TYPE_CHECKING 안 · 두 단 * 는 불러온 것 → lz/sub 의 하위 모듈로
+# 함수 몸 안 · if TYPE_CHECKING · if typing.TYPE_CHECKING 안은 불러오지 않은 것 → lz 자신의 하위 모듈로(함수 안 from .deep.leaf 도 deep 을 불러오지 않는다)
+lz/__init__.py 1 lz/sub/__init__.py __init__ import import-module
+lz/sub/__init__.py 5 lz/sub/tried.py tried import import-module
+lz/sub/__init__.py 10 lz/sub/boxed.py boxed import import-module
+lz/sub/__init__.py 13 lz/sub/checked.py checked import import-module
+lz/sub/__init__.py 15 lz/sub/checked2.py checked2 import import-module
+lz/sub/__init__.py 17 lz/sub/other.py other import import-module
+lz/sub/__init__.py 19 lz/sub/runtime.py runtime import import-module
+lz/sub/__init__.py 21 lz/sub/inner/__init__.py __init__ import import-module
+lz/sub/__init__.py 24 lz/sub/lazy.py lazy import import-module
+lz/sub/__init__.py 25 lz/sub/deep/leaf.py leaf import import-module
+lz/sub/inner/__init__.py 1 lz/sub/inner/two.py two import import-module
+app/lz_use.py 1 lz/sub/tried.py tried import import-module
+app/lz_use.py 2 lz/sub/boxed.py boxed import import-module
+app/lz_use.py 3 lz/checked.py checked import import-module
+app/lz_use.py 4 lz/checked2.py checked2 import import-module
+app/lz_use.py 5 lz/sub/other.py other import import-module
+app/lz_use.py 6 lz/sub/runtime.py runtime import import-module
+app/lz_use.py 7 lz/lazy.py lazy import import-module
+app/lz_use.py 8 lz/deep.py deep import import-module
+app/lz_use.py 9 lz/sub/inner/two.py two import import-module
+# 고른 이름을 하위 모듈로 쓰는 부름(1b)도 같은 답을 따른다: lazy 는 lz/lazy.py, tried 는 lz/sub/tried.py(python3 -I 로 확인)
+app/lz_use.py 11 lz/lazy.py:1 top_lazy call alias EXTRACTED
+app/lz_use.py 12 lz/sub/tried.py:1 t_fn call alias EXTRACTED
+# 함수 몸 안에서만 묶은 이름은 꾸러미의 속성이 아니다(numba 꼴, python3 -I 로 확인):
+# nb/__init__.py 가 def test() 안에서만 `from nb.testing import _runner as runner` · `from .other import helper` 를 해도
+# `from nb import runner` · `helper` 는 하위 모듈 nb/runner.py · nb/helper.py 다. * 로 연 nb/sub/__init__.py 의 함수 안 `from . import picked` 도
+# nb/sub 의 속성을 만들지 않으니 `from nb import picked` 는 nb/picked.py
+nb/__init__.py 1 nb/sub/__init__.py __init__ import import-module
+nb/__init__.py 4 nb/testing/_runner.py _runner import import-module
+nb/__init__.py 5 nb/other.py other import import-module
+nb/__init__.py 6 nb/testing/_runner.py:1 main call alias EXTRACTED
+nb/sub/__init__.py 2 nb/sub/picked.py picked import import-module
+app/nb_use.py 1 nb/runner.py runner import import-module
+app/nb_use.py 2 nb/helper.py helper import import-module
+app/nb_use.py 3 nb/picked.py picked import import-module
+app/nb_use.py 6 nb/runner.py:1 top call alias EXTRACTED
+# runner 는 nb/runner.py 인데 거기에 main 이 없다(python3 로는 AttributeError — numba/cuda/__init__.py:17 과 같은 꼴).
+# nb/testing/_runner.py 의 main 으로 잇지 않는다. 받는 쪽 파일까지만(INFERRED, 지도에 안 그림)
+app/nb_use.py 7 nb/runner.py main call alias-file INFERRED
+# if TYPE_CHECKING: 안에서만 묶은 이름은 실행 때 꾸러미의 속성이 아니다(python3 -I 로 확인). 같은 이름의 하위 모듈이 있으면 하위 모듈이 먼저:
+# helper → tk/helper.py(tk/impl.py 아님), * 로만 온 starred → tk/starred.py(tk/stars.py 아님). else 쪽에서 실행되는 묶기가 있으면 그쪽: both → tk/real.py.
+# 하위 모듈이 없으면 그 묶기를 따라간다(실행 때는 __getattr__ 이 같은 곳에서 가져온다): only → tk/impl.py, star_only → tk/stars.py
+tk/__init__.py 4 tk/impl.py impl import import-module
+tk/__init__.py 5 tk/impl.py impl import import-module
+tk/__init__.py 6 tk/impl.py impl import import-module
+tk/__init__.py 7 tk/stars.py stars import import-module
+tk/__init__.py 9 tk/real.py real import import-module
+tk/__init__.py 13 tk/impl.py impl import import-module
+tk/__init__.py 16 tk/stars.py stars import import-module
+tk/__init__.py 19 tk/impl.py impl import import-module
+app/tk_use.py 1 tk/helper.py helper import import-module
+app/tk_use.py 2 tk/impl.py impl import import-module
+app/tk_use.py 3 tk/real.py real import import-module
+app/tk_use.py 4 tk/starred.py starred import import-module
+app/tk_use.py 5 tk/stars.py stars import import-module
+app/tk_use.py 7 tk/helper.py:1 top call alias EXTRACTED
+# late 는 __getattr__ 몸 안에서만 가져온다(TYPE_CHECKING 묶기도 하위 모듈도 없음). 몸 안 가져오기를 아예 버리면 tk/__init__.py 로 돌아간다
+app/tk_use.py 8 tk/impl.py impl import import-module
+# 접미(경로 꼬리)로 짐작해 푼 묶기는 꾸러미 안 파일로 따라가지 않는다(python3 -I 로 확인: heappush · insort 는 표준 모듈의 것).
+# sx/compat.py 의 두 줄 · ws/asyncio/compat.py 의 한 줄은 가져오기 줄 자체의 접미 틀림이다(main 부터) — 여기서는 쓰는 쪽으로 퍼지지 않는지만 본다
+sx/compat.py 1 sx/green/heapq.py heapq import import-suffix
+sx/compat.py 2 sx/green/bisect.py bisect import import-suffix
+app/sx_use.py 1 sx/compat.py compat import import-module
+app/sx_use.py 2 sx/compat.py compat import import-module
+ws/asyncio/compat.py 1 ws/asyncio/__init__.py __init__ import import-suffix
+app/ws_use.py 1 ws/asyncio/compat.py compat import import-module
+# 꾸러미가 아닌 폴더(dep/) 밑을 접미로 푼 묶기는 따라간다(함수 · 대입한 값 둘 다)
+dep/pk2/__init__.py 1 dep/pk2/impl.py impl import import-suffix
+dep/pk2/__init__.py 2 dep/pk2/impl.py impl import import-suffix
+app/pk2_use.py 1 dep/pk2/impl.py impl import import-suffix
+app/pk2_use.py 2 dep/pk2/impl.py impl import import-suffix
+# as 로 바꿔 묶은 모듈의 mod.Class.method() 는 그 클래스(없으면 부모)의 것(inspect 로 정의 줄 확인). mod.f() 는 모듈의 것.
+# mod.변수.method() 는 모듈에 그 이름이 하나뿐일 때 그것. 모듈이 다시 내보낸 클래스(llvm.Target)는 정의한 곳
+qu/binding/__init__.py 1 qu/binding/targets.py targets import import-module
+app/qu_use.py 1 qu/udf.py udf import import-module
+app/qu_use.py 2 qu/binding/__init__.py __init__ import import-module
+app/qu_use.py 5 qu/udf.py:7 length call alias EXTRACTED
+app/qu_use.py 6 qu/udf.py:10 top call alias EXTRACTED
+app/qu_use.py 7 qu/binding/targets.py:3 from_triple call qualified EXTRACTED
+app/qu_use.py 9 qu/reg.py reg import import-module
+app/qu_use.py 12 qu/udf.py:7 length call inherited EXTRACTED
+# 모듈 변수 loader 의 타입은 모른다 — 과녁은 맞지만 확정하지 않는다(모듈에 get 이 하나뿐이어도 loader 가 밖 타입이면 틀린다)
+app/qu_use.py 13 qu/reg.py:2 get call qualified-chain INFERRED
+# 실행 때 한쪽만 도는 if/else(numba/cuda 꼴, SIM = 0 — python3 -I 로 확인): 갈래 안에서만 온 이름은 같은 이름의 하위 모듈에 진다 → drv 는 cs/drv/.
+# 한 갈래에만 있는 E 는 그대로 따라간다. need 는 도는 갈래(dev)가 대입으로 넘겨받는다 — 안 도는 sim 갈래의 cs/sim/devices.py 로 가지 않고
+# 가져온 모듈 cs/__init__.py 에 둔다(python3 의 정의는 cs/drv/devices.py)
+cs/__init__.py 1 cs/config.py config import import-module
+cs/__init__.py 4 cs/sim_init.py sim_init import import-module
+cs/__init__.py 6 cs/dev_init.py dev_init import import-module
+cs/api.py 1 cs/drv/devices.py devices import import-module
+cs/dev_init.py 1 cs/drv/err.py err import import-module
+cs/dev_init.py 2 cs/api.py api import import-module
+cs/sim_init.py 1 cs/sim/__init__.py __init__ import import-module
+cs/sim/__init__.py 1 cs/config.py config import import-module
+cs/sim/__init__.py 4 cs/sim/drv/__init__.py __init__ import import-module
+cs/sim/__init__.py 5 cs/sim/devices.py devices import import-module
+app/cs_use.py 1 cs/drv/__init__.py __init__ import import-module
+app/cs_use.py 2 cs/__init__.py __init__ import import-module
+app/cs_use.py 3 cs/drv/err.py err import import-module
+app/cs_use.py 5 cs/drv/__init__.py:1 x call alias EXTRACTED
+? app/cs_use.py 2 cs/drv/devices.py devices import import-module
+# 가져온 뒤에 같은 이름에 다시 대입하면 그 파일의 속성이다(DFM 은 도는 else 쪽, angle 은 감싼 것). 대입하지 않은 shape 는 따라간다.
+# 늘 도는 가져오기를 갈래 안 대입(안 도는 if 안의 root — mpmath libelefun 의 sage 갈래 꼴)이 덮지 않는다. `same = same` 은 바꾼 것이 아니다
+dm/dfm.py 1 dm/config.py config import import-module
+dm/dfm.py 4 dm/_dfm.py _dfm import import-module
+dm/core.py 1 dm/base.py base import import-module
+app/dm_use.py 1 dm/dfm.py dfm import import-module
+app/dm_use.py 2 dm/core.py core import import-module
+app/dm_use.py 3 dm/base.py base import import-module
+app/dm_use.py 4 dm/base.py base import import-module
+app/dm_use.py 5 dm/base.py base import import-module
+# except 손잡이 안 가져오기는 대신하는 길이라 혼자서는 과녁을 정하지 못한다: _bisect 는 C 모듈이라 dec 에 둔다.
+# try 몸과 except 가 서로 다른 파일이면(markupsafe _speedups / _native · tqdm autonotebook 꼴) 가져온 모듈에 둔다(python3 의 f 는 tx/fast.py)
+tx/dec.py 4 tx/pybisect.py pybisect import import-module
+tx/pick.py 2 tx/fast.py fast import import-module
+tx/pick.py 4 tx/slow.py slow import import-module
+# except 쪽을 못 푼 것(접미로도 부를 수 없는 `from fast import f` — lsm lsmcli 꼴)은 try 몸의 답을 흔들지 않는다
+tx/cli.py 2 tx/fast.py fast import import-module
+tx/cli.py 4 tx/fast.py fast import import-suffix
+app/tx_use.py 3 tx/fast.py fast import import-module
+app/tx_use.py 1 tx/dec.py dec import import-module
+app/tx_use.py 2 tx/pick.py pick import import-module
+? app/tx_use.py 2 tx/fast.py fast import import-module
+# 뒤에 연 * 파일이 대입으로 같은 이름을 만들면(scipy.stats.beta 꼴) 앞 * 파일의 정의로 잇지 않고 꾸러미에 둔다(python3 의 정의는 bt/dists.py)
+bt/__init__.py 1 bt/funcs.py funcs import import-module
+bt/__init__.py 2 bt/dists.py dists import import-module
+app/bt_use.py 1 bt/__init__.py __init__ import import-module
+? app/bt_use.py 1 bt/dists.py dists import import-module
+# 갈래의 다른 쪽이 `import glob` 이면 그것도 이름 glob 을 묶는다 — 어느 쪽인지 모르니 줄은 pv/compat.py 로
+pv/compat.py 4 pv/_backport/myglob.py myglob import import-module
+app/pv_use.py 1 pv/compat.py compat import import-module
+# 통째 가져오기(`import x`)는 고른 이름 가져오기가 따라가지 않는다(첫 줄의 접미 짐작은 main 과 같아 그대로 둔다)
+pv/lexer.py 1 pv/ns/fnmatch.py fnmatch import import-suffix
+app/pv_use.py 2 pv/lexer.py lexer import import-module
+# 같은 이름을 갈래마다 다른 모듈로 바꿔 묶으면 어느 쪽이 도는지 모른다(psutil `_psplatform` 꼴, python3 -I 로 확인: pl._plat 은 pl._linux).
+# 마지막 갈래(_aix)의 하위 모듈로 긋지 않는다. 묶은 곳이 하나이거나 두 갈래가 같은 모듈이면 그대로 긋는다
+=== pl/__init__.py
+import sys
+if sys.platform.startswith("linux"):
+    from . import _linux as _plat
+else:
+    from . import _aix as _plat
+
+def boot():
+    return _plat.boot_time()
+=== pl/_linux.py
+def boot_time():
+    return 1
+=== pl/_aix.py
+def boot_time():
+    return 2
+=== pl/_c.py
+def go():
+    return 1
+=== pl/_py.py
+def go():
+    return 2
+=== pl/pick.py
+try:
+    from pl import _c as impl
+except ImportError:
+    from pl import _py as impl
+
+def run():
+    return impl.go()
+=== pl/solo.py
+from pl import _linux as only
+
+def run():
+    return only.boot_time()
+=== pl/same.py
+import sys
+if sys.version_info[0] > 2:
+    from pl import _linux as both
+else:
+    from pl import _linux as both
+
+def run():
+    return both.boot_time()
+--- expect
+pl/__init__.py 3 pl/_linux.py _linux import import-module
+pl/__init__.py 5 pl/_aix.py _aix import import-module
+pl/pick.py 2 pl/_c.py _c import import-module
+pl/pick.py 4 pl/_py.py _py import import-module
+pl/solo.py 1 pl/_linux.py _linux import import-module
+pl/solo.py 4 pl/_linux.py:1 boot_time call alias EXTRACTED
+pl/same.py 3 pl/_linux.py _linux import import-module
+pl/same.py 5 pl/_linux.py _linux import import-module
+pl/same.py 8 pl/_linux.py:1 boot_time call alias EXTRACTED
+
+# --- 가져온 모듈 이름은 받는 쪽 첫 조각만 가리킨다. 뒤 조각(p.default)이나 부름 결과(p.make())를 거치면 f 는 그 값의 타입 것이지
+#     모듈의 같은 이름 함수가 아니다 — 확정하지 않는다(qualified-chain, INFERRED). 뒤 조각이 f 를 담는 클래스 바로 그것(p.Kit.mend · p.Kit().build)이면 확정
+=== hop/__init__.py
+=== hop/q.py
+class Conn:
+    def shut(self):
+        pass
+
+    def send(self):
+        pass
+=== hop/p.py
+from .q import Conn
+
+
+def shut():
+    pass
+
+
+def send():
+    pass
+
+
+def make():
+    return Conn()
+
+
+default = Conn()
+
+
+class Spare:
+    def mend(self):
+        pass
+
+
+class Kit:
+    def build(self):
+        pass
+
+    @staticmethod
+    def mend():
+        pass
+=== hop/mod.py
+from .q import Conn
+
+
+def shut():
+    pass
+
+
+def send():
+    pass
+
+
+def only():
+    pass
+
+
+def make():
+    return Conn()
+
+
+default = Conn()
+
+
+class Kit:
+    @staticmethod
+    def mend():
+        pass
+=== hop/main.py
+import hop.p as p
+from hop import mod
+import hop.mod as alias_mod
+from hop import mod as m
+
+
+def a():
+    p.make().shut()
+
+
+def b():
+    p.default.send()
+
+
+def c():
+    p.shut()
+
+
+def d():
+    mod.make().shut()
+
+
+def e():
+    mod.default.send()
+
+
+def f():
+    alias_mod.make().shut()
+
+
+def g():
+    p.Kit.mend()
+
+
+def h():
+    mod.Kit.mend()
+
+
+def i():
+    p.Kit().build()
+
+
+def j():
+    p.Kit().shut()
+
+
+def k():
+    m.default.only()
+--- expect
+hop/p.py 1 hop/q.py q import import-module
+hop/p.py 13 hop/q.py Conn call item
+hop/p.py 16 hop/q.py Conn call item
+hop/mod.py 1 hop/q.py q import import-module
+hop/mod.py 17 hop/q.py Conn call item
+hop/mod.py 20 hop/q.py Conn call item
+hop/main.py 1 hop/p.py p import import-module
+hop/main.py 2 hop/mod.py mod import import-module
+hop/main.py 3 hop/mod.py mod import import-module
+hop/main.py 4 hop/mod.py mod import import-module
+hop/main.py 8 hop/p.py make call alias EXTRACTED
+hop/main.py 8 hop/p.py shut call qualified-chain INFERRED
+hop/main.py 12 hop/p.py send call qualified-chain INFERRED
+hop/main.py 16 hop/p.py shut call alias EXTRACTED
+hop/main.py 20 hop/mod.py make call alias EXTRACTED
+hop/main.py 20 hop/mod.py shut call qualified-chain INFERRED
+hop/main.py 24 hop/mod.py send call qualified-chain INFERRED
+hop/main.py 28 hop/mod.py make call alias EXTRACTED
+hop/main.py 28 hop/mod.py shut call qualified-chain INFERRED
+# 클래스를 거친 것 — Kit 의 mend(Spare 의 mend 가 아니다)
+hop/main.py 32 hop/p.py:29 mend call alias EXTRACTED
+hop/main.py 36 hop/mod.py:25 mend call alias EXTRACTED
+hop/main.py 40 hop/p.py Kit call alias EXTRACTED
+hop/main.py 40 hop/p.py:25 build call alias EXTRACTED
+hop/main.py 44 hop/p.py Kit call alias EXTRACTED
+hop/main.py 44 hop/p.py shut call qualified-chain INFERRED
+# 바꿔 묶은 모듈의 변수 뒤(m.default.only) — 모듈에 only 가 하나뿐이어도 default 의 타입 것인지 모른다
+hop/main.py 48 hop/mod.py only call qualified-chain INFERRED

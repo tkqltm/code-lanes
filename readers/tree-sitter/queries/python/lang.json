@@ -1,0 +1,73 @@
+{
+  "grammar": "python",
+  "exts": [
+    ".py",
+    ".pyi",
+    ".pyw"
+  ],
+  "self_names": [
+    "self",
+    "cls",
+    "super"
+  ],
+  "new_assign": true,
+  "field_types": true,
+  "seps": [
+    "."
+  ],
+  "scope": "file",
+  "module": {
+    "seps": [
+      "."
+    ],
+    "index": [
+      "__init__.py"
+    ],
+    "by_path": true,
+    "item_target": true,
+    "lazy_in": [
+      "function_definition",
+      "lambda"
+    ],
+    "lazy_if": [
+      "TYPE_CHECKING",
+      "typing.TYPE_CHECKING"
+    ],
+    "branch_in": [
+      "if_statement",
+      "case_clause"
+    ],
+    "except_in": [
+      "except_clause"
+    ],
+    "rebind_out": [
+      "class_definition"
+    ],
+    "roots": [
+      "",
+      "src",
+      "lib"
+    ]
+  },
+  "func_values": {
+    "literal": [
+      "lambda"
+    ],
+    "peel": [
+      "parenthesized_expression"
+    ]
+  },
+  "value_once": true,
+  "value_block": [
+    "function_definition"
+  ],
+  "note": "import a.b · from a import f · from . import m · 상대 가져오기를 파일로 푼다. self.f() 는 이 파일 클래스와 부모에서 찾는다. 동적 getattr · 문자열 import 는 못 본다. 12-11 item_target(`from pkg import x` 의 줄을 x 가 있는 파일로): 가져오기 줄 틀림 prompt_toolkit(pyright) 125→0. 12-13: 함수 · lambda 몸 안이나 if TYPE_CHECKING: 안에서만 묶은 이름은 실행 때 모듈 속성이 아니라서 같은 이름의 하위 모듈이 먼저(numba/cuda 의 `from numba import runtests` → numba/runtests.py). 접미로 짐작해 푼 것은 그 이름으로 부를 수 있는 자리일 때만 따라가고, `if` 갈래 · `except` 안 가져오기는 혼자서 과녁을 정하지 않으며, 가져온 뒤에 대입한 이름 · 통째 `import x` 는 따라가지 않는다(`from io import StringIO` 가 상관없는 _io.py 로 가던 것). 필드 타입(field_types, 방식 field-type — 짐작): `self.x = Foo()` · 클래스 본문 `x: Foo` · `self.x = x`(x: Foo 매개변수)처럼 한 클래스 안에서 필드에 쓰는 자리가 모두 같은 한 타입일 때 `self.x.f()` 를 그 클래스의 메서드로 잇는다. 다른 클래스 · `+=` · 풀어 담기 · 같은 이름 속성이 하나라도 있으면 잇지 않는다(None 은 중립 — 아래). 12-16 처음 보는 저장소 정답표(pyright)로 다시 채점: ① 가져오기가 확정인데 클래스를 다시 내보내기(`__init__.py` 의 `from .x import Foo`)를 거쳐 찾은 만든 값 대입 · 필드 타입은 따로 이름(new-assign-reexport · field-type-reexport)으로 내고 확정으로 올렸다 — 맞춰 본 저장소(prompt-toolkit)의 3 · 32 줄과 처음 보는 일곱 곳(networkx · pylint · robotframework · mcp · pydantic · openapi-python-client · fava) 가운데 해당 줄이 나온 곳의 1281 · 313 줄이 모두 맞고 틀림 0. 한계: 그 가운데 networkx 가 1177 · 260 줄이다(`import networkx as nx; G = nx.Graph()` 꼴이 시험 파일에 반복). 그 곳을 빼면 107 · 85 줄이라 한 저장소 몫이 크다. 가져오기가 확정이 아니면 예전대로 …-loose(짐작). ② 직접 찾은 field-type 은 채점된 줄이 161(맞춰 본 61 + 처음 보는 100, 틀림 0)이라 200 줄 문턱 아래여서 짐작으로 둔다. ③ `self.x = None` · 클래스 본문 `x = None` 은 타입을 정하지 않는 중립 자리로 보고 다른 자리가 모두 한 타입이면 그 타입으로 잇되 field-type-none(다시 내보내기를 거치면 field-type-none-loose, 짐작)으로 따로 센다 — 정답표로 10 줄 맞음 · 틀림 0, 새 줄이 많지 않다(처음 보는 일곱 곳 10 줄 · 75곳 16 줄). 타입 글을 적은 `x: Optional[Foo] = None` 은 중립이 아니라 타입을 모르는 자리다.",
+  "grades": {
+    "inherited": "EXTRACTED",
+    "reexport": "EXTRACTED",
+    "import-suffix": "EXTRACTED",
+    "new-assign": "EXTRACTED",
+    "new-assign-reexport": "EXTRACTED",
+    "field-type-reexport": "EXTRACTED"
+  }
+}

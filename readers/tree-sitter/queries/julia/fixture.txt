@@ -1,0 +1,165 @@
+=== src/Shop.jl
+module Shop
+
+export Cart, total, describe
+
+include("util.jl")
+include("cart.jl")
+include(joinpath(@__DIR__, "tax.jl"))
+
+end
+=== src/util.jl
+module Util
+
+export trim_name
+
+trim_name(s) = strip(s)
+
+function round2(x)
+    round(x; digits = 2)
+end
+
+end
+=== src/cart.jl
+using .Util
+
+abstract type AbstractCart end
+
+struct Cart <: AbstractCart
+    items::Vector{Float64}
+end
+
+function total(c::Cart)
+    t = sum(c.items)
+    Util.round2(t + tax(t))
+end
+
+describe(c::Cart) = trim_name(" cart ")
+=== src/tax.jl
+const RATE = 0.1
+
+tax(amount) = amount * RATE
+=== test/runtests.jl
+using Test
+using Shop
+import Shop: Cart
+
+@testset "cart" begin
+    c = Cart([1.0, 2.0])
+    @test total(c) > 0
+    @test describe(c) == "cart"
+end
+--- expect
+src/Shop.jl 5 src/util.jl util import import-path
+src/Shop.jl 6 src/cart.jl cart import import-path
+src/Shop.jl 7 src/tax.jl tax import import-path
+# .Util 은 앞 점을 떼고 module Util 정의로 찾는다
+src/cart.jl 1 src/util.jl util import import-module
+src/cart.jl 11 src/util.jl round2 call alias
+# tax 는 같은 모듈 Shop 에 include 된 다른 파일 — 가져오기 줄이 없어 저장소에 하나뿐인 이름으로 잇는다
+src/cart.jl 11 src/tax.jl tax call unique-global
+src/cart.jl 14 src/util.jl trim_name call imported
+test/runtests.jl 2 src/Shop.jl Shop import import-module
+test/runtests.jl 3 src/Shop.jl Shop import import-module
+# Cart 는 Shop.jl 이 include 한 cart.jl 에 있다
+test/runtests.jl 6 src/cart.jl Cart call reexport
+test/runtests.jl 7 src/cart.jl total call imported
+# describe 도 Shop 이 export 해야 using Shop 으로 보인다(core 는 export 목록을 보지 않는다)
+test/runtests.jl 8 src/cart.jl describe call imported
+# using Test 는 밖, sum · strip · round 는 내장
+
+# --- 다른 모듈 함수에 더한 메서드(function Base.copy) · 형 매개변수 만들개(function Stack{T}()) 는 정의로 읽지만, 다른 파일의 맨 부름 copy(s) 가 그리로 가지는 않는다
+=== src/main.jl
+include("stack.jl")
+
+function dup(s)
+    copy(s)
+end
+=== src/stack.jl
+struct Stack{T}
+    items::Vector{T}
+end
+
+function Stack{T}() where T
+    Stack{T}(T[])
+end
+
+function Base.copy(s::Stack)
+    Stack(copy(s.items))
+end
+
+function Base.merge(a::Stack, b::Stack)
+    Stack([a.items; b.items])
+end
+--- expect
+src/main.jl 1 src/stack.jl stack import import-path
+
+# --- 저장소에 하나뿐인 이름은 확정. 다만 Base 이름(size)을 넓힌 메서드 · 한두 글자 이름(f, 함수로 받은 매개변수) · 이름이 같은 매크로(weights)로 가는 줄은 추정에 둔다
+=== src/weights.jl
+macro weights(name)
+    :(struct $name end)
+end
+
+struct Weights
+    values::Vector{Float64}
+end
+
+weights(v) = Weights(v)
+size(w::Weights) = size(w.values)
+
+function rescale!(w::Weights, by)
+    w.values .*= by
+end
+
+rescale(w::Weights, by) = Weights(w.values .* by)
+
+function walk(ast, env)
+    if :def! == ast[1]
+        walk(ast[2], env)
+    end
+end
+=== test/helper.jl
+f(x) = x + 1
+=== src/pairs.jl
+function apply_all(f, xs)
+    w = weights(xs)
+    rescale!(w, 2.0)
+    rescale(w, 0.5)
+    n = size(xs)
+    walk(xs, n)
+    [f(x) for x in xs]
+end
+--- expect
+src/pairs.jl 2 src/weights.jl weights call unique-global INFERRED
+src/pairs.jl 3 src/weights.jl:12 rescale! call unique-global INFERRED
+src/pairs.jl 4 src/weights.jl:16 rescale call unique-global INFERRED
+src/pairs.jl 5 src/weights.jl size call unique-global INFERRED
+# walk 은 몸의 :def! == 를 문법이 못 읽어 ERROR 가 되지만 머리에서 되찾는다
+src/pairs.jl 6 src/weights.jl:18 walk call unique-global INFERRED
+src/pairs.jl 7 test/helper.jl f call unique-global INFERRED
+
+# --- 매크로 @m 과 함수 m 은 이름이 같아도 다른 것이다 — @ 를 붙인 부름은 매크로로만, 붙이지 않은 부름은 함수로만 간다
+=== core/guards.jl
+macro guarded(ex)
+    esc(ex)
+end
+
+macro checked(ex)
+    esc(ex)
+end
+
+checked(x::Int) = x > 0
+=== core/use.jl
+function run_it(x)
+    @guarded x
+    Core.@guarded x
+    @checked x
+    checked(x)
+    guarded(x)
+end
+--- expect
+core/use.jl 2 core/guards.jl:1 guarded call unique-global
+core/use.jl 3 core/guards.jl:1 guarded call unique-global
+core/use.jl 4 core/guards.jl:5 checked call unique-global
+core/use.jl 5 core/guards.jl:9 checked call unique-global
+# guarded(x) 라는 함수는 저장소에 없다

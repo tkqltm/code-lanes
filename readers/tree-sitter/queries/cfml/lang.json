@@ -1,0 +1,28 @@
+{
+  "grammar": "cfml",
+  "family": "cfml",
+  "exts": [".cfm", ".cfc", ".cfml"],
+  "priority": 1,
+  "case_insensitive": true,
+  "self_names": ["this", "variables"],
+  "seps": ["."],
+  "ident": "$",
+  "scope": "file",
+  "open_import": false,
+  "transitive": true,
+  "flat": true,
+  "file_class": true,
+  "path": {
+    "unread": "any",
+    "exts": [".cfm", ".cfc"],
+    "backslash": true,
+    "suffix": true
+  },
+  "module": {
+    "seps": ["."],
+    "by_path": true,
+    "exts": [".cfc"]
+  },
+  "grades": { "alias": "INFERRED", "import-module": "INFERRED", "qualified": "INFERRED" },
+  "note": "표본: cfwheels v1.4.5(7253b968, 태그 꼴, 448 파일 · 못 읽은 파일 0) · BlogCFC5(87588790, 167 파일 · 못 읽은 파일 3) · Taffy(977b8be4, 201 파일 · 0) · fw1(12e24885, 311 파일 · 0) · cfwheels 현재판(752a3d1f, 829 파일 · 1). 손검사 231 줄 가운데 틀림 2 — 둘 다 짐작 등급(imported-method 1 · unique-method 1: 받는 쪽이 Java 객체이거나 다른 컴포넌트). 지도에 그리는 import-path 는 72 줄 맞음 72. 태그 코드의 import-module · alias · qualified 는 손검사가 30 줄에 못 미쳐 짐작 등급(alias 는 큰 · 작은 글자를 가리지 않아 겹치기도 한다). imported 는 태그 코드 36 줄 맞음 36(모두 약한 가져오기를 거쳐 짐작으로 나온 줄)이라 기본 등급을 둔다. 태그 없는 스크립트 컴포넌트 · <cfscript> 속은 cfscript 질의에 넘겨 읽는다(위 수치는 cfml 질의만 켜고 잰 것 — 이때 fw1 · cfwheels 현재판은 줄 0, 스크립트 몫의 수치는 cfscript 의 note). 못 하는 것: 같은 이름 컴포넌트가 여러 폴더에 있으면 같은 폴더를 먼저 보지 않고 import-many(헷갈림)로 남긴다. <cf_이름> 사용자 태그 · cfimport · HTML 의 script/link 참조는 읽지 않는다. 경로는 큰 · 작은 글자를 가린다. 상속은 extends 로 들인 파일의 함수(imported)로만 따라간다. 이름의 `$` 는 이름 글자다(lang.json ident) — CFWheels 처럼 `$x` 와 `x` 를 따로 두는 코드에서 `$x()` 가 `x` 로 가던 것을 고쳤다(12-14, cfwheels Model.cfc 680). 표본에서 그리는 줄은 2,265 → 2,278: 1 줄이 `$setProperties` 의 제 정의로 옮겨 가고, 13 줄(ModuleArgvProbe 가 부모 Module.cfc 를 부름)이 새로 맞게 생겼다. 화면(.cfm)의 <script> 몸은 HTML 과 같이 JS 로 읽는다(12-22): find 재현율 BlogCFC5 16/29 → 25/29 · Taffy 97 → 98 · cfwheels 현재판 91 그대로, 사라진 정의 · 부름 0, 확정 줄 수는 그대로. cfwheels 현재판에는 짐작 줄 53(unique-method) · 헷갈림 13 이 새로 생기는데, jQuery 의 .show() · .text() · .on() 이 저장소의 .min.js 안 같은 이름으로 가는 것이라 맞는 줄로 보지 않는다(그리지 않는다). BlogCFC5 에 남은 넷과 Taffy 에 남은 둘은 몸 가운데 #…# 이나 ## 이 끼어 script_text 가 조각난 함수다 — 조각마다 따로 읽어 함수 머리가 깨진다. import-suffix 를 확정으로 올리는 것은 하지 않았다(12-22): 올리면 cfwheels 현재판의 물려받은 함수 부름 35,292 줄이 확정이 되지만, extends · include 사슬을 원문에서 따로 읽어 견주니 그 가운데 32 줄이 사슬로 닿지 않는 곳으로 가고, 열어 보니 모두 틀렸다 — 사슬 중간 파일이 `new X()` 로 만들기만 한 컴포넌트의 함수로 간다(내장 함수 IsJSON 15 · Compare 4, 설정을 읽는 get(\"adapterName\") 따위 13 이 TestClient.get 으로). 나머지는 사슬로 닿는 것만 기계로 보았다. 여는 가져오기만 따라가게 풀이 쪽을 고친 뒤에 올릴 수 있다."
+}

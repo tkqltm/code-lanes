@@ -1,0 +1,15 @@
+{
+  "grammar": "smali",
+  "exts": [
+    ".smali"
+  ],
+  "seps": [
+    "/",
+    ";"
+  ],
+  "ident": "$-<>",
+  "keep_ends": true,
+  "overload": true,
+  "typed_overload": true,
+  "note": "정의: .class(접근자에 interface 가 있으면 인터페이스, .super · .implements 는 부모) · .method. 부름: invoke-* 가 적은 과녁 메서드. Smali 에는 가져오기가 없고 부름마다 과녁 클래스를 온전한 이름(Lcom/foo/Bar;->m(I)V)으로 적는다 — 그래서 클래스 이름 노드를 통째로 정의 이름 · 받는 쪽(@recv.type)으로 잡고 seps \"/\" \";\" 로 나눠, 담는 곳까지 꼭 같은 클래스에서만 찾는다(qualified). 끝 이름만 같은 다른 꾸러미 클래스(Lcom/b/Util;)나 저장소 밖 클래스(Ljava/…)로는 잇지 않는다. 대신 이름 첫 조각에 L 이 붙어 남는다(담는 곳 Lcom.foo, 꾸러미 없는 클래스는 이름이 LMain). <init> · <clinit> · <이름> 은 꺾쇠까지 이름이다(ident · keep_ends — 보통 메서드 init 과 가른다). 겹이름은 인자 수로만 가린다: 부름은 매개변수 타입을 다 적지만 읽개는 타입을 견주지 않는다. 적힌 클래스에 같은 이름 메서드가 여럿(겹이름)일 때, 인자 수가 같거나 어느 쪽이든 빈 매개변수 ()(문법에 노드가 없어 인자 수를 모름)이면 파일까지만 잇는다(typed_overload → overload-file, 정의 줄 비움). 겹이름이 아니면 () 부름도 정의 줄까지 잇는다(표본 deodex_test1 의 somemethod()V). 한계 — 부모에만 있는 메서드를 자식 클래스 이름으로 부른 것(Lsub;->m, 맞는 과녁은 부모의 m): 자식 클래스에 그 이름 메서드가 하나도 없을 때만 잇지 않는다(부모를 끝 이름으로만 알아서 — parent_recv 를 켜면 짐작 줄이 된다). 자식 클래스에 같은 이름 메서드가 하나라도 있으면 인자 수 · 타입이 달라도 자식 파일로 틀린 EXTRACTED 줄이 나온다 — 이 길(qualified)은 인자 수가 안 맞는 정의를 후보에서 빼지 않기 때문이다(고치려면 풀이 코드가 필요). 시험 사본에서 다시 만든 것: 부모 m()V · 자식 m(I)V 뿐일 때 Lsub;->m()V, 부모 m(I)V · 자식 m()V 뿐일 때 ->m(I)V, 부모 m(I)V · 자식 m(II)V 뿐일 때 ->m(I)V(인자 수를 둘 다 알아도) — 셋 다 자식으로 qualified. 자식에 m(I)V · m(J)V 가 있으면 ->m()V 는 자식으로 overload-file, ->m(II)V 는 자식 m(I)V 정의 줄로 qualified. 표본에서는 이런 줄이 0 이었다(qualified 46 줄 모두 부른 꼴과 정의 꼴이 같음). 짐작: 난독화한 실제 앱(부모 · 자식에 a · b 같은 짧은 이름이 겹침)에서는 드물지 않을 수 있다(재 보지 않음). 표본 손검사에 틀림이 없어 등급은 EXTRACTED 로 두었다. new-instance 는 바로 뒤 <init> 부름이 잇으므로 따로 잡지 않는다. 필드(.field · iget · sput), invoke-custom 의 부트스트랩 메서드, const-method-handle, 주석 안 메서드 가리킴(EnclosingMethod)은 줄을 내지 않는다. Java(jvm 무리)와 묶지 않았다 — 이름 꼴이 달라(Lcom.foo.Bar ↔ com.foo.Bar) 섞으면 끝 이름만 같은 클래스로 갈 수 있다(묶어 재 보지는 않음). 잰 값(12-14, 에이전트 검사 — 사람 아님): JesusFreke/smali 표본 .smali 128 파일(읽음 127 · 너무 커서 건너뜀 1 · 못 읽은 자리가 있는 파일 14, 그 가운데 13 은 일부러 틀리게 쓴 LexerTest 입력)에서 qualified 46/46 · overload-file 30/30(150 줄 가운데, 모두 Util/Assert.smali 의 assertEquals) 맞음. 다른 파일의 저장소 클래스를 부른 198 곳 가운데 196 곳을 이었다(못 이은 2 곳은 저장소에 <init> 정의가 없는 LCustom)."
+}

@@ -1,0 +1,17 @@
+=== go.mod
+module example.com/app
+
+go 1.23
+
+require example.com/app/lib v0.1.0
+=== lib/go.mod
+module example.com/app/lib
+=== go.sum
+example.com/app/lib v0.1.0 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
+example.com/app/lib v0.1.0/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
+golang.org/x/text v0.14.0 h1:ScX5w1eTa3QqT8oi6+ziP7dTV1S2+ALU0bX+0PrXTsF=
+golang.org/x/text v0.14.0/go.mod h1:18ZOQIKpY8NJVqYksKHtTdi31H5itFRjB5/qKTNYzSU=
+--- expect
+# go.sum 에는 정의 · 가져오기 · 부름이 없다 — 어떤 줄이 나와도 틀림이다
+# 1 · 2줄 example.com/app/lib 은 저장소 lib/go.mod 와 이름이 같아도 잇지 않는다(go.sum 에 오른 것은 발행 판)
+# 2 · 4줄의 /go.mod 는 그 바깥 모듈의 go.mod 해시라 이 폴더의 go.mod 로 잇지 않는다

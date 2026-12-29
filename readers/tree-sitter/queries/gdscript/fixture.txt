@@ -1,0 +1,88 @@
+=== project.godot
+config_version=5
+=== scripts/entity.gd
+class_name Entity
+extends Node2D
+
+var hp: int = 10
+
+func damage(n: int) -> void:
+	hp -= n
+
+func heal(n: int) -> void:
+	hp += n
+=== scripts/player.gd
+class_name Player
+extends Entity
+
+const Weapon = preload("res://scripts/weapon.gd")
+
+var inv: Inventory = Inventory.new()
+
+func _ready() -> void:
+	var w = Weapon.new()
+	w.fire(2)
+	damage(1)
+	inv.add_item("potion")
+	Stats.roll(3)
+	print("ready")
+	_local()
+
+func _local() -> void:
+	pass
+=== scripts/weapon.gd
+extends Node
+
+func fire(power: int) -> void:
+	print(power)
+=== scripts/inventory.gd
+class_name Inventory
+extends RefCounted
+
+var items := []
+
+func add_item(name: String) -> void:
+	items.append(name)
+=== scripts/stats.gd
+class_name Stats
+
+static func roll(sides: int) -> int:
+	return randi() % sides
+=== scripts/util.gd
+static func clamp_value(v: float) -> float:
+	return clamp(v, 0.0, 1.0)
+=== scripts/boss.gd
+extends Entity
+class_name Boss
+
+func enrage() -> void:
+	damage(5)
+=== ui/hud.gd
+extends "res://scripts/entity.gd"
+
+const Util = preload("../scripts/util.gd")
+
+func _process(delta: float) -> void:
+	Util.clamp_value(delta)
+	heal(1)
+--- expect
+# res:// = 프로젝트 뿌리
+scripts/player.gd 4 scripts/weapon.gd weapon import import-path
+# class_name 은 어디서나 보인다
+scripts/player.gd 6 scripts/inventory.gd Inventory call unique-global
+# class_name 없는 스크립트를 preload 한 별칭으로 만들기 — 그 파일
+scripts/player.gd 9 scripts/weapon.gd Weapon call item-file
+# 그 별칭 타입 변수의 메서드 — 파일이 곧 클래스(file_class): 별칭이 가리키는 파일의 맨 위 func
+scripts/player.gd 10 scripts/weapon.gd fire call typed-var
+# 부모(extends Entity) 메서드
+scripts/player.gd 11 scripts/entity.gd damage call inherited
+scripts/player.gd 12 scripts/inventory.gd add_item call typed-var
+scripts/player.gd 13 scripts/stats.gd roll call qualified
+# extends 가 class_name 보다 위에 있어도 부모
+scripts/boss.gd 5 scripts/entity.gd damage call inherited
+ui/hud.gd 1 scripts/entity.gd entity import import-path
+ui/hud.gd 3 scripts/util.gd util import import-path
+ui/hud.gd 6 scripts/util.gd clamp_value call alias
+# extends "경로" 의 부모 메서드 — 부모 이름이 없어 못 잇는다
+? ui/hud.gd 7 scripts/entity.gd heal call inherited
+# print · randi · clamp · 이 파일의 _local 은 잇지 않는다

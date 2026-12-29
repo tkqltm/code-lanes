@@ -1,0 +1,75 @@
+=== app/schema.cstack
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Principal {
+  id Int
+}
+
+part "schema/task.cstack"
+part "schema/board.cstack"
+part "schema/views.cstack"
+=== app/schema/board.cstack
+part of "../schema.cstack"
+
+mixin Timestamps {
+  createdAt DateTime
+  updatedAt DateTime
+}
+
+model Board {
+  @use(Timestamps)
+  id Int @id
+  name String
+}
+=== app/schema/task.cstack
+part of "../schema.cstack"
+
+enum TaskStatus {
+  Open
+  Done
+}
+
+/// 한 일
+model Task {
+  @use(Timestamps)
+  id Int @id
+  board Board @relation(fields:[boardId],references:[id])
+  boardId Int
+  status TaskStatus
+  owner Principal?
+}
+
+type CloseArgs {
+  ids Int[]
+}
+
+mutation procedure closeTasks(args: CloseArgs): Page<Task>
+  @allow(auth() != null)
+=== app/schema/views.cstack
+part of "../schema.cstack"
+
+view OpenTask from Task, Board {
+  id Int @id
+}
+=== other/schema.cstack
+model Board {
+  id Int @id
+}
+
+model Card {
+  board Board
+  task Task
+}
+--- expect
+# 같은 폴더 다른 파일의 정의(짐작)
+app/schema/task.cstack 10 app/schema/board.cstack Timestamps call same-package INFERRED
+app/schema/task.cstack 12 app/schema/board.cstack Board call same-package INFERRED
+app/schema/views.cstack 3 app/schema/task.cstack Task call same-package INFERRED
+app/schema/views.cstack 3 app/schema/board.cstack Board call same-package INFERRED
+# 이으면 안 되는 것: 같은 파일 정의(TaskStatus · CloseArgs · Task) · 기본 타입(Int · String · DateTime · Page) ·
+# other/ 의 Board 는 자기 파일 것, other/ 의 Task 는 다른 폴더(app/schema)에만 있어 잇지 않는다.
+# 컴파일러는 part 로 윗 폴더 schema.cstack 의 Principal 을 보지만, 이 문법은 part 줄을 읽지 못해 다른 폴더라 못 잇는다.
+? app/schema/task.cstack 15 app/schema.cstack Principal call same-package

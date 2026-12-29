@@ -1,0 +1,100 @@
+=== models/Base.cfc
+<cfcomponent>
+  <cffunction name="logIt" access="public">
+  </cffunction>
+</cfcomponent>
+=== models/UserService.cfc
+<cfcomponent extends="models.Base">
+  <cffunction name="find">
+    <cfargument name="id">
+    <cfset LOGIT("x")>
+    <cfset var rows = listToArray(arguments.id)>
+    <cfreturn rows>
+  </cffunction>
+</cfcomponent>
+=== views/inc/header.cfm
+<cffunction name="formatName">
+</cffunction>
+=== views/index.cfm
+<cfinclude template="inc/header.cfm">
+<cfinclude template="/views/inc/header.cfm">
+<cfinclude template="#skinDir#/header.cfm">
+<cfset svc = createObject("component", "models.UserService")>
+<cfset svc.find(1)>
+<cfoutput>#formatName("a")#</cfoutput>
+<cfset logIt("nope")>
+<cfinvoke component="models.UserService" method="find">
+<cfset j = createObject("java", "models.Base")>
+<cfinvoke component="#dynamic#" method="formatName2">
+<cfset d = createObject("java", "java.awt.Dimension").init(1)>
+<cfset d.find(1)>
+=== views/widget.cfm
+<cfmodule template="inc/header.cfm">
+<cfset formatName("b")>
+<cfobject component="models.UserService" name="u">
+<cfset variables.b = new models.Base()>
+<cfset variables.b.logIt()>
+=== dollar/inc/props.cfm
+<cffunction name="setProps">
+</cffunction>
+<cffunction name="$setThing">
+</cffunction>
+<cffunction name="setThing">
+</cffunction>
+=== dollar/Model.cfc
+<cfcomponent>
+  <cfinclude template="inc/props.cfm">
+  <cffunction name="$setProps">
+  </cffunction>
+  <cffunction name="run">
+    <cfset $setProps()>
+    <cfset $setThing()>
+    <cfset setThing()>
+  </cffunction>
+</cfcomponent>
+=== js/gallery.js
+export function openImage(id) { return id; }
+=== views/gallery.cfm
+<cfoutput>
+<script type="module">
+import { openImage } from '../js/gallery.js';
+function showFirst() { openImage(1); }
+</script>
+<script type="text/x-template">
+import { openImage } from '../js/gallery.js';
+</script>
+<script>
+function closeImage() { return 0; }
+</script>
+</cfoutput>
+=== views/after.cfm
+<cfset closeImage()>
+<cfset openImage(2)>
+--- expect
+models/UserService.cfc 1 models/Base.cfc Base import import-module INFERRED
+# 큰 · 작은 글자를 가리지 않는다. 물려받은 함수는 받는 쪽 없이 부른다
+models/UserService.cfc 4 models/Base.cfc:2 LOGIT call imported
+views/index.cfm 1 views/inc/header.cfm header import import-path
+views/index.cfm 2 views/inc/header.cfm header import import-path
+# 3줄 #skinDir#/header.cfm 은 값이 섞인 경로 — 줄 없음
+views/index.cfm 4 models/UserService.cfc UserService import import-module INFERRED
+views/index.cfm 5 models/UserService.cfc:2 find call typed-var
+views/index.cfm 6 views/inc/header.cfm:1 formatName call imported
+# 7줄 logIt 은 이 파일이 들인 곳에 없다(Base 를 extends 하지도 include 하지도 않음) — 줄 없음
+views/index.cfm 8 models/UserService.cfc UserService import import-module INFERRED
+views/index.cfm 8 models/UserService.cfc:2 find call alias INFERRED
+# 9줄 createObject("java", …) 는 Java 클래스 — 줄 없음. 10줄 component="#dynamic#" 는 모른다
+# 12줄 d 는 Java 객체 — 같은 이름 컴포넌트 함수(find)로 잇지 않는다
+views/widget.cfm 1 views/inc/header.cfm header import import-path
+# 2줄 — cfmodule 은 따로 돌아 그 파일의 함수를 들이지 않는다
+views/widget.cfm 3 models/UserService.cfc UserService import import-module INFERRED
+views/widget.cfm 4 models/Base.cfc Base import import-module INFERRED
+views/widget.cfm 5 models/Base.cfc:2 logIt call typed-var
+# `$setProps` 와 `setProps` 는 다른 함수다 — 6줄은 이 파일 것이라 줄 없음(넣은 파일의 setProps 로 가지 않는다)
+dollar/Model.cfc 2 dollar/inc/props.cfm props import import-path
+dollar/Model.cfc 7 dollar/inc/props.cfm:3 $setThing call imported
+dollar/Model.cfc 8 dollar/inc/props.cfm:5 setThing call imported
+# <script> 몸은 JS 로 읽는다. text/x-template 몸(7줄)은 코드가 아니다 — 줄 없음
+views/gallery.cfm 3 js/gallery.js gallery import import-path
+views/gallery.cfm 4 js/gallery.js:1 openImage call item
+# views/after.cfm 의 CFML 부름은 브라우저에서 도는 JS 함수(closeImage · openImage)로 잇지 않는다 — 줄 없음

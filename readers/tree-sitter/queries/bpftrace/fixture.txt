@@ -1,0 +1,61 @@
+=== tools/lib/helpers.bt
+macro greet() { print("hello"); }
+macro add($a, b)
+{
+  $a + b
+}
+macro add($a, b, c)
+{
+  $a + b + c
+}
+macro bpf_task_from_pid(p) { p }
+=== tools/lib/more.bt
+import "helpers.bt";
+macro twice(x) { add(1, x) * 2 }
+=== tools/lib/my_c_lib.bpf.c
+int __add_one(int val) { return 1 + val; }
+=== tools/snoop.bt
+#!/usr/bin/env bpftrace
+#include <linux/sched.h>
+import "lib/more.bt";
+import "lib/my_c_lib.bpf.c";
+
+macro local_only() { 7 }
+
+begin
+{
+  greet();
+  $x = 1;
+  @n = add($x, 2, 3);
+  print(twice(4));
+  print(__add_one(1));
+  print(local_only());
+  printf("%d\n", count());
+  kfunc::bpf_task_from_pid(1);
+}
+=== other/alone.bt
+begin { greet(); }
+=== src/stdlib/strings.bt
+macro strlen(s) {
+  import "stdlib/strings/strings.bpf.c";
+  __strlen(s)
+}
+=== src/stdlib/strings/strings.bpf.c
+int __strlen(char *s) { return 0; }
+--- expect
+tools/lib/more.bt 1 tools/lib/helpers.bt helpers import import-path
+tools/lib/more.bt 2 tools/lib/helpers.bt:2 add call imported
+tools/snoop.bt 3 tools/lib/more.bt more import import-path
+tools/snoop.bt 4 tools/lib/my_c_lib.bpf.c my_c_lib import import-path
+# 가져온 파일이 가져온 파일(helpers.bt)도 한 프로그램으로 합쳐진다
+tools/snoop.bt 10 tools/lib/helpers.bt greet call imported
+# 인자 셋이라 add($a, b, c) 쪽(6 줄)
+tools/snoop.bt 12 tools/lib/helpers.bt:6 add call imported
+tools/snoop.bt 13 tools/lib/more.bt twice call imported
+# import 한 BPF C 파일의 함수 — 맞는 줄이지만 다른 언어(C) 정의로는 아직 잇지 못한다
+? tools/snoop.bt 14 tools/lib/my_c_lib.bpf.c __add_one call imported
+# 이으면 안 되는 것: local_only(같은 파일) · print/printf/count(내장) · kfunc::(커널) · #include <…>(저장소 밖 머리 파일)
+# kfunc::bpf_task_from_pid 는 가져온 helpers.bt 에 같은 이름 · 같은 인자 수 macro 가 있어도 잇지 않는다(!namespace 거름 시험)
+# other/alone.bt 는 아무것도 가져오지 않았으니 helpers.bt 의 greet 로 잇지 않는다
+# 내장 표준 라이브러리 경로 "stdlib/…" 는 쓴 파일 폴더에 없고 꼬리가 같은 파일 하나로 짐작
+src/stdlib/strings.bt 2 src/stdlib/strings/strings.bpf.c strings import import-suffix INFERRED

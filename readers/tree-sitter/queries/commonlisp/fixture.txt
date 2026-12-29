@@ -1,0 +1,195 @@
+=== geo.asd
+(asdf:defsystem #:geo
+  :depends-on (#:alexandria)
+  :components ((:file "package")
+               (:module "src"
+                :components ((:file "util")
+                             (:file "shapes")))))
+=== package.lisp
+(defpackage #:geo
+  (:use #:cl)
+  (:export #:area #:make-shape #:run))
+=== src/util.lisp
+(in-package #:geo)
+
+(defun square (x) (* x x))
+
+(defun log-msg (fmt &rest args)
+  (apply #'format t fmt args))
+
+(define-condition geo-error (error) ((msg :initarg :msg)))
+(defun geo-error (msg) (error 'geo-error :msg msg))
+=== src/shapes.lisp
+(in-package #:geo)
+
+(defclass shape ()
+  ((side :initarg :side :accessor shape-side)))
+
+(defgeneric area (s))
+
+(defmethod area ((s shape))
+  (square (shape-side s)))
+
+(defun make-shape (side)
+  (log-msg "make ~a" side)
+  (make-instance 'shape :side side))
+
+(defun check (s)
+  (unless s (geo-error "no shape")))
+=== src/extra.lisp
+(in-package #:geo)
+(defun helper (v) (* 2 v))
+(defun first-area (v)
+  (alexandria:when-let (shape (make-shape v))
+    (area shape)))
+=== main.lisp
+(in-package #:geo)
+(load "src/extra.lisp")
+
+(defun report (s)
+  (let ((a (area s)))
+    (alexandria:when-let ((x (helper a)))
+      (format t "~a" x))))
+
+(defun run ()
+  (report (make-shape 3))
+  (alexandria:ensure-list (Square 2)))
+
+(defun run-local ()
+  (flet ((log-msg (shape) (area shape)))
+    (log-msg (make-shape 1))))
+=== web.asd
+(defsystem "web"
+  :components ((:module "web"
+                :components ((:module "parts"
+                              :components ((:file "util")))
+                             (:file "page")))))
+(defsystem "web/flat"
+  :components ((:module "lib" :pathname "web/"
+                :components ((:file "page")))))
+=== web/parts/util.lisp
+(defvar *web-util* 1)
+=== web/page.lisp
+(defvar *web-page* 2)
+=== src/count.lisp
+(in-package #:geo)
+(defun sum-below (n)
+  (loop for i of-type fixnum from 0 below n sum i))
+=== src/use-count.lisp
+(in-package #:geo)
+(defun total () (sum-below 3))
+--- expect
+# .asd 의 (:file …) — defsystem 바로 아래는 .asd 폴더에서, (:module "src") 아래는 src/ 에 있다(join 으로 src/util)
+geo.asd 3 package.lisp package import import-path
+geo.asd 5 src/util.lisp util import import-path EXTRACTED
+geo.asd 6 src/shapes.lisp shapes import import-path EXTRACTED
+main.lisp 2 src/extra.lisp extra import import-path
+# 같은 꾸러미(geo)라 가져오지 않아도 보인다 — 저장소에 그 이름 정의가 하나뿐일 때
+src/shapes.lisp 9 src/util.lisp square call unique-global
+src/shapes.lisp 12 src/util.lisp log-msg call unique-global
+main.lisp 5 src/shapes.lisp area call unique-global
+main.lisp 10 src/shapes.lisp make-shape call unique-global
+# 큰 · 작은 글자를 가리지 않는다
+main.lisp 11 src/util.lisp Square call unique-global
+# load 한 파일
+main.lisp 6 src/extra.lisp helper call imported
+# 같은 이름의 조건(클래스)과 함수 — 부름은 함수로 간다(클래스 이름은 함수가 아니다)
+src/shapes.lisp 16 src/util.lisp geo-error call unique-global
+# when-let 묶기 (shape …) 의 shape 는 변수 — 클래스 shape 를 부르는 것이 아니다
+src/extra.lisp 4 src/shapes.lisp make-shape call unique-global
+src/extra.lisp 5 src/shapes.lisp area call unique-global
+# flet 지역 함수 log-msg 는 util.lisp 의 log-msg 가 아니고, (shape) 는 매개변수 목록이다
+main.lisp 14 src/shapes.lisp area call unique-global
+main.lisp 15 src/shapes.lisp make-shape call unique-global
+# report(이 파일) · format · alexandria:ensure-list(밖) · let 묶기 (a …) 는 잇지 않는다
+# (:module "web" (:module "parts" (:file "util"))) 는 web/parts/util — 같은 이름 src/util.lisp 가 있어도 폴더를 이어 붙여 하나로
+web.asd 4 web/parts/util.lisp util import import-path EXTRACTED
+web.asd 5 web/page.lisp page import import-path EXTRACTED
+# :pathname 으로 폴더를 바꾼 :module 은 경로 꼬리로만 찾는다
+web.asd 8 web/page.lisp page import import-suffix INFERRED
+# loop 의 of-type 을 문법이 못 읽어 defun 노드가 안 생겨도 못 읽은 자리에 남은 머리(sum-below)를 정의로 잡는다
+src/use-count.lisp 2 src/count.lisp sum-below call unique-global
+
+# --- defvar · defparameter · defconstant 은 값(const)으로 읽는다. 맨 이름 변수도 찾기에 나오는 대신, 같은 이름의 다른 파일 함수 부름은 잇지 않는다(함수와 변수는 이름 공간이 다르지만 가리지 못한다)
+=== vars/vars.lisp
+(defvar *registry* nil)
+(defconstant +limit+ 10)
+(defvar counter 0)
+(defun bump ()
+  (counter 1))
+=== vars/counter.lisp
+(defun counter (n) n)
+--- expect
+
+# --- 꾸러미가 붙은 부름은 그 꾸러미의 것만 — 저장소에 없는 꾸러미의 같은 이름은 잇지 않는다
+=== srv/handler.lisp
+(in-package :cl-user)
+(defpackage srv.handler (:use :cl) (:export :stop))
+(in-package :srv.handler)
+(defun stop (h) h)
+=== srv/use.lisp
+(in-package :srv.use)
+(defun a (h) (srv.handler:stop h))
+(defun b (h) (hunchentoot:stop h))
+(defun c (h) (stop h))
+--- expect
+srv/use.lisp 2 srv/handler.lisp:4 stop call qualified
+# 3 줄의 stop 은 hunchentoot 의 것
+srv/use.lisp 4 srv/handler.lisp:4 stop call unique-global
+# --- 표준 이름을 다시 정의한 꾸러미가 있어도 다른 꾸러미의 같은 이름 부름은 표준 것 — 짐작으로만
+=== shadow/util.lisp
+(defpackage :shadow-util (:use :cl) (:shadow :search))
+(in-package :shadow-util)
+(defun search (a b) (list a b))
+=== shadow/other.lisp
+(in-package :other)
+(defun look (a b) (search a b))
+--- expect
+shadow/other.lisp 2 shadow/util.lisp:3 search call unique-global INFERRED
+# --- 꾸러미가 남의 꾸러미 이름을 제 것으로 내놓으면(:use-reexport · :import-from · reexport-from) 그 꾸러미를 붙인 부름은 원래 정의로 간다
+=== shop/db.lisp
+(defpackage shop.db (:use :cl) (:export :run-sql))
+(in-package :shop.db)
+(defun run-sql (q) q)
+=== shop/dao.lisp
+(defpackage shop.dao (:use :cl) (:export :find-row :keep-row))
+(in-package :shop.dao)
+(defun find-row (id) id)
+(defun keep-row (x) x)
+=== shop/main.lisp
+(uiop:define-package shop
+  (:use :cl)
+  (:use-reexport :shop.dao)
+  (:import-from :shop.db :run-sql)
+  (:export :run-sql))
+(in-package :shop)
+=== shop/other.lisp
+(in-package :shop.other)
+(defun keep-row (x) x)
+(defun drop-row (x) x)
+=== shop/use.lisp
+(in-package :shop.test)
+(defun run-all ()
+  (shop:find-row 1)
+  (shop:run-sql "select")
+  (shop:keep-row 2)
+  (shop:drop-row 3))
+--- expect
+shop/use.lisp 3 shop/dao.lisp:3 find-row call reexport
+shop/use.lisp 4 shop/db.lisp:3 run-sql call reexport
+# 같은 이름이 다른 꾸러미에도 있지만 shop 이 내놓는 것은 하나다
+shop/use.lisp 5 shop/dao.lisp:4 keep-row call reexport
+# shop 이 drop-row 를 어디서 얻는지 적혀 있지 않다 — 하나뿐인 이름이라 짐작으로만
+shop/use.lisp 6 shop/other.lisp:3 drop-row call unique-global INFERRED
+# --- 꾸러미 이름은 통째로 하나다 — 저장소 밖 꾸러미 quill 의 일반 함수에 메서드를 더한 shop.quill 을 quill:draw 의 정의로 확정하지 않는다
+=== shop/quill.lisp
+(defpackage shop.quill (:use :cl) (:import-from :quill :draw))
+(in-package :shop.quill)
+(defmethod draw ((kind (eql :box)) &rest args) args)
+=== shop/paint.lisp
+(in-package :shop.paint)
+(defun paint () (quill:draw :line))
+(defun frame () (shop.quill:draw :box))
+--- expect
+shop/paint.lisp 2 shop/quill.lisp:3 draw call qualified-chain INFERRED
+shop/paint.lisp 3 shop/quill.lisp:3 draw call qualified

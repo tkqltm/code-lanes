@@ -1,0 +1,88 @@
+=== src/main/dw/org/acme/Utils.dwl
+%dw 2.0
+fun shout(s: String): String = upper(s) ++ "!"
+fun whisper(s) = lower(s)
+var twice = (x) -> x ++ x
+type Name = String
+var greeting = "hi"
+=== src/main/dw/MyLib.dwl
+fun test() = "DW Rules"
+=== src/main/dw/Arrays.dwl
+fun sum(xs) = 0
+=== src/main/dw/main.dwl
+%dw 2.0
+import * from org::acme::Utils
+import whisper from org::acme::Utils
+import org::acme::Utils
+import org::acme::Utils as U
+import dw::core::Arrays
+output application/json
+fun local1(x) = x
+---
+{
+  a: shout("a"),
+  b: whisper("b"),
+  c: Utils::shout("c"),
+  d: U::whisper("d"),
+  e: org::acme::Utils::twice("e"),
+  f: MyLib::test(),
+  g: Arrays::sum([1]),
+  h: "x" shout 1,
+  i: local1(1),
+  j: dw::core::Strings::capitalize("x")
+}
+=== src/main/dw/other.dwl
+%dw 2.0
+import whisper from org::acme::Utils
+fun twice(x) = x
+---
+[shout("a"), twice(1), whisper("b"),
+ org::acme::Utils::shout("x")]
+=== src/main/dw/Deep.dwl
+fun top() = do {
+  fun inner() = 1
+  var lam = (x) -> x
+  ---
+  inner() ++ lam(1)
+}
+=== src/main/dw/caller.dwl
+%dw 2.0
+import * from Deep
+import * from org::acme::Utils
+fun h() = do {
+  fun shout(s) = s
+  var whisper = (s) -> s
+  ---
+  shout("a") ++ whisper("b")
+}
+---
+[top(),
+ inner(),
+ lam(2), h()]
+--- expect
+src/main/dw/main.dwl 2 src/main/dw/org/acme/Utils.dwl Utils import import-module
+src/main/dw/main.dwl 3 src/main/dw/org/acme/Utils.dwl Utils import import-module
+src/main/dw/main.dwl 4 src/main/dw/org/acme/Utils.dwl Utils import import-module
+src/main/dw/main.dwl 5 src/main/dw/org/acme/Utils.dwl Utils import import-module
+src/main/dw/main.dwl 11 src/main/dw/org/acme/Utils.dwl:2 shout call imported
+src/main/dw/main.dwl 12 src/main/dw/org/acme/Utils.dwl:3 whisper call item
+src/main/dw/main.dwl 13 src/main/dw/org/acme/Utils.dwl:2 shout call alias
+src/main/dw/main.dwl 14 src/main/dw/org/acme/Utils.dwl:3 whisper call alias
+# 온 이름 부름은 그 모듈을 가리킨다(가져오기 줄)
+src/main/dw/main.dwl 15 src/main/dw/org/acme/Utils.dwl Utils import import-module
+src/main/dw/main.dwl 15 src/main/dw/org/acme/Utils.dwl:4 twice call alias
+src/main/dw/main.dwl 18 src/main/dw/org/acme/Utils.dwl:2 shout call imported
+? src/main/dw/main.dwl 16 src/main/dw/MyLib.dwl MyLib import import-module
+? src/main/dw/main.dwl 16 src/main/dw/MyLib.dwl test call alias
+# Arrays::sum 의 Arrays 는 가져온 dw::core::Arrays(저장소 밖) — 저장소의 Arrays.dwl 로 잇지 않는다
+# dw::core::Strings 는 저장소 밖, local1 은 같은 파일
+src/main/dw/other.dwl 2 src/main/dw/org/acme/Utils.dwl Utils import import-module
+src/main/dw/other.dwl 5 src/main/dw/org/acme/Utils.dwl:3 whisper call item
+src/main/dw/other.dwl 6 src/main/dw/org/acme/Utils.dwl Utils import import-module
+src/main/dw/other.dwl 6 src/main/dw/org/acme/Utils.dwl:2 shout call alias
+# 맨 앞 shout 은 고르지 않은 이름이라 잇지 않는다, twice 는 이 파일 것
+src/main/dw/caller.dwl 2 src/main/dw/Deep.dwl Deep import import-module
+src/main/dw/caller.dwl 3 src/main/dw/org/acme/Utils.dwl Utils import import-module
+src/main/dw/caller.dwl 11 src/main/dw/Deep.dwl:1 top call imported
+# 8줄 shout · whisper 는 h 의 do { } 안 fun · 람다 var 가 가린다 — * 로 연 Utils 로 잇지 않는다
+# 12 · 13줄 inner · lam 은 Deep 의 top 안 do { } 에서만 보이는 이름 — * 로 열어도 잇지 않는다

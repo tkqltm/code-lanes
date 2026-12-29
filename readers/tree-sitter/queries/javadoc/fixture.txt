@@ -1,0 +1,58 @@
+=== src/p/Foo.java
+package p;
+
+public class Foo {
+  void bar(int x) {}
+  void bar(int x, int y) {}
+  static final int MAX = 1;
+}
+=== src/q/Foo.java
+package q;
+
+public class Foo {
+  void bar(int x) {}
+}
+=== src/p/Gizmo.java
+package p;
+
+public class Gizmo extends Exception {
+  void spin() {}
+}
+=== doc/use.javadoc
+/**
+ * Uses {@link p.Foo} and {@link Gizmo}.
+ * {@link p.Foo#bar(int, int)}
+ * {@linkplain Gizmo#spin() the spin}
+ * @throws Gizmo when bad
+ * @see p.Gizmo
+ */
+=== doc/neg.javadoc
+/**
+ * {@link Foo} and {@link Foo#bar(int)} twin
+ * {@link #local} {@link spin} {@code Gizmo} Gizmo in words
+ * @param gizmo the Gizmo
+ * @see "Gizmo"
+ * @see <a href="Gizmo.html">Gizmo</a>
+ * @throws IOException when io
+ * {@link java.util.List} {@value p.Foo#MAX}
+ */
+--- expect
+# 모든 줄은 자바 정의로 가는 줄이라 java 질의가 함께 있을 때만 나온다(--queries 에 javadoc 하나만 두면 "못 함" 으로 센다).
+# 짧은 이름은 둘러싼 자바 파일의 import 를 모르고 짐작하므로 INFERRED. 온 이름 p.Foo 도 같은 방식(qualified)이라 INFERRED.
+? doc/use.javadoc 2 src/p/Foo.java:3 Foo call qualified INFERRED
+? doc/use.javadoc 2 src/p/Gizmo.java:3 Gizmo call unique-global INFERRED
+? doc/use.javadoc 3 src/p/Foo.java:3 Foo call qualified INFERRED
+# 매개변수 둘 — 같은 이름 bar 둘 가운데 둘째
+? doc/use.javadoc 3 src/p/Foo.java:5 bar call qualified INFERRED
+? doc/use.javadoc 4 src/p/Gizmo.java:3 Gizmo call unique-global INFERRED
+? doc/use.javadoc 4 src/p/Gizmo.java:4 spin call qualified INFERRED
+? doc/use.javadoc 5 src/p/Gizmo.java:3 Gizmo call unique-global INFERRED
+? doc/use.javadoc 6 src/p/Gizmo.java:3 Gizmo call qualified INFERRED
+# 두 꾸러미에 있는 Foo 는 하나로 고르지 않는다
+? doc/neg.javadoc 2 src/p/Foo.java Foo call ambiguous AMBIGUOUS
+? doc/neg.javadoc 2 src/q/Foo.java Foo call ambiguous AMBIGUOUS
+? doc/neg.javadoc 2 src/p/Foo.java bar call ambiguous AMBIGUOUS
+? doc/neg.javadoc 2 src/q/Foo.java bar call ambiguous AMBIGUOUS
+# {@value p.Foo#MAX} 의 클래스 p.Foo 는 잇고, 필드 MAX 는 자바 질의가 정의로 잡지 않아 줄 없음
+? doc/neg.javadoc 8 src/p/Foo.java:3 Foo call qualified INFERRED
+# 줄 없음: 클래스 없는 #local · 작은 글자 이름 spin · {@code} · 설명 글 · @param 이름 · @see "글" · @see <a> · 저장소에 없는 IOException · 저장소 밖 java.util.List

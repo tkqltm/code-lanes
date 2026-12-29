@@ -1,0 +1,72 @@
+=== game.dme
+#include "code\thing.dm"
+#include "code\laser.dm"
+#include "code\missing.dm"
+#include "icons\a.dmi"
+=== code/thing.dm
+#define DOUBLE(x) ((x)*2)
+/datum/thing
+	var/name = "a"
+
+/datum/thing/proc/do_it(a)
+	helper()
+	global_fn(a)
+	to_chat(world, "x")
+	..()
+	return DOUBLE(a)
+
+/datum/thing/proc/shoot()
+	var/obj/item/laser/L = new /obj/item/laser()
+	L.fire()
+	src.helper()
+=== code/other.dm
+/datum/thing/proc/helper()
+	return
+
+/proc/global_fn(z)
+	return z
+
+/proc/shared()
+	return 1
+
+/datum/thing/proc/shared()
+	return 2
+=== code/mk.dm
+/datum/thing/proc/use_shared()
+	shared()
+	new /mob/item/laser()
+=== code/laser.dm
+/obj/item/laser
+	name = "laser gun"
+
+/obj/item/laser/proc/fire()
+	return
+
+/obj/projectile/laser
+	damage = 20
+
+/obj/projectile/laser/proc/fire()
+	return
+
+/obj/item
+	var/force = 0
+
+/obj/projectile
+	var/speed = 1
+--- expect
+# #include 는 쓴 파일 폴더에서, 역빗금은 폴더 나눔. 없는 파일 · .dmi 는 줄을 내지 않는다
+game.dme 1 code/thing.dm thing import import-path EXTRACTED
+game.dme 2 code/laser.dm laser import import-path EXTRACTED
+# 받는 쪽 없는 부름: 자기 타입(/datum/thing) 것이 다른 파일에 있다 — 짐작
+code/thing.dm 6 code/other.dm helper call self-type INFERRED
+code/thing.dm 15 code/other.dm helper call self-type INFERRED
+# 저장소에 하나뿐인 전역 proc 이어도 짐작이다 — 실제 저장소에서 확정으로 둔 줄이 틀린 것이 확인됐다(Polaris 24,626 줄 가운데 8)
+code/thing.dm 7 code/other.dm global_fn call unique-global INFERRED
+# 매크로는 같은 파일 — 같은 파일 줄은 sites 에 나오지 않는다. to_chat 은 정의가 없고 ..() 는 잇지 않는다
+# new /obj/item/laser 는 /obj/projectile/laser 로 가면 안 된다
+code/thing.dm 13 code/laser.dm:1 laser call qualified EXTRACTED
+# var/obj/item/laser/L 의 L.fire() 는 /obj/item/laser 의 fire 하나 — /obj/projectile/laser/proc/fire 는 이으면 안 된다
+code/thing.dm 14 code/laser.dm:4 fire call typed-var INFERRED
+# 자기 타입에 같은 이름 proc 이 있으면 전역 proc(other.dm:7)이 아니라 그것(other.dm:10) — DM 은 src 의 proc 을 먼저 찾는다
+code/mk.dm 2 code/other.dm:10 shared call self-type INFERRED
+# 저장소에 없는 타입 길 /mob/item/laser 는 /obj/item/laser 로 잇지 않는다(줄 없음)

@@ -1,0 +1,244 @@
+=== src/store/item.zig
+pub const Item = struct {
+    id: []const u8,
+
+    pub fn touch(self: *Item) void {
+        _ = self;
+    }
+};
+
+pub fn fmt(s: []const u8) []const u8 {
+    return s;
+}
+=== src/store/repo.zig
+const std = @import("std");
+const Item = @import("item.zig").Item;
+
+pub const Repo = struct {
+    items: std.ArrayList(Item),
+
+    pub fn init(alloc: std.mem.Allocator) Repo {
+        return .{ .items = std.ArrayList(Item).init(alloc) };
+    }
+
+    pub fn get(self: *Repo, id: []const u8) Item {
+        _ = self;
+        return Item{ .id = id };
+    }
+};
+=== src/util.zig
+pub fn trim(s: []const u8) []const u8 {
+    return s;
+}
+=== src/main.zig
+const std = @import("std");
+const util = @import("util.zig");
+const Repo = @import("store/repo.zig").Repo;
+const item = @import("store/item.zig");
+
+const Handler = struct {
+    repo: Repo,
+
+    fn handle(self: *Handler, id: []const u8) void {
+        var it = self.repo.get(id);
+        it.touch();
+        _ = util.trim(id);
+        _ = item.fmt(id);
+        std.debug.print("{s}\n", .{id});
+        self.log(id);
+    }
+
+    fn log(self: *Handler, msg: []const u8) void {
+        _ = self;
+        _ = msg;
+    }
+};
+
+pub fn main() void {
+    var r = Repo.init(std.heap.page_allocator);
+    var h = Handler{ .repo = r };
+    h.handle("x");
+    _ = r.get("y");
+}
+=== src/Store.zig
+//! 파일이 곧 struct — 맨 위 fn 이 Store 의 메서드
+const Store = @This();
+
+count: usize,
+
+pub fn add(self: *Store) void {
+    self.count += 1;
+}
+
+pub const Entry = struct {
+    pub fn drop(self: *Entry) void {
+        _ = self;
+    }
+};
+=== src/use_store.zig
+const Store = @import("Store.zig");
+const Cache = @import("store/repo.zig");
+
+const Box = struct {
+    store: *Store,
+
+    fn put(self: *Box) void {
+        self.store.add();
+        self.store.drop();
+    }
+};
+
+fn run(s: Store, c: Cache) void {
+    s.add();
+    c.get("z");
+}
+--- expect
+src/use_store.zig 1 src/Store.zig Store import import-path
+src/use_store.zig 2 src/store/repo.zig repo import import-path
+# 필드 · 매개변수 타입이 파일을 가리키는 이름(file_class) — 그 파일 맨 위 fn 으로. drop 은 안쪽 Entry 의 것이라 아니다
+src/use_store.zig 8 src/Store.zig add call typed-recv EXTRACTED
+src/use_store.zig 14 src/Store.zig add call typed-recv EXTRACTED
+# repo.zig 는 맨 위 fn 이 없는 파일(Repo struct 를 담는다) — Cache.get 은 파일 맨 위에 없으니 잇지 않는다
+# @import 경로는 쓴 파일 폴더에서("std" 는 밖)
+src/store/repo.zig 2 src/store/item.zig item import import-path
+src/main.zig 2 src/util.zig util import import-path
+src/main.zig 3 src/store/repo.zig repo import import-path
+src/main.zig 4 src/store/item.zig item import import-path
+# Item{ … } — @import("item.zig").Item 으로 고른 이름
+src/store/repo.zig 13 src/store/item.zig Item call item
+# 필드 repo: Repo · var r = Repo.init(…) 의 메서드
+src/main.zig 10 src/store/repo.zig get call typed-recv EXTRACTED
+src/main.zig 28 src/store/repo.zig get call typed-chain EXTRACTED
+# it 는 타입을 적지 않았지만 get 의 반환형이 Item 이다(prove)
+src/main.zig 11 src/store/item.zig touch call typed-chain EXTRACTED
+# const 이름에 묶은 파일의 함수
+src/main.zig 12 src/util.zig trim call alias
+src/main.zig 13 src/store/item.zig fmt call alias
+# 타입 이름 Repo 의 fn
+src/main.zig 25 src/store/repo.zig init call qualified
+# std.debug.print 는 표준 라이브러리, self.log · h.handle 는 이 파일 것 — 줄 없음
+
+# --- 받는 쪽을 끝까지 따라가 증명하기(prove): 적은 타입 · 정한 값 · 필드 · 반환형 · |x| 를 한 칸씩. 모르는 칸이 하나라도 있으면 짐작 그대로, 표준 라이브러리 값으로 밝혀지면 줄이 없다
+=== src/cart/shelf.zig
+const std = @import("std");
+
+pub const Shelf = struct {
+    rows: []const *Row,
+    spare: ?*Row = null,
+    notes: std.ArrayList(u8) = .empty,
+
+    const Self = @This();
+
+    pub fn open(name: []const u8) error{Closed}!Self {
+        _ = name;
+        return error.Closed;
+    }
+    pub fn first(self: *const Self) ?*Row {
+        return self.spare;
+    }
+    pub fn clear(self: *Self) void {
+        self.rows = &.{};
+    }
+    pub fn append(self: *Self, row: *Row) void {
+        self.spare = row;
+    }
+};
+
+pub const Row = struct {
+    pub fn clear(self: *Row) void {
+        _ = self;
+    }
+    pub fn count(self: Row) usize {
+        _ = self;
+        return 0;
+    }
+};
+
+pub fn Ring(comptime T: type) type {
+    return struct {
+        slots: []T,
+
+        pub fn clear(self: *@This()) void {
+            self.slots = &.{};
+        }
+    };
+}
+=== src/cart/use.zig
+const std = @import("std");
+const cart = @import("shelf.zig");
+const Shelf = cart.Shelf;
+
+const Page = struct {
+    shelf: Shelf,
+    ring: cart.Ring(cart.Row),
+    box: struct {
+        shelf: cart.Row,
+
+        fn run(self: *@This()) void {
+            self.shelf.clear();
+        }
+    },
+
+    fn known(self: *Page) !void {
+        self.shelf.clear();
+        self.ring.clear();
+        for (self.shelf.rows) |row| row.clear();
+        if (self.shelf.first()) |row| row.clear();
+        self.shelf.rows[0].clear();
+        const other = try Shelf.open("a");
+        other.clear();
+    }
+
+    fn unknown(self: *Page, any: anytype) !void {
+        any.clear();
+        self.box.shelf.clear();
+        self.ring.slots[0].clear();
+        self.shelf.notes.append(1);
+        var list: std.ArrayList(*cart.Row) = .empty;
+        list.append(self.shelf.spare.?);
+        list.items[0].clear();
+        self.shelf.first().?.count();
+    }
+};
+
+test "a" {
+    const Twin = struct {
+        shelf: Shelf,
+    };
+    var t: Twin = undefined;
+    t.shelf.clear();
+}
+
+test "b" {
+    const Twin = struct {
+        shelf: cart.Row,
+    };
+    var t: Twin = undefined;
+    t.shelf.clear();
+}
+--- expect
+src/cart/use.zig 2 src/cart/shelf.zig shelf import import-path EXTRACTED
+src/cart/use.zig 7 src/cart/shelf.zig:35 Ring call alias EXTRACTED
+# 필드의 타입(shelf: Shelf) — clear 는 Row · Ring 에도 있다. 타입을 돌려주는 함수 Ring(T) 의 값은 그 안의 struct
+src/cart/use.zig 17 src/cart/shelf.zig:17 clear call typed-recv EXTRACTED
+src/cart/use.zig 18 src/cart/shelf.zig:39 clear call typed-recv EXTRACTED
+# for 의 |row| 는 rows: []const *Row 의 원소, if 의 |row| 는 first() 의 ?*Row 에서 꺼낸 것, [0] 은 원소
+src/cart/use.zig 19 src/cart/shelf.zig:26 clear call typed-recv EXTRACTED
+src/cart/use.zig 20 src/cart/shelf.zig:14 first call typed-recv EXTRACTED
+src/cart/use.zig 20 src/cart/shelf.zig:26 clear call typed-chain EXTRACTED
+src/cart/use.zig 21 src/cart/shelf.zig:26 clear call typed-recv EXTRACTED
+# try Shelf.open() 의 반환형 error{…}!Self 는 Shelf
+src/cart/use.zig 22 src/cart/shelf.zig:10 open call qualified EXTRACTED
+src/cart/use.zig 23 src/cart/shelf.zig:17 clear call typed-chain EXTRACTED
+src/cart/use.zig 34 src/cart/shelf.zig:14 first call typed-recv EXTRACTED
+src/cart/use.zig 34 src/cart/shelf.zig:29 count call typed-chain EXTRACTED
+# 확정하면 안 되는 것: 이름 없는 struct 안의 @This()(12 — 바깥 Page 가 아니다) · anytype(27) · 이름 없는 struct 의 필드(28, 실은 Row) · 타입 매개변수 T 의 값(29)
+src/cart/use.zig 12 src/cart/shelf.zig:17 clear call unique-method INFERRED
+src/cart/use.zig 27 src/cart/shelf.zig:17 clear call unique-method INFERRED
+src/cart/use.zig 28 src/cart/shelf.zig:17 clear call unique-method INFERRED
+src/cart/use.zig 29 src/cart/shelf.zig:17 clear call unique-method INFERRED
+# std.ArrayList 의 append(30 · 32)는 저장소의 Shelf.append 가 아니다 — 줄이 없어야 한다. 그 원소(33)의 타입은 모르는 것으로 둔다
+src/cart/use.zig 33 src/cart/shelf.zig:17 clear call unique-method INFERRED
+# 확정하면 안 되는 것: 한 파일의 두 test 가 저마다 둔 Twin — 어느 쪽인지 정하지 않는다(51 은 실은 Row)
+src/cart/use.zig 43 src/cart/shelf.zig:17 clear call unique-method INFERRED
+src/cart/use.zig 51 src/cart/shelf.zig:17 clear call unique-method INFERRED

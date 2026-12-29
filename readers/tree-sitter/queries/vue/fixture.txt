@@ -1,0 +1,160 @@
+=== src/lib/fmt.ts
+export function fmt(s: string): string {
+  return s.trim();
+}
+=== src/styles/base.css
+.root { color: red; }
+=== src/styles/theme.less
+@c: red;
+=== src/components/MyButton.vue
+<script setup lang="ts">
+defineProps<{ label: string }>();
+</script>
+
+<template>
+  <button>{{ label }}</button>
+</template>
+=== src/components/Legacy.vue
+<template>
+  <div>{{ shown }}</div>
+</template>
+
+<script>
+import { fmt } from '../lib/fmt';
+export default {
+  name: 'Legacy',
+  computed: {
+    shown() {
+      return fmt(this.text);
+    }
+  }
+};
+</script>
+=== src/components/Render.vue
+<script lang="tsx">
+import { fmt } from '../lib/fmt';
+export default {
+  render() {
+    return <span>{fmt('x')}</span>;
+  }
+};
+</script>
+=== src/App.vue
+<template>
+  <div id="app">
+    <MyButton :label="shown" @click="go()" />
+    <legacy-card>{{ fmt(name) }}</legacy-card>
+    <my-button v-for="x in fmt(name)" :class="{ a: fmt(x), b: x }" @click="fmt(x); go()" /><el-row />
+  </div>
+</template>
+
+<script lang="ts">
+import Legacy from './components/Legacy.vue';
+export default { components: { LegacyCard: Legacy } };
+</script>
+
+<script setup lang="ts">
+import MyButton from './components/MyButton.vue';
+import { fmt } from './lib/fmt';
+import Bare from './components/Legacy';
+const name = 'demo';
+const shown = fmt(name);
+console.log(shown, Bare);
+</script>
+
+<style scoped>
+@import './styles/base.css';
+</style>
+
+<style lang="less">
+@import './styles/theme.less';
+</style>
+=== src/main.js
+import App from './App.vue';
+import { createApp } from 'vue';
+
+createApp(App).mount('#app');
+--- expect
+# <script lang="ts"> 는 typescript 로
+src/App.vue 10 src/components/Legacy.vue Legacy import import-path
+# components: { LegacyCard: Legacy } 로 등록만 한 부품은 typescript 풀이가 값으로 잡지 않는다
+? src/App.vue 11 src/components/Legacy.vue Legacy call item-file
+# <script setup lang="ts"> — 같은 파일의 둘째 script 도 따로 읽는다
+src/App.vue 15 src/components/MyButton.vue MyButton import import-path
+src/App.vue 16 src/lib/fmt.ts fmt import import-path
+# .vue 를 떼고 쓴 경로도 그 파일이다(가져오기 줄은 위의 Legacy.vue 줄과 겹쳐 하나)
+src/App.vue 20 src/components/Legacy.vue Bare call component EXTRACTED
+? src/App.vue 17 src/components/Legacy.vue Legacy import import-path
+src/App.vue 19 src/lib/fmt.ts fmt call item
+# console.log 은 밖 — 줄 없음
+# <style> 은 css 로 — @import 를 잇는다
+src/App.vue 24 src/styles/base.css base import import-path
+# <style lang="less"> 는 읽지 않는다 — 28줄 @import 는 이으면 안 된다
+# 마크업의 <MyButton> · <my-button> 은 15줄 script 가 가져온 부품이다(부품은 파일 전체가 정의라 정의 줄이 없다). 가져오지 않은 <el-row> · 8줄에서 이름을 바꿔 등록한 <legacy-card> 는 줄 없음
+src/App.vue 3 src/components/MyButton.vue MyButton call component EXTRACTED
+src/App.vue 5 src/components/MyButton.vue MyButton call component
+# 마크업 {{ }} · v-for · :prop · @click 안의 식
+src/App.vue 4 src/lib/fmt.ts fmt call item
+src/App.vue 5 src/lib/fmt.ts fmt call item
+# lang 없는 <script>(옵션 API)는 javascript 로
+src/components/Legacy.vue 6 src/lib/fmt.ts fmt import import-path
+src/components/Legacy.vue 11 src/lib/fmt.ts fmt call item
+# <script lang="tsx"> 는 tsx 로
+src/components/Render.vue 2 src/lib/fmt.ts fmt import import-path
+src/components/Render.vue 5 src/lib/fmt.ts fmt call item
+src/main.js 1 src/App.vue App import import-path
+# .vue 를 기본으로 가져온 것은 곧 그 부품이다
+src/main.js 4 src/App.vue App call component EXTRACTED
+=== src/api.ts
+export function save() {}
+export function remove() {}
+export function pick() {}
+=== src/Plain.vue
+<template>
+  <a @click="save()" @focus="remove(1)">x</a>
+</template>
+<script lang="ts">
+import { save, remove, pick } from './api';
+export default { props: ['remove'], methods: { go() { pick(); } } };
+</script>
+=== src/Setup.vue
+<script setup lang="ts">
+import { save, remove, pick } from './api';
+</script>
+<template>
+  <li v-for="(save, i) in list" @click="save(i)">{{ remove(i) }}</li>
+  <Row v-slot="{ pick }">{{ pick() }}</Row>
+</template>
+--- expect
+src/Plain.vue 5 src/api.ts api import import-path
+src/Plain.vue 6 src/api.ts:3 pick call item
+# <script setup> 이 없으면 화면 글은 가져온 이름을 못 본다 — 2줄의 save · remove 는 부품이 가진 같은 이름의 것이다(줄 없음)
+src/Setup.vue 2 src/api.ts api import import-path
+# v-for · v-slot 이 묶은 save · pick 은 가져온 함수가 아니다
+src/Setup.vue 5 src/api.ts:2 remove call item
+=== src/panels/Card.vue
+<template><b/></template>
+=== src/panels/grid/index.vue
+<template><b/></template>
+=== src/panels/Both.vue
+<template><b/></template>
+=== src/panels/Both.js
+export default {};
+=== src/panels/Wall.vue
+<script>
+import Card from './Card';
+import Grid from './grid';
+import Both from './Both';
+export default { components: { Card, Grid, Both } };
+</script>
+<template>
+  <Card />
+  <Grid />
+</template>
+--- expect
+# 끝을 떼고 쓴 경로 — Card.vue · grid/index.vue. 옆에 Both.js 가 있으면 그것이 먼저다
+src/panels/Wall.vue 2 src/panels/Card.vue Card import import-path
+src/panels/Wall.vue 3 src/panels/grid/index.vue index import import-path
+src/panels/Wall.vue 4 src/panels/Both.js Both import import-path
+src/panels/Wall.vue 8 src/panels/Card.vue Card call component EXTRACTED
+src/panels/Wall.vue 9 src/panels/grid/index.vue Grid call component EXTRACTED

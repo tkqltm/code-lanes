@@ -1,0 +1,51 @@
+=== oh-package.json5
+// 뿌리 꾸러미
+{
+  name: "demo",
+  "version": "1.0.0",
+  "dependencies": {
+    "@demo/shared": "file:./shared",
+    "@ohos/axios": "^2.0.0",
+    "vendor": "file:libs/vendor.har",
+    "remote": "file:///opt/remote",
+  },
+}
+=== shared/oh-package.json5
+{ "name": "@demo/shared", "main": "Index.ets" }
+=== shared/Index.ets
+export const A = 1
+=== libs/vendor.har
+x
+=== build-profile.json5
+{
+  "modules": [
+    { "name": "entry", "srcPath": "./entry" },
+    { "name": "gone", "srcPath": "./missing" },
+  ],
+  "app": { "homepage": "https://example.com/build-profile.json5", "icon": "$media:icon" },
+}
+=== entry/oh-package.json5
+{ "name": "entry", "dependencies": { "@demo/shared": "file:../shared" } }
+=== entry/src/main/module.json5
+{
+  "module": {
+    "name": "entry",
+    "srcEntry": "./ets/Ability.ets",
+    "extra": ['./profile', "readme.md", "../../../outside"],
+  },
+}
+=== entry/src/main/ets/Ability.ets
+export default class Ability {}
+=== entry/src/main/profile.json5
+{}
+=== entry/src/main/readme.md
+x
+--- expect
+oh-package.json5 6 shared/oh-package.json5 oh-package import import-path
+oh-package.json5 8 libs/vendor.har vendor import import-path
+# 버전 글(7줄) · file:// 주소(9줄) · https 주소 · $media: 자원 이름 · 저장소에 없는 폴더는 줄 없음
+build-profile.json5 3 entry/oh-package.json5 oh-package import import-path
+entry/oh-package.json5 1 shared/oh-package.json5 oh-package import import-path
+entry/src/main/module.json5 4 entry/src/main/ets/Ability.ets Ability import import-path
+# "readme.md" 처럼 ./ 없이 적은 글은 잇지 않는다
+entry/src/main/module.json5 5 entry/src/main/profile.json5 profile import import-path

@@ -1,0 +1,317 @@
+=== src/geo.ads
+package Geo is
+   function Square (X : Integer) return Integer;
+end Geo;
+=== src/geo.adb
+package body Geo is
+   function Square (X : Integer) return Integer is
+   begin
+      return X * X;
+   end Square;
+end Geo;
+=== src/geo-shapes.ads
+with Geo;
+package Geo.Shapes is
+   type Shape is tagged record
+      Side : Integer;
+   end record;
+   subtype Count is Integer;
+   function Area (S : Shape) return Integer;
+   procedure Show (S : Shape);
+end Geo.Shapes;
+=== src/geo-shapes.adb
+with Ada.Text_IO;
+with Util.Log;
+package body Geo.Shapes is
+   function Area (S : Shape) return Integer is
+   begin
+      return Geo.Square (S.Side);
+   end Area;
+
+   procedure Show (S : Shape) is
+   begin
+      Ada.Text_IO.Put_Line (Integer'Image (Area (S)));
+      Util.Log.Info ("shown");
+   end Show;
+end Geo.Shapes;
+=== src/util.ads
+package Util is
+   pragma Pure;
+end Util;
+=== src/util-log.ads
+package Util.Log is
+   procedure Info (Msg : String);
+end Util.Log;
+=== src/util-log.adb
+with Ada.Text_IO; use Ada.Text_IO;
+package body Util.Log is
+   procedure Info (Msg : String) is
+   begin
+      Put_Line ("[info] " & Msg);
+   end Info;
+end Util.Log;
+=== src/fmt.ads
+package Fmt is
+   procedure Put (A : Integer);
+   procedure Put (A, B : Integer; C : Integer := 0);
+   procedure Put;
+end Fmt;
+=== src/fmt.adb
+package body Fmt is
+   procedure Put (A : Integer) is
+   begin
+      null;
+   end Put;
+
+   procedure Put (A, B : Integer; C : Integer := 0) is
+   begin
+      null;
+   end Put;
+
+   procedure Put is
+   begin
+      null;
+   end Put;
+end Fmt;
+=== src/use_fmt.adb
+with Fmt;
+procedure Use_Fmt is
+begin
+   Fmt.Put (1);
+   Fmt.Put (1, 2);
+   Fmt.Put (A => 1, B => 2, C => 3);
+   Fmt.Put;
+end Use_Fmt;
+=== src/main.adb
+with Geo.Shapes; use Geo.Shapes;
+with Util.Log;
+procedure Main is
+   package L renames Util.Log;
+   S : Shape := (Side => 3);
+   N : Integer;
+begin
+   Show (S);
+   N := Count (Area (S));
+   Util.Log.Info ("done");
+   L.INFO ("upper");
+end Main;
+=== src/errs.ads
+package Errs is
+   type W is private;
+   function Set (Text : String) return String;
+   function Set (This : W) return String;
+private
+   type W is record
+      N : Integer;
+   end record;
+   function Set (This : W) return String is (Set ("w"));
+end Errs;
+=== src/errs.adb
+package body Errs is
+   function Set (Text : String) return String is
+   begin
+      return Text;
+   end Set;
+end Errs;
+=== src/use_errs.adb
+with Errs;
+procedure Use_Errs is
+   S : constant String := Errs.Set ("x");
+begin
+   null;
+end Use_Errs;
+--- expect
+# with A.B — 명세(.ads)의 꾸러미 이름으로(GNAT 파일 이름 a-b.ads 에 기대지 않는다). Ada.* 는 저장소 밖
+src/geo-shapes.ads 1 src/geo.ads geo import import-module
+src/geo-shapes.adb 2 src/util-log.ads util-log import import-module
+src/main.adb 1 src/geo-shapes.ads geo-shapes import import-module
+src/main.adb 2 src/util-log.ads util-log import import-module
+# package L renames Util.Log — 바꿔 부른 이름도 그 꾸러미
+src/main.adb 4 src/util-log.ads util-log import import-module
+# Pkg.F — 명세의 선언을 거쳐 몸(.adb)으로(큰 · 작은 글자를 가리지 않는다)
+src/geo-shapes.adb 12 src/util-log.adb Info call alias
+src/main.adb 10 src/util-log.adb Info call alias
+src/main.adb 11 src/util-log.adb INFO call alias
+# 자식 꾸러미 몸은 with 없이 부모(Geo)를 본다
+src/geo-shapes.adb 6 src/geo.adb Square call qualified
+# use Geo.Shapes 로 연 이름
+src/main.adb 8 src/geo-shapes.adb Show call imported
+src/main.adb 9 src/geo-shapes.adb Area call imported
+# 덮어쓰기(overload): 인자 수가 맞는 선언 → 그 몸(.adb)의 같은 수 몸. B, C : T 는 둘, := 는 기본값(2~3), 괄호 없는 Put 은 0
+src/use_fmt.adb 1 src/fmt.ads fmt import import-module
+src/use_fmt.adb 4 src/fmt.adb:2 Put call alias
+src/use_fmt.adb 5 src/fmt.adb:7 Put call alias
+src/use_fmt.adb 6 src/fmt.adb:7 Put call alias
+src/use_fmt.adb 7 src/fmt.adb:12 Put call alias
+# Count (…) 는 타입 바꾸기 · Integer'Image · Put_Line(Ada.Text_IO, use 했지만 저장소 밖) · 같은 파일의 Area 는 잇지 않는다
+# 같은 인자 수 겹이름 — 공개 선언 둘(String · W)과 private 의 W 쪽 식 함수(9줄). 인자 수로는 어느 것인지 모르니 앞 줄 공개 선언으로(overload_decl).
+# 몸이 errs.adb · errs.ads 두 파일에 있어 선언에 남는다. 손잡이를 끄면 다른 겹이름의 식 함수(9줄)로 간다
+src/use_errs.adb 1 src/errs.ads errs import import-module
+src/use_errs.adb 3 src/errs.ads:3 Set call alias INFERRED
+
+# --- 선언에서 멈춘 부름 · 바꿔 부르기(renames) 선언으로 간 부름은 확정하지 않는다(INFERRED, 지도에 안 그림).
+#     몸이 저장소에 있는데 어느 것인지 못 골랐거나(같은 이름의 몸 · renames 가 두 파일 이상), 선언이 다른 것의 다른 이름이다(겹이름을 타입으로 못 가린다).
+#     몸이 어디에도 없는 선언(pragma Import)은 그 선언이 정의라 그대로
+=== src/hat.ads
+with Ada.Characters.Handling;
+package Hat is
+   procedure Say (Text : String);
+   procedure Say (Code : Integer);
+   procedure Say (Line : Boolean) renames Ada.Text_IO.Put_Line;
+   function Up (C : Character) return Character renames Ada.Characters.Handling.To_Upper;
+   procedure Beep;
+   pragma Import (C, Beep, "beep");
+end Hat;
+=== src/hat.adb
+package body Hat is
+   procedure Say (Text : String) is
+   begin
+      null;
+   end Say;
+
+   procedure Say (Code : Integer) is
+   begin
+      null;
+   end Say;
+end Hat;
+=== src/use_hat.adb
+with Hat; use Hat;
+procedure Use_Hat is
+   C : Character;
+begin
+   Say ("x");
+   C := Up ('a');
+   Beep;
+   Hat.Say ("y");
+end Use_Hat;
+--- expect
+src/use_hat.adb 1 src/hat.ads hat import import-module
+src/use_hat.adb 5 src/hat.ads:3 Say call imported INFERRED
+src/use_hat.adb 6 src/hat.ads:6 Up call imported INFERRED
+src/use_hat.adb 7 src/hat.ads:7 Beep call imported EXTRACTED
+src/use_hat.adb 8 src/hat.ads:3 Say call alias INFERRED
+
+# --- 몸을 못 골라 남은 선언이라도 그 단위(x.ads · x.adb)의 몸이 명세 안에만 있으면 과녁 파일은 맞다 — 그대로 확정.
+#     다른 꾸러미(hat.adb 따위)에 같은 이름의 몸이 있는 것은 이 선언과 상관없다
+=== src/vfs.ads
+package Vfs is
+   function Name (Path : String) return String;
+private
+   function Name (Path : String) return String is (Path);
+end Vfs;
+=== src/other.adb
+package body Other is
+   function Name (Path : String) return String is
+   begin
+      return Path;
+   end Name;
+end Other;
+=== src/use_vfs.adb
+with Vfs;
+procedure Use_Vfs is
+   S : constant String := Vfs.Name ("x");
+begin
+   null;
+end Use_Vfs;
+--- expect
+src/use_vfs.adb 1 src/vfs.ads vfs import import-module
+src/use_vfs.adb 3 src/vfs.ads:2 Name call alias EXTRACTED
+
+# --- 제 명세에서 끝낸 이름을 바꿔 부른 것(Url renames Version)은 그 파일이 맞다. 바꿔 부른 것이 선언뿐이면(Drop renames Force — 몸은 tty.adb)
+#     몸을 두고 멈춘 것이라 확정하지 않는다
+=== src/tty.ads
+package Tty is
+   function Version (Text : String) return String is (Text);
+   function Url (Text : String) return String renames Version;
+   procedure Force (Path : String);
+   procedure Drop (Path : String) renames Force;
+end Tty;
+=== src/tty.adb
+package body Tty is
+   procedure Force (Path : String) is
+   begin
+      null;
+   end Force;
+end Tty;
+=== src/use_tty.adb
+with Tty;
+procedure Use_Tty is
+   S : constant String := Tty.Url ("x");
+begin
+   Tty.Drop ("y");
+end Use_Tty;
+--- expect
+src/use_tty.adb 1 src/tty.ads tty import import-module
+src/use_tty.adb 3 src/tty.ads:3 Url call alias EXTRACTED
+src/use_tty.adb 5 src/tty.ads:5 Drop call alias INFERRED
+=== src/counter.ads
+package Counter is
+   function Next (X : Integer) return Integer;
+end Counter;
+=== src/counter.adb
+package body Counter is
+   function Next (X : Integer) return Integer is
+   begin
+      return X + 1;
+   end Next;
+end Counter;
+=== src/use_counter.adb
+with Counter;
+procedure Use_Counter is
+   N : constant Integer := Counter.Next (1);
+begin
+   null;
+end Use_Counter;
+--- expect
+# package 선언(Counter)은 찾기에 모듈로 나열 — .ads 의 함수 선언이 아니라 .adb 몸으로 이어진다
+src/use_counter.adb 1 src/counter.ads counter import import-module
+src/use_counter.adb 3 src/counter.adb Next call alias
+
+# --- 겹이름은 인자 수로: 조건식 인자((if … else …))도 하나로 센다. 틀 채우기(is new Pkg.Sort (Integer))의 괄호는 인자가 아니라 틀에 넣는 타입이다
+=== src/fits.ads
+package Fits is
+   function Pick (A : Integer) return Integer;
+   function Pick (A : Integer; B : Integer) return Integer;
+   generic
+      type T is private;
+   procedure Swap (A, B : in out T);
+   procedure Swap (A, B, C : in out Integer);
+end Fits;
+=== src/use_fits.adb
+with Fits;
+procedure Use_Fits (Flag : Boolean) is
+   procedure Swap_Ints is new Fits.Swap (Integer);
+   N : Integer := Fits.Pick (1, (if Flag then 2 else 3));
+   M : Integer := Fits.Pick ((if Flag then 2 else 3));
+   K : Integer := Fits.Pick (1, 2, 3);
+begin
+   null;
+end Use_Fits;
+--- expect
+src/use_fits.adb 1 src/fits.ads fits import import-module
+src/use_fits.adb 3 src/fits.ads:6 Swap call alias EXTRACTED
+src/use_fits.adb 4 src/fits.ads:3 Pick call alias EXTRACTED
+src/use_fits.adb 5 src/fits.ads:2 Pick call alias EXTRACTED
+src/use_fits.adb 6 src/fits.ads:2 Pick call alias INFERRED
+
+# --- 앞붙임 부름 Obj.Op (X) 는 Op (Obj, X) 다 — 받는 쪽까지 세어 맞는 겹이름으로 간다. 그렇게 세어도 받는 것이 없으면 짐작이다
+=== src/stock-shelf.ads
+package Stock.Shelf is
+   type Rack is tagged null record;
+   procedure Add (This : Rack; Count : Integer);
+   procedure Add (This : Rack; Count : Integer; Row : Integer; Wide : Boolean);
+end Stock.Shelf;
+=== src/use_shelf.adb
+with Stock.Shelf;
+procedure Use_Shelf is
+   Shelf : Stock.Shelf.Rack;
+begin
+   Shelf.Add (1);
+   Shelf.Add (1, 2, True);
+   Shelf.Add (1, 2, True, 4, 5);
+end Use_Shelf;
+--- expect
+src/use_shelf.adb 1 src/stock-shelf.ads stock-shelf import import-module
+src/use_shelf.adb 5 src/stock-shelf.ads:3 Add call alias EXTRACTED
+src/use_shelf.adb 6 src/stock-shelf.ads:4 Add call alias EXTRACTED
+src/use_shelf.adb 7 src/stock-shelf.ads:3 Add call alias INFERRED

@@ -1,0 +1,168 @@
+=== smali/com/shop/store/Base.smali
+.class public Lcom/shop/store/Base;
+.super Ljava/lang/Object;
+.source "Base.java"
+
+.method public constructor <init>()V
+    .registers 1
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+
+.method protected load(Ljava/lang/String;)Lcom/shop/store/Item;
+    .registers 3
+    new-instance v0, Lcom/shop/store/Item;
+    invoke-direct {v0}, Lcom/shop/store/Item;-><init>()V
+    return-object v0
+.end method
+=== smali/com/shop/store/Repo.smali
+.class public Lcom/shop/store/Repo;
+.super Lcom/shop/store/Base;
+.source "Repo.java"
+
+.method public constructor <init>()V
+    .registers 1
+    invoke-direct {p0}, Lcom/shop/store/Base;-><init>()V
+    return-void
+.end method
+
+.method public get(Ljava/lang/String;)Lcom/shop/store/Item;
+    .registers 3
+    invoke-virtual {p0, p1}, Lcom/shop/store/Repo;->load(Ljava/lang/String;)Lcom/shop/store/Item;
+    move-result-object v0
+    return-object v0
+.end method
+=== smali/com/shop/store/Item.smali
+.class public Lcom/shop/store/Item;
+.super Ljava/lang/Object;
+
+.method public constructor <init>()V
+    .registers 1
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+
+.method public static fmt(I)Ljava/lang/String;
+    .registers 2
+    const-string v0, "n"
+    return-object v0
+.end method
+
+.method public static fmt()Ljava/lang/String;
+    .registers 1
+    const-string v0, ""
+    return-object v0
+.end method
+
+.method public static fmt(Ljava/lang/String;)Ljava/lang/String;
+    .registers 1
+    return-object p0
+.end method
+
+.method public init()V
+    .registers 1
+    return-void
+.end method
+
+.method public touch()V
+    .registers 1
+    return-void
+.end method
+
+.method public println(Ljava/lang/Object;)V
+    .registers 2
+    return-void
+.end method
+=== smali/com/shop/util/Item.smali
+.class public final Lcom/shop/util/Item;
+.super Ljava/lang/Object;
+
+.method public touch()V
+    .registers 1
+    return-void
+.end method
+
+.method public static fmt()Ljava/lang/String;
+    .registers 1
+    const-string v0, "u"
+    return-object v0
+.end method
+=== smali/com/shop/api/Action.smali
+.class public abstract interface Lcom/shop/api/Action;
+.super Ljava/lang/Object;
+
+.method public abstract handle(Ljava/lang/String;)V
+.end method
+=== smali/com/shop/api/Handler.smali
+.class public final Lcom/shop/api/Handler;
+.super Ljava/lang/Object;
+.implements Lcom/shop/api/Action;
+
+.annotation system Ldalvik/annotation/EnclosingMethod;
+    value = Lcom/shop/store/Repo;->get(Ljava/lang/String;)Lcom/shop/store/Item;
+.end annotation
+
+.method public handle(Ljava/lang/String;)V
+    .registers 4
+    new-instance v0, Lcom/shop/store/Repo;
+    invoke-direct {v0}, Lcom/shop/store/Repo;-><init>()V
+    invoke-virtual {v0, p1}, Lcom/shop/store/Repo;->get(Ljava/lang/String;)Lcom/shop/store/Item;
+    move-result-object v1
+    invoke-virtual {v1}, Lcom/shop/store/Item;->touch()V
+    invoke-virtual {v1}, Lcom/shop/store/Item;->init()V
+    invoke-static {p1}, Lcom/shop/store/Item;->fmt(Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {}, Lcom/shop/store/Item;->fmt()Ljava/lang/String;
+    invoke-static {}, Lcom/shop/util/Item;->fmt()Ljava/lang/String;
+    sget-object v2, Ljava/lang/System;->out:Ljava/io/PrintStream;
+    invoke-virtual {v2, p1}, Ljava/io/PrintStream;->println(Ljava/lang/Object;)V
+    invoke-direct {p0}, Lcom/shop/api/Handler;->helper()V
+    const-string v2, "Lcom/shop/util/Item;->touch()V"
+    return-void
+.end method
+
+.method private helper()V
+    .registers 1
+    return-void
+.end method
+
+.method public constructor <init>()V
+    .registers 1
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+=== smali/Main.smali
+.class public LMain;
+.super Ljava/lang/Object;
+
+.method public static main([Ljava/lang/String;)V
+    .registers 3
+    new-instance v0, Lcom/shop/api/Handler;
+    invoke-direct {v0}, Lcom/shop/api/Handler;-><init>()V
+    const-string v1, "id"
+    invoke-interface {v0, v1}, Lcom/shop/api/Action;->handle(Ljava/lang/String;)V
+    invoke-static {}, LItem;->fmt()Ljava/lang/String;
+    return-void
+.end method
+--- expect
+# 클래스 이름(Lcom/shop/store/Item;)을 통째로 맞춘다 — 같은 끝 이름 Item 이 util 에도 있지만 store 것만
+smali/com/shop/store/Base.smali 14 smali/com/shop/store/Item.smali:4 <init> call qualified EXTRACTED
+smali/com/shop/store/Repo.smali 7 smali/com/shop/store/Base.smali:5 <init> call qualified
+# 부모에만 있는 메서드를 자식 클래스 이름으로 부름(Repo;->load) — 부모를 끝 이름으로만 알아 잇지 않는다
+# (Repo 에 load 가 하나도 없어서다. 자식에 같은 이름 메서드가 있으면 인자 수 · 타입이 달라도 자식으로 틀린 줄이 나온다 — 읽개 한계.
+#  그 경우는 시험 줄로 적지 않았다: 맞는 과녁을 ? 로 적어도 틀린 자식 줄이 '남음' 으로 시험을 깨고, 틀린 줄을 기대로 베낄 수는 없다. lang.json note 참고)
+? smali/com/shop/store/Repo.smali 13 smali/com/shop/store/Base.smali load call qualified-parent
+smali/com/shop/api/Handler.smali 12 smali/com/shop/store/Repo.smali:5 <init> call qualified
+smali/com/shop/api/Handler.smali 13 smali/com/shop/store/Repo.smali:11 get call qualified
+smali/com/shop/api/Handler.smali 15 smali/com/shop/store/Item.smali:32 touch call qualified
+# 보통 메서드 init 은 만들기 <init> 와 다른 이름
+smali/com/shop/api/Handler.smali 16 smali/com/shop/store/Item.smali:27 init call qualified
+# 인자 수가 같고 타입만 다른 겹이름 fmt(I) · fmt(String) — 파일까지만(정의 줄 비움)
+smali/com/shop/api/Handler.smali 17 smali/com/shop/store/Item.smali:- fmt call overload-file EXTRACTED
+# 인자 없는 fmt() — 빈 매개변수 목록은 노드가 없어 인자 수를 모른다 — 겹이름 fmt 가 셋이라 파일까지만
+smali/com/shop/api/Handler.smali 18 smali/com/shop/store/Item.smali:- fmt call overload-file
+smali/com/shop/api/Handler.smali 19 smali/com/shop/util/Item.smali:9 fmt call qualified
+smali/Main.smali 7 smali/com/shop/api/Handler.smali:32 <init> call qualified
+smali/Main.smali 9 smali/com/shop/api/Action.smali:4 handle call qualified
+# 잇지 않는 것: Ljava/io/PrintStream;->println(저장소 Item 에 같은 이름 println 이 있어도) · 같은 파일 helper ·
+# 글자 안 "…->touch()V" · EnclosingMethod 주석의 메서드 가리킴 · new-instance(바로 뒤 <init> 부름이 잇는다) ·
+# 꾸러미 없는 LItem;->fmt(저장소에는 Lcom/shop/…/Item; 뿐 — 끝 이름이 같아도 다른 클래스)

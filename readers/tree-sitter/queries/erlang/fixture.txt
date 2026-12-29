@@ -1,0 +1,109 @@
+=== include/records.hrl
+-define(TIMEOUT, 5000).
+-define(LOG(Msg), io:format("~p~n", [Msg])).
+-record(state, {count = 0}).
+=== src/my_util.erl
+-module(my_util).
+-export([helper/1, other/1]).
+
+helper(X) -> X + 1.
+
+other(X) -> helper(X) * 2.
+=== src/my_uri.erl
+-module(my_uri).
+-export([uri/1, uri/2, port/1]).
+
+uri(Req) ->
+    uri(Req, #{}).
+
+uri(#{host := H}, Opts) ->
+    {H, Opts};
+uri(_, _) ->
+    undefined.
+
+port(#{port := 80}) -> 80;
+port(_) -> 0.
+=== src/my_client.erl
+-module(my_client).
+-export([go/1]).
+
+go(Req) ->
+    A = my_uri:uri(Req),
+    B = my_uri:uri(Req, #{}),
+    F = fun my_uri:uri/2,
+    G = fun my_uri:uri/1,
+    P = my_uri:port(Req),
+    {A, B, F, G, P}.
+=== src/my_behaviour.erl
+-module(my_behaviour).
+-export([run/1]).
+-import(my_util, [helper/1, other/1]).
+
+-callback init(term()) -> ok.
+
+run(Mod) -> Mod:other(helper(ok)).
+=== src/my_server.erl
+-module(my_server).
+-behaviour(my_behaviour).
+-include("records.hrl").
+-include_lib("kernel/include/logger.hrl").
+-import(my_util, [helper/1]).
+-export([init/1, start/0]).
+
+init(_) -> ok.
+
+start() ->
+    ?LOG(starting),
+    A = helper(1),
+    B = my_util:other(A),
+    F = fun my_util:other/1,
+    lists:map(F, [B]),
+    local(?TIMEOUT).
+
+local(N) -> N.
+--- expect
+src/my_behaviour.erl 3 src/my_util.erl my_util import import-module
+# Mod:other 은 받는 쪽이 변수 — 가져온 other 가 아니다
+src/my_behaviour.erl 7 src/my_util.erl helper call item
+src/my_server.erl 2 src/my_behaviour.erl my_behaviour import import-module
+src/my_server.erl 3 include/records.hrl records import import-path
+src/my_server.erl 5 src/my_util.erl my_util import import-module
+src/my_server.erl 11 include/records.hrl LOG call imported
+src/my_server.erl 12 src/my_util.erl helper call item
+# m:f() 은 가져오기 문 없이 모듈 m 을 쓰는 자리 — 그 줄이 my_util.erl 에 기댄다
+src/my_server.erl 13 src/my_util.erl my_util import import-module
+src/my_server.erl 13 src/my_util.erl other call alias
+src/my_server.erl 14 src/my_util.erl my_util import import-module
+src/my_server.erl 14 src/my_util.erl other call alias
+src/my_server.erl 16 include/records.hrl TIMEOUT call imported
+# 인자 수(arity): uri/1(4줄)과 uri/2(7줄 · 9줄 두 절)는 다른 함수 — 부름의 인자 수로 정의 줄을 고른다. 절이 여럿이면 첫 절
+src/my_client.erl 5 src/my_uri.erl my_uri import import-module
+src/my_client.erl 5 src/my_uri.erl:4 uri call alias
+src/my_client.erl 6 src/my_uri.erl my_uri import import-module
+src/my_client.erl 6 src/my_uri.erl:7 uri call alias
+src/my_client.erl 7 src/my_uri.erl my_uri import import-module
+src/my_client.erl 7 src/my_uri.erl:7 uri call alias
+src/my_client.erl 8 src/my_uri.erl my_uri import import-module
+src/my_client.erl 8 src/my_uri.erl:4 uri call alias
+src/my_client.erl 9 src/my_uri.erl my_uri import import-module
+src/my_client.erl 9 src/my_uri.erl:12 port call alias
+# 못 이어야 하는 것: lists:map · io:format(OTP), kernel 의 logger.hrl, Mod:init(받는 쪽이 변수), 같은 파일 local
+
+# --- 이름이 같아도 인자 수가 다르면 다른 함수다(name/arity) — 레코드 칸의 타입 m:size() 은 함수 size/1 이 아니다
+=== src/my_box.erl
+-module(my_box).
+-export([size/1]).
+-export_type([size/0]).
+-type size() :: integer().
+
+size(B) -> length(B).
+=== src/my_box_user.erl
+-module(my_box_user).
+-record(r, {n = 0 :: my_box:size()}).
+
+go(B) -> my_box:size(B).
+--- expect
+src/my_box_user.erl 2 src/my_box.erl my_box import import-module
+src/my_box_user.erl 2 src/my_box.erl size call alias INFERRED
+src/my_box_user.erl 4 src/my_box.erl my_box import import-module
+src/my_box_user.erl 4 src/my_box.erl:6 size call alias EXTRACTED

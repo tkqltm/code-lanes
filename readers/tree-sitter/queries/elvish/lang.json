@@ -1,0 +1,22 @@
+{
+  "grammar": "elvish",
+  "exts": [
+    ".elv"
+  ],
+  "seps": [
+    ":",
+    "~"
+  ],
+  "ident": "-<>!=*%+/?",
+  "scope": "file",
+  "path_alias": true,
+  "path": {
+    "exts": [
+      ".elv"
+    ],
+    "dot_relative": true,
+    "suffix": true
+  },
+  "keep_ends": true,
+  "note": "fn 정의와 var 이름~ = … (그 이름으로 부를 수 있는 함수), 명령 머리 부름, use 가져오기를 읽는다. use ./x · ../x 는 쓴 파일 폴더의 x.elv 로 정확히 잇고(import-path), 받는 쪽 모듈 이름(x:f · 별칭 use ./x y 뒤 y:f)으로 그 파일의 함수를 잇는다(alias). use a/b/c 처럼 ./ 없는 경로는 라이브러리 폴더(~/.local/share/elvish/lib)에서 찾는 것이라 저장소 안 위치를 모른다 — 경로 꼬리가 같은 파일이 있으면 짐작(import-suffix), 그 안 부름도 짐작이다. github.com/사람/저장소/x 꼴은 이 저장소가 그 꾸러미인지 몰라 잇지 않는다. 내장 · 함께 오는 모듈(str · re · path · epm …)과 e:ls 같은 밖 명령은 잇지 않는다. Elvish 는 다른 모듈 함수를 모듈 이름: 없이 부를 수 없으니 받는 쪽 없는 부름은 같은 파일 안에서만 본다(scope file). 한계: 이 문법은 주석 줄 바로 뒤(사이에 빈 줄이 있어도) 문장의 첫 낱말이 주석 줄에서 시작한다고 내어, 그 자리의 명령 머리 부름 줄 번호가 주석 줄로 당겨진다(가져오기는 경로 노드로 잡아 피함). fn * 은 문법이 못 읽는다. .d.elv(내장 함수 설명 파일)의 fn ns:이름 은 담는 곳이 있어 method 로 나온다. $f 로 부르기 · 글 안 명령 · use-mod 는 못 읽는다. .elvts(대화 기록 꼴)는 맡지 않는다. 12-15 에이전트 검사: elvish 26a8bd5(.elv 61 개, 못 읽은 자리 있는 파일 13) · elvish-modules 6226805(.elv 25 개, 2) — 그은 줄 15: import-path 5/5 · alias 9/9 맞음, unique-method 1 은 과녁(edit:history:fast-forward 의 설명 선언)은 맞으나 줄 번호가 위 한계로 한 줄 앞(틀림으로 셈). 정의 function 30/30 · method 26/26 이름 · 줄 맞음(method 는 위의 ns:이름 꼴)."
+}

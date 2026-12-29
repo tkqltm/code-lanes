@@ -1,0 +1,177 @@
+=== src/util.luau
+--!strict
+local M = {}
+
+function M.trim(s: string): string
+  return (s:gsub("^%s+", ""))
+end
+
+function M.join(list: { string }, sep: string): string
+  return table.concat(list, sep)
+end
+
+return M
+=== src/Cart.luau
+--!strict
+local util = require("./util")
+
+export type Item = { name: string }
+type CartImpl = typeof(setmetatable({}, {}))
+
+local Cart = {}
+Cart.__index = Cart
+
+function Cart.new()
+  return setmetatable({ items = {} }, Cart)
+end
+
+function Cart:add(item: string)
+  table.insert(self.items, util.trim(item))
+  return self
+end
+
+function Cart:describe(): string
+  return util.join(self.items, ", ")
+end
+
+return Cart
+=== src/init.luau
+local Cart = require("@self/Cart")
+local Format = require("@self/format")
+local Shared = require("@pkg/shared")
+local bench = require("bench_support")
+
+local cart = Cart.new()
+cart:add(" apple ")
+print(cart:describe())
+print(Format.money(3))
+Shared.report("x")
+local origin = Vector3.new(0, 0, 0)
+bench.run()
+helperGlobal()
+local createSignal = require("@self/createSignal") :: any
+local subscribe = createSignal()
+=== src/createSignal.luau
+return function()
+  return {}
+end
+=== src/widgets/init.luau
+local util = require("./util")
+util.trim(" w ")
+=== src/bench_support.luau
+local B = {}
+function B.run() end
+return B
+=== src/format/init.luau
+return {
+  money = function(x: number): string
+    return string.format("%.2f", x)
+  end,
+}
+=== src/globals.luau
+function helperGlobal() end
+=== src/report.luau
+local R = {}
+function R.report(msg: string) end
+return R
+=== src/roblox/Signal.luau
+local Signal = {}
+function Signal.new()
+  return {}
+end
+function Signal.fire(sig, ...) end
+return Signal
+=== src/roblox/Player.luau
+local Signal = require(script.Parent.Signal)
+local util = require(script.Parent.Parent.util)
+local Players = game:GetService("Players")
+local sig = Signal.new()
+Signal.fire(sig, util.trim(" p "))
+local ok = script and require(script.Parent.Missing)
+=== src/roblox/init.luau
+local Signal = require(script.Signal)
+local function connect()
+  return Signal.new()
+end
+return { connect = connect }
+=== src/shared.luau
+local S = {}
+function S.report(msg: string) end
+return S
+=== src/stream.luau
+local M = {}
+local Writer = {}
+local Reader = {}
+M.Writer = Writer
+M.Reader = Reader
+function Writer.new() return {} end
+function Reader.new() return {} end
+return M
+=== tests/Cart.spec.luau
+local Cart = require("../src/Cart")
+local Fmt = require("../src/format")
+local c = Cart.new()
+Fmt.money(1)
+local stream = require("../src/stream")
+stream.Reader.new()
+=== src/lone.luau
+local M = {}
+function M.reset()
+  function helper() end
+end
+return M
+=== src/rebind.luau
+local foo = function() return 1 end
+local function rebind()
+  function foo() return 2 end
+end
+return { foo = foo, rebind = rebind }
+=== tests/Rebind.spec.luau
+local r = require("../src/lone")
+r.helper()
+local m = require("../src/rebind")
+m.foo()
+--- expect
+src/Cart.luau 2 src/util.luau util import import-path
+src/Cart.luau 15 src/util.luau trim call alias
+src/Cart.luau 20 src/util.luau join call alias
+src/init.luau 1 src/Cart.luau Cart import import-path
+# @self/format 은 이 init.luau 의 폴더 안 format/init.luau
+src/init.luau 2 src/format/init.luau init import import-path
+# @pkg/shared · 앞 표시 없는 "bench_support" 는 .luaurc 별칭 · 잘못된 경로 — 같은 폴더 bench_support.luau 로 잇지 않는다
+src/init.luau 6 src/Cart.luau new call alias
+src/init.luau 7 src/Cart.luau add call unique-method
+src/init.luau 8 src/Cart.luau describe call unique-method
+src/init.luau 9 src/format/init.luau money call alias
+# Shared.report — 저장소 밖 꾸러미(@pkg)의 것: 같은 이름 파일 src/shared.luau 나 src/report.luau 의 report 로 잇지 않는다
+# Vector3.new 는 Roblox 내장 — Cart.new · Signal.new 로 잇지 않는다
+# bench.run — bench 는 가져오지 못한 이름
+# helperGlobal() — 모듈은 저마다 환경이라 다른 파일 전역 함수가 보이지 않는다
+# :: any 로 단언한 require 도 별칭이고, 모듈이 돌려준 함수를 부르면 그 파일로
+src/init.luau 14 src/createSignal.luau createSignal import import-path
+src/init.luau 15 src/createSignal.luau createSignal call item-file EXTRACTED
+# 지금 Luau 규칙에서 init.luau 의 ./ 는 폴더 위(src)다 — 읽개는 파일 폴더(src/widgets)만 보아 못 잇는다(틀린 줄도 없다)
+? src/widgets/init.luau 1 src/util.luau util import import-path
+? src/widgets/init.luau 2 src/util.luau trim call alias
+src/roblox/Player.luau 1 src/roblox/Signal.luau Signal import import-path
+src/roblox/Player.luau 2 src/util.luau util import import-path
+# game:GetService 는 Roblox 내장
+src/roblox/Player.luau 4 src/roblox/Signal.luau new call alias
+src/roblox/Player.luau 5 src/roblox/Signal.luau fire call alias
+src/roblox/Player.luau 5 src/util.luau trim call alias
+# script.Parent.Missing 은 없는 파일
+src/roblox/init.luau 1 src/roblox/Signal.luau Signal import import-path
+src/roblox/init.luau 3 src/roblox/Signal.luau new call alias
+tests/Cart.spec.luau 1 src/Cart.luau Cart import import-path
+tests/Cart.spec.luau 2 src/format/init.luau init import import-path
+tests/Cart.spec.luau 3 src/Cart.luau new call alias
+tests/Cart.spec.luau 4 src/format/init.luau money call alias
+tests/Cart.spec.luau 5 src/stream.luau stream import import-path
+# stream.Reader.new() — 칸을 거친 부름은 파일까지만(짐작): 파일의 첫 new 인 Writer.new 로 잇지 않는다
+tests/Cart.spec.luau 6 src/stream.luau new call alias-file INFERRED
+tests/Rebind.spec.luau 1 src/lone.luau lone import import-path
+tests/Rebind.spec.luau 3 src/rebind.luau rebind import import-path
+# 함수 몸 안의 function helper() · function foo() 는 그 함수가 돌 때 생기는 전역이라 모듈 칸이 아니다 — 확정(alias)으로 잇지 않고 파일까지만(짐작).
+# rebind 꼴은 luau 표본 export_function_rebind.luau(export local foo 를 문법이 local 로 읽음)와 같다
+tests/Rebind.spec.luau 2 src/lone.luau helper call alias-file INFERRED
+tests/Rebind.spec.luau 4 src/rebind.luau foo call alias-file INFERRED

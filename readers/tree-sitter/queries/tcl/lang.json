@@ -1,0 +1,45 @@
+{
+  "grammar": "tcl",
+  "exts": [
+    ".tcl",
+    ".tm",
+    ".test"
+  ],
+  "sniff": [
+    "tcltest",
+    "[info script]"
+  ],
+  "sniff_alone": [
+    ".test"
+  ],
+  "self_names": [
+    "my"
+  ],
+  "seps": [
+    "::"
+  ],
+  "scope": "global",
+  "bare": "both",
+  "open_import": true,
+  "mixin": true,
+  "path": {
+    "exts": [
+      ".tcl"
+    ],
+    "roots": [
+      ""
+    ],
+    "suffix": true
+  },
+  "module": {
+    "seps": [
+      "::"
+    ],
+    "by_def": true
+  },
+  "grades": {
+    "item": "INFERRED",
+    "qualified": "INFERRED"
+  },
+  "note": "proc · namespace eval(모듈) · oo::class create(클래스) · 클래스 몸과 oo::define 의 method 를 정의로, 스크립트로 도는 자리의 명령을 부름으로, source · package require · pkgIndex.tcl 의 package ifneeded … [list source [file join $dir x.tcl]] 를 가져오기로 읽는다. package require 는 스크립트로 도는 자리(파일 맨 위 · [ … ] · 몸 · 명령의 { } 인자)의 것만 잡는다 — package ifneeded x v { … } 의 글 안 package require 는 꾸러미 x 를 실을 때 도는 x 의 것이라 이 파일의 가져오기가 아니다. 이름은 :: 로 나눈다(ns::f 는 ns 의 f, 앞 :: 는 뗀다). package require x 의 과녁은 package provide x 버전 을 적은 파일, 파일 맨 위 · namespace eval 몸 · if 몸에 namespace eval x 가 있는 파일, 같은 이름 oo::class create x 가 있는 파일 모두다(proc 몸 · 시험 몸 · i eval { } 안의 namespace eval 은 담는 곳일 뿐 과녁이 아니다). 과녁 파일이 하나면 가져오기 줄을 긋는다. 둘 이상이면 가져오기 줄은 긋지 않고 x::f 부름만 그 파일들에서 찾는다 — package provide 를 적은 파일을 먼저 고르지 않는다(핵심 코드 일). 표본에서는 package require http 7 곳이 그렇다: 과녁이 library/http/http.tcl(package provide http)과 tests/httpTest.tcl(맨 위 namespace eval ::http) 둘이라 가져오기 줄이 없고, http::f 부름은 http.tcl 로 이어진다. source [file join <폴더> x.tcl] 은 폴더 자리를 읽지 않고 끝 조각 x.tcl 을 쓴 파일 폴더 → 저장소 뿌리 → 경로 꼬리로 찾는다 — 폴더 자리가 [file dirname [info script]] · $dir · [tcltest::configure -testdir] 처럼 쓴 파일 폴더일 때 맞는다. 받는 쪽 없는 부름은 Tcl 처럼 부름이 든 이름공간(bare=both: 다른 파일이면 self-type 짐작) → 넣은 파일 · 실은 꾸러미의 전역 proc(imported) 차례로 찾는다. namespace eval 안 proc 은 mixin 으로 '맨 위' 가 아니게 해, 다른 이름공간에서 받는 쪽 없이 부르면 닿지 않는다. Tcl 은 { } 가 글(목록)이기도 해서 문법이 모든 { } 안을 명령으로 읽는다. 그래서 파일 맨 위, [ … ] 안, proc · namespace eval · if · while · foreach · try · catch 몸, after · uplevel · eval · time · for 의 { }, method · constructor · destructor · lmap · bind · dict for/map/with/update 의 끝 { }, -body · -setup · -cleanup · -command(-…command) 값, switch 갈래 몸, test 의 몸 자리에 있는 명령만 부름으로 잡는다(test 조건 {cookiejar} · glob -types {r f} · -result {…} 의 첫 낱말이 부름이 되지 않게). 다만 앞에 못 읽은 자리가 있으면 test 명령 모양이 흐트러져 -result 글이 부름으로 잡힐 수 있다(tcl tests/info.test:1137 의 type 이 tests/main.test 의 proc type 으로, unique-global 짐작. 까닭은 확인 못 함 — 1129 줄 if {*}{ 를 못 읽어서라고 짐작). test 이름 설명 {…} 결과 의 셋째가 한 줄짜리 이름 목록({unix !knownBug})이면 조건으로 보아 몸으로 읽지 않는다 — 그래서 한 줄짜리 몸 { f 1 } 은 놓친다. (인자 수로 가르는 끝 닻 질의는 clock.test(2MB) 한 파일에 25 초가 넘게 걸려 쓰지 않았다.) 내장 명령(Tcl · TclOO · Tk 의 C 명령: set · list · string · bind · winfo …)은 시험이 같은 이름 proc 을 만들어도 잇지 않는다. my m 은 자기 클래스와 superclass 에서 찾는다(self 부름). C new 는 만들기. 못 하는 것: $cmd · [list f] 처럼 글로 만든 명령, namespace import · namespace path(읽지 않는다 — 그래서 namespace path ::tcltests 뒤 testnumargs 같은 부름은 잇지 않는다. mixin 을 켜기 전에는 이런 줄 51 줄이 imported 로 나왔고 모두 맞았지만, import · path 가 없는 코드에서는 틀린 줄이 되어 버렸다), interp alias 로 만든 이름(string.test 의 run), 해석기 · 코루틴 이름(child eval · z eval · coro), 자동 불러오기(tclIndex · auto_path), 글로 만든 package provide(tcltest 의 package provide [namespace tail …]), namespace eval 안 절대 이름 proc(namespace eval ::tcl { proc ::tcl::f })의 담는 곳이 tcl.tcl 로 겹치는 것(과녁 파일은 맞다). 이름 길(qualified)의 틀림 — 핵심 코드 한계라 질의로 못 고쳐 qualified 를 INFERRED(짐작)로 내렸다: (1) 절대 이름(::a::f)의 앞 :: 를 떼고 담는 곳 꼬리만 견준다 — tk 의 ::msgcat::mc 가 tk.tcl 의 ::tk::msgcat::mc 로 24 줄. (2) 상대 이름(a::f)을 둘러싼 이름공간 → 전역 차례로 찾지 않는다 — tcl::mathfunc::log2 가 시험 이름공간 tcl::test::brodnik::tcl::mathfunc 의 log2 로 4 줄. (3) 부르는 파일 안 정의는 과녁 후보에서 빠지고, 그 파일에 같은 이름의 담는 정의(namespace eval 모듈)가 없으면 다른 파일의 같은 이름공간 · 같은 이름 정의로 간다 — 시험 몸 안 namespace eval · proc a::b::f 로 만든 이름공간이 그렇다(resolver.test 의 ::ns::x1 · ::ns::x2 가 namespace.test 로 5 줄, namespace.test:81 의 test_ns_1::baz::p 가 proc.test 로 1 줄, unique-method 짐작 줄 compile.test:50 → namespace.test:68 도 같은 꼴). 꾸러미: package provide x 가 없는 이름 x 는 같은 이름의 oo::class create 클래스(시험 몸 안 것도)로도 풀린다 — 표본에서 틀린 2 줄(package.test:412 · 423 의 ifneeded 글 안 package require bar → tailcall.test:539 의 클래스 bar)은 ifneeded 글을 읽지 않게 해서 없앴지만, 스크립트 자리의 package require 가 같은 꼴이면 틀린 줄이 난다. 문법 한계: bca-tree-sitter-tcl 2.6.0 은 따옴표 · 중괄호 밖에서 배열 칸을 읽는 $이름(칸)을 칸이 글자 그대로여도 못 읽는다(set x $a(k) · set x $a(1) · puts $tk::Priv(x) · [lindex $a(k) 0] 모두 못 읽음. set Priv($w,x) 1 · \"$a(k)\" · if {$a(k)} 는 읽음). 또 expr 안 함수 min(…), try … on return, { a; b } 처럼 ; 로 이은 명령, format %s(%s) 를 자주 못 읽는다 — 표본 524 파일 가운데 428 파일(82%)에 못 읽은 자리가 있다. 일반 Tcl 코드도 배열 읽기가 흔하니 못 읽은 비율이 표본처럼 높을 것이다. proc 줄 가운데 정의로 잡힌 것은 tcl 저장소 80% · tk 저장소 92%. 못 읽은 자리(ERROR) 안 · 바로 밑의 명령도 부름으로 잡히고 등급도 그대로다(dump 에 '못읽음' 표시). 따옴표 글 안의 ] (tcl tests/http.test:496 의 scan 형식 글처럼)를 문법이 못 읽으면 그 뒤 따옴표 짝이 어긋나, 주석 · 코드가 가짜 따옴표 글이나 못 읽은 자리 안에 든다. 그런 따옴표 글 · 못 읽은 자리 바로 밑의 [ … ] 는 그 글에 [ 가 든 주석 줄(줄 처음 · ; 뒤의 #)이 있으면 부름으로 잡지 않는다 — 주석에서 나온 확실(alias) 줄 tcl tests/http.test:665([http::config …] → library/http/http.tcl:352)를 이것으로 없앴다. 대가로 그 가짜 글 안의 진짜 부름도 빠진다: 표본에서 alias 5 줄(http.test:674 · 690 · 714 · 760 · 761, 맞는 줄), unique-global 1 줄(main.test:1291, 맞는 줄), ambiguous 6 줄(oo.test:3397 · 3931 · 3932, 객체 부름이라 틀린 줄). 남은 꼴: 못 읽은 자리 뒤 주석이 namespace 명령의 낱말 목록에 들면 그대로 부름으로 잡힌다(tcl library/tcltest/tcltest.tcl:939 · 941 · 2516 의 [parray] · [RunTest], unique-global 짐작 3 줄) — 낱말 목록에도 같은 거르개를 달면 맞는 줄 6 개(http.test:678 [http::status] alias 1 · safe-zipfs.test:803 · 806 · 809 · 818 qualified 5)도 함께 빠져 달지 않았다..test 는 앞 8KB 에 tcltest 나 [info script] 가 있는 것만 맡는다(다른 도구의 .test 와 섞이지 않게). 2MB 넘는 파일은 읽개의 크기 제한으로 읽지 않는다(질의 탓이 아니다) — tcl 저장소 후보 257 개 가운데 253 개를 읽었고, 빠진 넷은 tests/clock.test(2,001,850 바이트, 크기 제한) · 빈 .test 2 개(range.test · safe-stock86.test, sniff 에 맞지 않음) · .github/workflows/info.tcl(숨은 폴더)이다. 등급: item(가져온 꾸러미와 같은 이름의 부름)은 INFERRED 로 내렸다 — 표본 137 줄이 모두 꾸러미 cookiejar 와 같은 이름의 객체 ::cookiejar 부름이었다. qualified 도 INFERRED 로 내렸다 — 2039 줄 가운데 틀림 34(위 (1)~(3)). 그래서 지도에 확실 선으로 그려지는 것은 alias · import-path · import-module 뿐이다(표본 1009 줄: alias 738 · import-path 186 · import-module 85). 에이전트 검사(12-14, tcl 6a050ac · tk 1d7e05e, 소스와 맞춤): qualified 2039 줄(30 줄 눈 + 모두 스크립트로 부른 이름공간과 정의의 담는 곳 맞춤, 검사 담당이 같은 이름 정의가 여러 파일인 줄 · 다른 .test 로 가는 줄을 더 봄) 틀림 34 — 이 스크립트들은 모든 꼴을 잡지 못하니 더 있을 수 있다, alias 744 줄(30 눈 + 모두 이름공간 맞춤) 틀림 1(주석 줄 http.test:665 — 12-15 질의를 좁혀 없앴고, 남은 738 줄은 모두 쓴 줄이 주석이 아니고 이름이 명령 자리([ · { · ; · 줄 처음 뒤)에 있는 것을 스크립트로 맞춤), import-module 87 줄 틀림 2(고친 뒤 그 2 줄만 빠져 85 줄), import-path 186 줄(30 눈 + 폴더 자리 글 8 가지 모두 확인) 틀림 0, import-suffix 22 줄 틀림 0, self-type 25 줄 틀림 3(test 가 다른 시험의 test proc 으로), imported-scope 8 줄 틀림 0, unique-global 30 줄 틀림 10(interp alias run 7 · 해석기 z 2 · 코루틴 coro 1), ambiguous 30 줄 틀림 22, unique-method 30 줄 틀림 22(검사 담당 다시 셈 23), import-many 9 줄 모두 틀림, alias-file 2 줄 모두 틀림, item 30 줄 모두 틀림, 정의 30 개 틀림 0."
+}

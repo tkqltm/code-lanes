@@ -1,0 +1,53 @@
+=== Dockerfile
+FROM golang:1.22 AS build
+WORKDIR /src
+COPY go.mod ./
+COPY ./scripts/entry.sh \
+    conf/app.yaml \
+    /opt/
+COPY . .
+COPY scripts/ /scripts/
+ADD https://example.com/go.mod /tmp/
+RUN go build -o /out/app .
+
+FROM alpine:3.19
+COPY --from=build /src/app/config.json /etc/
+COPY --link --chown=app:app --from=build app/config.json /etc/
+ENTRYPOINT ["/scripts/entry.sh"]
+
+FROM scratch AS entry
+COPY scripts/entry.sh /e.sh
+=== go.mod
+module example.com/app
+=== scripts/entry.sh
+echo
+=== conf/app.yaml
+a: 1
+=== app/config.json
+{}
+=== docker/api/Dockerfile
+FROM node:22
+COPY package.json ./
+COPY docker/api/start.sh /start.sh
+COPY ./conf/app.yaml /x/
+COPY conf ./conf 
+COPY go.mod /y/
+=== docker/api/package.json
+{}
+=== package.json
+{}
+=== docker/api/start.sh
+echo
+--- expect
+Dockerfile 3 go.mod go import import-path
+Dockerfile 4 scripts/entry.sh entry import import-path
+Dockerfile 4 conf/app.yaml app import import-path
+# 단계 이름(AS entry)은 찾기에 나오는 정의 줄이다 — 같은 이름의 파일을 가져오는 줄(entry.sh)은 그대로 이어진다
+Dockerfile 18 scripts/entry.sh entry import import-path
+# 폴더 원본(. · scripts/) · 주소 · --from=… · ENTRYPOINT(이미지 안 경로)는 줄 없음 — 끝 경로(목적지)도 잇지 않는다
+# 쓴 파일 폴더가 먼저(루트의 package.json 이 아니다), 없으면 저장소 뿌리(맥락이 뿌리인 빌드)
+docker/api/Dockerfile 2 docker/api/package.json package import import-path
+docker/api/Dockerfile 3 docker/api/start.sh start import import-path
+docker/api/Dockerfile 4 conf/app.yaml app import import-root INFERRED
+# 줄 끝에 빈칸이 있는 COPY(5줄)는 문법이 다음 줄까지 한 명령으로 읽어 통째로 버린다 — 다음 줄의 go.mod 를 못 낸다
+? docker/api/Dockerfile 6 go.mod go import import-path

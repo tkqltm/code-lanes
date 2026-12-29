@@ -1,0 +1,139 @@
+=== src/Store/Repo.vb
+Namespace Shop.Store
+    Public Class Repo
+        Inherits Base
+
+        Public Function GetItem(id As String) As Item
+            Return Load(id)
+        End Function
+    End Class
+End Namespace
+=== src/Store/Base.vb
+Namespace Shop.Store
+    Public MustInherit Class Base
+        Protected Function Load(id As String) As Item
+            Return New Item()
+        End Function
+
+        Public Sub New()
+        End Sub
+    End Class
+End Namespace
+=== src/Store/Item.vb
+Namespace Shop.Store
+    Public Class Item
+        Public Shared Function Fmt(s As String) As String
+            Return s
+        End Function
+
+        Public Shared Function Fmt(s As String, n As Integer) As String
+            Return s
+        End Function
+
+        Public Sub Mark()
+        End Sub
+
+        Public Function Replace(a As String, b As String) As String
+            Return a
+        End Function
+    End Class
+End Namespace
+=== src/Util/Clock.vb
+Namespace Shop.Util
+    Public Module Clock
+        Public Function Ticks() As Long
+            Return 0
+        End Function
+
+        Public Function arr(i As Integer) As Integer
+            Return i
+        End Function
+    End Module
+End Namespace
+=== src/Other/Tools.vb
+Namespace Shop.Other
+    Public Class Console
+        Public Shared Sub WriteLine(s As String)
+        End Sub
+    End Class
+End Namespace
+=== src/Api/Handler.vb
+Imports System
+Imports Shop.Store
+Imports Shop.Util
+Imports R = Shop.Store.Repo
+
+Namespace Shop.Api
+    Public Class Handler
+        Inherits Base
+
+        Private repo As New Repo()
+
+        Public Sub New()
+            MyBase.New()
+        End Sub
+
+        Public Sub Handle(id As String)
+            Dim it As Item = repo.GetItem(id)
+            it.Mark()
+            Item.Fmt(id)
+            Dim fresh = New Item()
+            fresh.Mark
+            Ticks()
+            Clock.Ticks()
+            Console.WriteLine(id)
+            CALL helper
+            Dim r2 As R = New R()
+            r2.getitem(id)
+            Load(id)
+            Dim arr(3) As Integer
+            arr(0) = 1
+            With it
+                .Mark()
+            End With
+            Item.Fmt(id, 2)
+            Dim s As String = id
+            s.Replace("a", "b")
+        End Sub
+
+        Private Sub Helper()
+        End Sub
+    End Class
+End Namespace
+--- expect
+# Imports Shop.Store 는 파일 셋에 걸친 이름공간이라 줄 없이 연다 · Imports System 은 밖으로 본다(줄 없음)
+# Imports Shop.Util 은 파일 하나(Clock.vb)뿐인 이름공간이라 가져오기 줄도 낸다 · Imports R = … 는 별칭
+src/Api/Handler.vb 3 src/Util/Clock.vb Clock import import-module
+src/Api/Handler.vb 4 src/Store/Repo.vb Repo import import-module INFERRED
+# As New Repo() · New Item() — 연 이름공간 Shop.Store 의 클래스
+src/Api/Handler.vb 10 src/Store/Repo.vb Repo call imported-scope
+src/Api/Handler.vb 20 src/Store/Item.vb Item call imported-scope
+# MyBase.New() 는 부모 Base 의 생성자 · Load() 는 부모 Base 의 것
+src/Api/Handler.vb 13 src/Store/Base.vb New call inherited
+src/Api/Handler.vb 28 src/Store/Base.vb Load call inherited
+src/Store/Repo.vb 6 src/Store/Base.vb Load call inherited
+# 변수 · 필드 타입(Dim it As Item · repo As New Repo · fresh = New Item) — 괄호 없는 fresh.Mark 도 부름
+src/Api/Handler.vb 17 src/Store/Repo.vb GetItem call typed-var
+src/Api/Handler.vb 18 src/Store/Item.vb Mark call typed-var
+src/Api/Handler.vb 21 src/Store/Item.vb Mark call typed-var
+# 클래스 이름 받는 쪽 Item.Fmt · Module 이름 받는 쪽 Clock.Ticks — 짐작 등급이다(lang.json grades): 참조하지 않은 DLL 의
+# 같은 이름 클래스를 Imports 하고 부른 것(오류를 기대하는 시험 Imports Dll1 뒤 Dll1.OutInt)과 소스만으로 못 가른다
+src/Api/Handler.vb 19 src/Store/Item.vb:3 Fmt call qualified INFERRED
+# 겹쳐 쓴 Fmt — 인자 수로 둘째 것(Overloads)
+src/Api/Handler.vb 34 src/Store/Item.vb:7 Fmt call qualified INFERRED
+src/Api/Handler.vb 23 src/Util/Clock.vb Ticks call qualified INFERRED
+# Module 안 Function 은 Imports Shop.Util 만으로 받는 쪽 없이 부른다
+src/Api/Handler.vb 22 src/Util/Clock.vb Ticks call imported
+# Imports R = Shop.Store.Repo — New R() 은 Repo 클래스로. Imports 풀이(import-module)는 참조하지 않은 DLL 과 같은 이름 Module 을
+# 못 가려 짐작 등급이다(lang.json grades) — 그것을 거친 별칭 · 고른 이름 줄도 짐작
+src/Api/Handler.vb 26 src/Store/Repo.vb R call item INFERRED
+# 같은 이름공간 Shop.Store 의 Item
+src/Store/Base.vb 4 src/Store/Item.vb Item call same-package
+# 이으면 안 되는 것:
+#  24 Console.WriteLine — System.Console 이다. 저장소의 Shop.Other.Console 은 가져오지 않았다(받는 쪽이 큰 글자라 변수로 보지 않는다)
+#  30 arr(0) = 1 — 지역 배열 칸이다. 가져온 Module Clock 의 Function arr 가 아니다(Dim arr 를 부를 수 없는 정의로 적어 막는다)
+#  36 s.Replace — s 는 String 이다. 저장소의 Item.Replace 가 아니다(기본 타입 String 을 변수 타입으로 적어 멈춘다)
+#  25 CALL helper — 같은 파일의 Helper(같은 파일 부름은 이 표에 내지 않는다)
+# 못 함: 큰 · 작은 글자가 다른 이름(r2.getitem → GetItem)은 글자 그대로 견주어 못 잇는다 · With 블록의 .Mark() 는 받는 쪽이 없어 못 잡는다
+? src/Api/Handler.vb 27 src/Store/Repo.vb getitem call typed-var
+? src/Api/Handler.vb 32 src/Store/Item.vb Mark call typed-var

@@ -1,0 +1,108 @@
+=== docs/index.rst
+==========
+User Guide
+==========
+
+Intro with :doc:`usage` and :ref:`install-label`.
+
+.. _install-label:
+
+Install
+-------
+
+.. include:: parts/common.rst
+
+.. literalinclude:: ../LICENSE.txt
+   :lines: 1-3
+
+.. image:: _static/logo.png
+   :alt: logo
+
+.. figure:: _static/flow.svg
+
+   Caption text.
+
+.. |icon| image:: _static/icon.png
+
+.. csv-table:: Numbers
+   :file: data/table.csv
+   :header-rows: 1
+
+.. raw:: html
+   :file: snippet.html
+
+.. _readme: ../README.rst
+
+* list item
+
+  .. image:: _static/logo.png
+
+.. include:: <isonum.txt>
+
+.. image:: https://example.com/badge.svg
+
+.. image:: //cdn.example.com/x.png
+
+.. _python: https://www.python.org/
+
+.. _alias: readme_
+
+.. _same-page: #install
+
+.. image:: _static/missing.png
+
+.. code-block:: rst
+
+   .. image:: _static/logo.png
+
+Example::
+
+   .. include:: parts/common.rst
+
+.. note::
+
+   .. include:: parts/common.rst
+
+.. toctree::
+   :maxdepth: 2
+
+   usage
+=== docs/usage.rst
+Usage
+=====
+
+.. include:: parts/common.rst
+.. include:: common.rst
+=== docs/parts/common.rst
+Shared
+~~~~~~
+=== docs/_static/logo.png
+=== docs/_static/flow.svg
+=== docs/_static/icon.png
+=== docs/data/table.csv
+=== docs/snippet.html
+=== LICENSE.txt
+=== README.rst
+Project
+=======
+--- expect
+docs/index.rst 12 docs/parts/common.rst common import import-path
+docs/index.rst 14 LICENSE.txt LICENSE import import-path
+docs/index.rst 17 docs/_static/logo.png logo import import-path
+docs/index.rst 20 docs/_static/flow.svg flow import import-path
+# 바꿔 넣기 정의(|icon| image::) 안의 그림도 같은 가리킴이다
+docs/index.rst 24 docs/_static/icon.png icon import import-path
+docs/index.rst 26 docs/data/table.csv table import import-path
+docs/index.rst 30 docs/snippet.html snippet import import-path
+docs/index.rst 33 README.rst README import import-path
+docs/index.rst 37 docs/_static/logo.png logo import import-path
+# 줄 없음: 39 docutils 표준 넣기 파일 <isonum.txt> · 41 · 43 주소와 // · 45 바깥 주소 대상 · 47 다른 대상 이름(readme_) · 49 같은 쪽 #조각 · 51 없는 파일
+# 줄 없음: 55 code-block 속 글 · 59 :: 뒤 글 상자 속 글
+# 빈틈: :doc:`usage` · :ref:`이름` 은 역할 글을 뗀 이름 노드가 이 문법에 없어 못 잇는다
+? docs/index.rst 5 docs/usage.rst usage import import-path
+# 빈틈: note 같은 지시문 몸(content) 안 글은 이 문법이 다시 읽지 않는다
+? docs/index.rst 63 docs/parts/common.rst common import import-path
+# 빈틈: toctree 몸(content)은 한 덩이 글이라 줄마다 나눠 잇지 못한다
+? docs/index.rst 68 docs/usage.rst usage import import-path
+docs/usage.rst 4 docs/parts/common.rst common import import-path
+# 5줄 common.rst 는 docs/ 폴더에 없다(parts/ 안에 있다) — 줄 없음

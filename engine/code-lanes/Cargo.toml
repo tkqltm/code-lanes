@@ -1,0 +1,11 @@
+[package]
+name = "code-lanes"
+version = "1.0.0"
+edition = "2021"
+description = "code-lanes: the command line (find, mcp, setup, doctor, uninstall)"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+libc = "0.2"
+serde_json = "1"

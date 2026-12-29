@@ -1,0 +1,10 @@
+{
+  "grammar": "mermaid",
+  "exts": [".mmd", ".mermaid"],
+  "seps": ["\n"],
+  "ident": ".",
+  "scope": "file",
+  "path": { "exts": [""] },
+  "grades": { "import-path": "INFERRED" },
+  "note": "정의는 그림 안에서 id 로 가리키는 이름이다 — flowchart 의 모양 · @{…} 이 붙은 노드와 subgraph, class · namespace, ER 개체, sequence participant, 상태, architecture group · service, C4, 요구사항, gitGraph branch, mindmap · radar · venn · usecase · zenuml 의 id 따위(문법이 주는 queries/portable/tags.scm 바탕). 가리킴은 click 노드 \"주소\" · click … href \"주소\" · link 클래스 \"주소\"(flowchart · class · state · gantt · swimlane · agentflow)가 저장소 안 파일이면 그 파일로 잇는다. 이 주소는 그림을 그린 웹 쪽 기준으로 풀리므로 .mmd 파일 폴더 기준으로 찾는 것은 늘 짐작이다(import-path INFERRED). 바깥 주소 · / 로 시작하는 주소(웹 사이트 뿌리) · #조각만인 주소는 뺀다. 부름은 없다 — 노드 사이 화살표는 한 그림(파일) 안의 것이라 지도 선이 아니다. 못 하는 것: 모양 없이 이름만 쓴 노드(A --> B 의 B, 상태 이름, 따로 적지 않은 participant)는 정의가 아니다, 따옴표 · 빈칸 든 이름(\"Long name\", 여러 낱말 subgraph)은 빠진다, 글귀뿐인 gantt · journey · timeline 절 이름 · treemap · treeView 칸은 잡지 않는다, 주소 끝 #조각 · ?물음은 떼지 못해 파일을 못 찾는다, click 노드 callback · call f() 는 웹 쪽 JS 함수라 잇지 않는다, Markdown 안 ```mermaid 묶음은 읽지 않는다(.mmd · .mermaid 파일만). .mmd 는 MultiMarkdown 도 쓰는 확장자라 그런 파일에서는 엉뚱한 정의가 나올 수 있다(선은 안 나온다). 문법이 너그러워 Mermaid 가 거절하는 글도 ERROR 없이 읽는다. 12-14 에이전트 검사: mermaid-cli 1423a0d(.mmd 27 개, 못 읽은 파일 0 — 일부러 틀리게 쓴 test-negative 파일도 0) 정의 83/83 맞음, rescript-lang.org bf0b015 의 .mmd 2 개 정의 12/12 맞음. 두 표본 모두 click 줄이 없어 가리킴(import-path)은 시험 자료로만 확인."
+}

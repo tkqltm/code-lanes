@@ -1,0 +1,419 @@
+=== src/api/http.ts
+export function request(url: string) { return url; }
+export class Client {
+  get(u: string) { return request(u); }
+}
+=== src/api/index.ts
+export { request } from './http';
+export * from './users';
+=== src/api/users.ts
+import { request } from './http';
+export const users = {
+  list: () => request('/users'),
+};
+=== src/ui/Button.tsx
+export default function Button() { return <button />; }
+=== src/ui/Page.tsx
+import Button from './Button';
+import * as http from '../api/http';
+import { request, users } from '../api';
+import { Client } from '../api/http';
+
+class Base { save() {} }
+class Page extends Base {
+  run() {
+    this.save();
+    http.request('x');
+    request('y');
+    users.list();
+    const c = new Client();
+    [1].map(request);
+    return <Button />;
+  }
+}
+--- expect
+src/api/index.ts 1 src/api/http.ts http import import-path
+src/api/index.ts 2 src/api/users.ts users import import-path
+src/api/users.ts 1 src/api/http.ts http import import-path
+src/api/users.ts 3 src/api/http.ts request call item
+src/ui/Page.tsx 1 src/ui/Button.tsx Button import import-path
+src/ui/Page.tsx 2 src/api/http.ts http import import-path
+src/ui/Page.tsx 3 src/api/index.ts index import import-path
+src/ui/Page.tsx 4 src/api/http.ts http import import-path
+src/ui/Page.tsx 10 src/api/http.ts request call alias
+src/ui/Page.tsx 11 src/api/http.ts request call reexport
+src/ui/Page.tsx 12 src/api/users.ts list call qualified
+src/ui/Page.tsx 13 src/api/http.ts Client call item
+src/ui/Page.tsx 14 src/api/http.ts request call reexport
+src/ui/Page.tsx 15 src/ui/Button.tsx Button call item
+
+# --- 경로 가져오기는 받는 쪽 이름을 묶지 않는다(polyfill.install 줄 없음) · 함수 안 객체는 담는 곳이 아니다(document.querySelector 줄 없음)
+# --- const { f } = await import('./m') 은 고른 이름
+=== src/test/mock.ts
+export function setup() {
+  const document = { querySelector: (s: string) => null };
+  return document;
+}
+=== src/polyfill.ts
+export function install() {}
+=== src/main.ts
+import './polyfill';
+import { setup } from './test/mock';
+
+setup();
+polyfill.install();
+document.querySelector('#app');
+const { install } = await import('./polyfill');
+install();
+--- expect
+src/main.ts 1 src/polyfill.ts polyfill import import-path
+src/main.ts 2 src/test/mock.ts mock import import-path
+src/main.ts 4 src/test/mock.ts setup call item
+src/main.ts 7 src/polyfill.ts polyfill import import-path
+src/main.ts 8 src/polyfill.ts install call item
+
+# --- 가져온 모듈 이름은 받는 쪽 첫 조각만 가리킨다. 뒤 조각(p.def)이나 부름 결과(p.make() · createStore())를 거치면 확정하지 않는다
+#     (qualified-chain, INFERRED). 뒤 조각이 f 를 담는 클래스 바로 그것(p.Kit.mend)이면 확정
+=== hop/q.ts
+export class Conn {
+  shut(): void {}
+  send(): void {}
+}
+=== hop/p.ts
+import { Conn } from "./q";
+
+export function shut(): void {}
+export function send(): void {}
+export function make(): Conn { return new Conn(); }
+export const def: Conn = new Conn();
+export class Spare {
+  mend(): void {}
+}
+export class Kit {
+  static mend(): void {}
+}
+=== hop/store.ts
+export default function createStore() {
+  return { dispatch: (a: number) => a };
+}
+export function dispatch(): void {}
+=== hop/main.ts
+import * as p from "./p";
+import createStore from "./store";
+
+export function a() { p.make().shut(); }
+export function b() { p.def.send(); }
+export function c() { p.shut(); }
+export function d() { p.Kit.mend(); }
+export function e() { createStore().dispatch(); }
+--- expect
+hop/p.ts 1 hop/q.ts q import import-path
+hop/p.ts 5 hop/q.ts Conn call item
+hop/p.ts 6 hop/q.ts Conn call item
+hop/main.ts 1 hop/p.ts p import import-path
+hop/main.ts 2 hop/store.ts store import import-path
+hop/main.ts 4 hop/p.ts make call alias EXTRACTED
+hop/main.ts 4 hop/p.ts shut call qualified-chain INFERRED
+hop/main.ts 5 hop/p.ts send call qualified-chain INFERRED
+hop/main.ts 6 hop/p.ts shut call alias EXTRACTED
+hop/main.ts 7 hop/p.ts:11 mend call alias EXTRACTED
+# createStore() 가 돌려준 것의 dispatch — store.ts 의 자유 함수 dispatch 가 아닐 수 있다
+hop/main.ts 8 hop/store.ts createStore call item
+hop/main.ts 8 hop/store.ts dispatch call qualified-chain INFERRED
+
+# --- 값을 받는 변수는 함수 정의가 아니다: reduce · Array.from · then · map 으로 받은 total · names · done · mapped 는 값이다.
+#     그 이름을 가져다 부르면 가져온 파일까지만 잇고(item-file, 추정) 정의 줄은 없다.
+#     받은 함수를 그대로 돌려주는 감싸개(memo · React.memo · useCallback)로 만든 변수는 함수 정의다(item, 확정, 정의 줄 있음).
+#     .ts 는 typescript 질의, .tsx 는 tsx 질의가 읽는다
+#     Object.assign 은 첫 인자가 함수일 때만(rnd · pick) 함수 정의, 첫 인자가 객체(merged)이거나 둘째 이후 인자가 함수(late)면 값이다. memoize3 처럼 숫자 붙은 memoize 도 감싸개다(m3)
+=== wrapt/vals.ts
+export const total = [1, 2].reduce((a, b) => a + b, 0);
+export const names = Array.from([1], () => 'x');
+export const done = fetch('/x').then(() => 1);
+export const mapped = [1].map(function (n) { return n; });
+export const merged = Object.assign({}, { f: () => 1 });
+export const late = Object.assign({}, () => 1);
+=== wrapt/fns.ts
+import { memo, useCallback } from 'react';
+import React from 'react';
+export const Card = memo(() => 1);
+export const Row = React.memo(function () { return 2; });
+export const onSave = useCallback(() => 3, []);
+export const rnd = Object.assign(() => 1, { zero: 0 });
+export const pick = Object.assign(function () { return 2; }, { zero: 0 });
+export const m3 = memoize3(() => 3);
+=== wrapt/main.ts
+import { total, names, done, mapped, merged, late } from './vals';
+import { Card, Row, onSave, rnd, pick, m3 } from './fns';
+export function run() {
+  total(1);
+  names();
+  done();
+  mapped();
+  Card();
+  Row();
+  onSave();
+}
+export function run2() {
+  merged();
+  late();
+  rnd();
+  pick();
+  m3();
+}
+=== wrapx/vals.tsx
+export const total = [1, 2].reduce((a, b) => a + b, 0);
+export const names = Array.from([1], () => 'x');
+export const done = fetch('/x').then(() => 1);
+export const mapped = [1].map(function (n) { return n; });
+export const merged = Object.assign({}, { f: () => 1 });
+export const late = Object.assign({}, () => 1);
+=== wrapx/fns.tsx
+import { memo, useCallback } from 'react';
+import React from 'react';
+export const Card = memo(() => <div />);
+export const Row = React.memo(function () { return <div />; });
+export const onSave = useCallback(() => 3, []);
+export const rnd = Object.assign(() => 1, { zero: 0 });
+export const pick = Object.assign(function () { return 2; }, { zero: 0 });
+export const m3 = memoize3(() => 3);
+=== wrapx/main.tsx
+import { total, names, done, mapped, merged, late } from './vals';
+import { Card, Row, onSave, rnd, pick, m3 } from './fns';
+export function run() {
+  total(1);
+  names();
+  done();
+  mapped();
+  Card();
+  Row();
+  onSave();
+}
+export function run2() {
+  merged();
+  late();
+  rnd();
+  pick();
+  m3();
+}
+--- expect
+wrapt/main.ts 1 wrapt/vals.ts vals import import-path
+wrapt/main.ts 2 wrapt/fns.ts fns import import-path
+wrapt/main.ts 8 wrapt/fns.ts:3 Card call item EXTRACTED
+wrapt/main.ts 9 wrapt/fns.ts:4 Row call item EXTRACTED
+wrapt/main.ts 10 wrapt/fns.ts:5 onSave call item EXTRACTED
+wrapt/main.ts 4 wrapt/vals.ts:- total call item-file INFERRED
+wrapt/main.ts 5 wrapt/vals.ts:- names call item-file INFERRED
+wrapt/main.ts 6 wrapt/vals.ts:- done call item-file INFERRED
+wrapt/main.ts 7 wrapt/vals.ts:- mapped call item-file INFERRED
+wrapt/main.ts 13 wrapt/vals.ts:- merged call item-file INFERRED
+wrapt/main.ts 14 wrapt/vals.ts:- late call item-file INFERRED
+wrapt/main.ts 15 wrapt/fns.ts:6 rnd call item EXTRACTED
+wrapt/main.ts 16 wrapt/fns.ts:7 pick call item EXTRACTED
+wrapt/main.ts 17 wrapt/fns.ts:8 m3 call item EXTRACTED
+wrapx/main.tsx 1 wrapx/vals.tsx vals import import-path
+wrapx/main.tsx 2 wrapx/fns.tsx fns import import-path
+wrapx/main.tsx 8 wrapx/fns.tsx:3 Card call item EXTRACTED
+wrapx/main.tsx 9 wrapx/fns.tsx:4 Row call item EXTRACTED
+wrapx/main.tsx 10 wrapx/fns.tsx:5 onSave call item EXTRACTED
+wrapx/main.tsx 4 wrapx/vals.tsx:- total call item-file INFERRED
+wrapx/main.tsx 5 wrapx/vals.tsx:- names call item-file INFERRED
+wrapx/main.tsx 6 wrapx/vals.tsx:- done call item-file INFERRED
+wrapx/main.tsx 7 wrapx/vals.tsx:- mapped call item-file INFERRED
+wrapx/main.tsx 13 wrapx/vals.tsx:- merged call item-file INFERRED
+wrapx/main.tsx 14 wrapx/vals.tsx:- late call item-file INFERRED
+wrapx/main.tsx 15 wrapx/fns.tsx:6 rnd call item EXTRACTED
+wrapx/main.tsx 16 wrapx/fns.tsx:7 pick call item EXTRACTED
+wrapx/main.tsx 17 wrapx/fns.tsx:8 m3 call item EXTRACTED
+
+# --- 부름 결과를 거치는 받는 쪽(return-type): 앞 부름이 확정으로 한 정의로 풀리고 그 메서드가 자기 클래스 이름을 돌려주면
+#     (`static shared(): Pool` · `tune(): Pool` · 제네릭 `of(): Box<T>`) 뒤 부름을 그 클래스 안 메서드로 잇는다. 길이 이어진 `Pool.shared().tune(2).size()` 도 잇는다.
+#     자기 클래스가 아닌 반환형(같은 파일 다른 클래스 Member · 가져온 Widget · 유니온 · 배열 · Promise) · 타입 매개변수가 클래스 이름과 같은 메서드 ·
+#     반환형이 안 적힌 메서드 · 물려받은 메서드는 잇지 않는다(그 줄은 다른 방식의 짐작이 남는다). 같은 이름 클래스가 두 폴더에 있으면 가져온 쪽(rtn/b/Pool.ts)의 것이다.
+#     같은 폴더에 같은 이름 Widget 이 또 있어도(rtn/a/Widget.ts) 가져온 Widget 반환형은 잇지 않는다(가져온 타입 풀이는 코드가 아직 못 한다 — 같은 폴더 것으로 틀리게 잇지 않는다).
+#     등급: .ts 호출자는 EXTRACTED(새 줄 72 틀림 0) · .tsx 호출자는 INFERRED(새 줄이 없어 표본 0 — lang.json 의 note)
+=== rtn/a/Pool.ts
+import { Widget } from '../c/Widget';
+
+export class Pool {
+  static shared(): Pool { return new Pool(); }
+  static bare() { return new Pool(); }
+  tune(n: number): Pool { return this; }
+  size(): number { return 1; }
+  member(): Member { return new Member(); }
+  widget(): Widget { return new Widget(); }
+  opt(): Pool | null { return null; }
+  many(): Pool[] { return []; }
+  later(): Promise<Pool> { return Promise.resolve(this); }
+  pick<Pool>(): Pool { return null as any; }
+  nudge() {}
+  ping() {}
+  pong() {}
+  poke() {}
+}
+
+class Member {
+  name(): string { return ''; }
+}
+=== rtn/b/Pool.ts
+export class Pool {
+  static shared(): Pool { return new Pool(); }
+  tune(n: number): Pool { return this; }
+}
+=== rtn/c/Widget.ts
+export class Widget {
+  spin() {}
+}
+=== rtn/a/Widget.ts
+export class Widget {
+  spin() {}
+}
+=== rtn/a/Box.ts
+export class Box<T> {
+  static of<T>(): Box<T> { return new Box<T>(); }
+  put(v: T): Box<T> { return this; }
+}
+=== rtn/a/Kid.ts
+export class Base2 {
+  save() {}
+}
+export class Kid extends Base2 {
+  static make(): Kid { return new Kid(); }
+  own() {}
+}
+=== rtn/use/Use.ts
+import { Pool } from '../a/Pool';
+import { Box } from '../a/Box';
+import { Kid } from '../a/Kid';
+
+export function run() {
+  Pool.shared().tune(2);
+  Pool.shared().tune(2).size();
+  Pool.shared().member().name();
+  Pool.shared().widget().spin();
+  Pool.shared().opt().nudge();
+  Pool.shared().many().ping();
+  Pool.shared().later().then(() => 1);
+  Pool.shared().pick().pong();
+  Pool.bare().poke();
+  Box.of().put(1).put(2);
+  Kid.make().own();
+  Kid.make().save();
+}
+=== rtn/use/Other.ts
+import { Pool } from '../b/Pool';
+
+export function run() {
+  Pool.shared().tune(1);
+}
+=== rtn/a/Panel.tsx
+export class Panel {
+  static shared(): Panel { return new Panel(); }
+  open(): Panel { return this; }
+  close() {}
+}
+=== rtn/use/View.tsx
+import { Panel } from '../a/Panel';
+import { Pool } from '../a/Pool';
+
+export function View() {
+  Panel.shared().open().close();
+  Pool.shared().tune(3);
+  return <div />;
+}
+--- expect
+rtn/a/Pool.ts 1 rtn/c/Widget.ts Widget import import-path
+rtn/use/Use.ts 1 rtn/a/Pool.ts Pool import import-path
+rtn/use/Use.ts 2 rtn/a/Box.ts Box import import-path
+rtn/use/Use.ts 3 rtn/a/Kid.ts Kid import import-path
+rtn/use/Other.ts 1 rtn/b/Pool.ts Pool import import-path
+rtn/use/View.tsx 1 rtn/a/Panel.tsx Panel import import-path
+rtn/use/View.tsx 2 rtn/a/Pool.ts Pool import import-path
+rtn/a/Pool.ts 9 rtn/c/Widget.ts Widget call item EXTRACTED
+rtn/use/Use.ts 6 rtn/a/Pool.ts:4 shared call qualified EXTRACTED
+rtn/use/Use.ts 6 rtn/a/Pool.ts:6 tune call return-type EXTRACTED
+rtn/use/Use.ts 7 rtn/a/Pool.ts:4 shared call qualified EXTRACTED
+rtn/use/Use.ts 7 rtn/a/Pool.ts:6 tune call return-type EXTRACTED
+rtn/use/Use.ts 7 rtn/a/Pool.ts:7 size call return-type EXTRACTED
+rtn/use/Use.ts 8 rtn/a/Pool.ts:4 shared call qualified EXTRACTED
+rtn/use/Use.ts 8 rtn/a/Pool.ts:8 member call return-type EXTRACTED
+rtn/use/Use.ts 8 rtn/a/Pool.ts:21 name call unique-method INFERRED
+rtn/use/Use.ts 9 rtn/a/Pool.ts:4 shared call qualified EXTRACTED
+rtn/use/Use.ts 9 rtn/a/Pool.ts:9 widget call return-type EXTRACTED
+rtn/use/Use.ts 9 rtn/c/Widget.ts:2 spin call ambiguous AMBIGUOUS
+rtn/use/Use.ts 9 rtn/a/Widget.ts:2 spin call ambiguous AMBIGUOUS
+rtn/use/Use.ts 10 rtn/a/Pool.ts:4 shared call qualified EXTRACTED
+rtn/use/Use.ts 10 rtn/a/Pool.ts:10 opt call return-type EXTRACTED
+rtn/use/Use.ts 10 rtn/a/Pool.ts:14 nudge call unique-method INFERRED
+rtn/use/Use.ts 11 rtn/a/Pool.ts:4 shared call qualified EXTRACTED
+rtn/use/Use.ts 11 rtn/a/Pool.ts:11 many call return-type EXTRACTED
+rtn/use/Use.ts 11 rtn/a/Pool.ts:15 ping call unique-method INFERRED
+rtn/use/Use.ts 12 rtn/a/Pool.ts:4 shared call qualified EXTRACTED
+rtn/use/Use.ts 12 rtn/a/Pool.ts:12 later call return-type EXTRACTED
+rtn/use/Use.ts 13 rtn/a/Pool.ts:4 shared call qualified EXTRACTED
+rtn/use/Use.ts 13 rtn/a/Pool.ts:13 pick call return-type EXTRACTED
+rtn/use/Use.ts 13 rtn/a/Pool.ts:16 pong call unique-method INFERRED
+rtn/use/Use.ts 14 rtn/a/Pool.ts:5 bare call qualified EXTRACTED
+? rtn/use/Use.ts 14 rtn/a/Pool.ts:17 poke call unique-method INFERRED
+rtn/use/Use.ts 15 rtn/a/Box.ts:2 of call qualified EXTRACTED
+rtn/use/Use.ts 15 rtn/a/Box.ts:3 put call return-type EXTRACTED
+rtn/use/Use.ts 16 rtn/a/Kid.ts:5 make call qualified EXTRACTED
+rtn/use/Use.ts 16 rtn/a/Kid.ts:6 own call return-type EXTRACTED
+rtn/use/Use.ts 17 rtn/a/Kid.ts:5 make call qualified EXTRACTED
+? rtn/use/Use.ts 17 rtn/a/Kid.ts:2 save call unique-method INFERRED
+rtn/use/Other.ts 4 rtn/b/Pool.ts:2 shared call qualified EXTRACTED
+rtn/use/Other.ts 4 rtn/b/Pool.ts:3 tune call return-type EXTRACTED
+rtn/use/View.tsx 5 rtn/a/Panel.tsx:2 shared call qualified EXTRACTED
+rtn/use/View.tsx 5 rtn/a/Panel.tsx:3 open call return-type INFERRED
+rtn/use/View.tsx 5 rtn/a/Panel.tsx:4 close call return-type INFERRED
+rtn/use/View.tsx 6 rtn/a/Pool.ts:4 shared call qualified EXTRACTED
+rtn/use/View.tsx 6 rtn/a/Pool.ts:6 tune call return-type INFERRED
+
+=== nw/shapes.ts
+export class Circle {
+  area() { return 1 }
+}
+export class Other {
+  area() { return 3 }
+}
+=== nw/use.ts
+import { Circle } from './shapes'
+export function good() {
+  const c = new Circle()
+  c.area()
+}
+export function param(c: Circle) { c.area() }
+--- expect
+# 만든 값 대입(const x = new Foo()) — 이름을 정한 자리가 한 클래스를 만든 것뿐이면 그 클래스의 메서드로(방식 new-assign), 매개변수(c)면 잇지 않는다
+# (더 많은 되살릴 줄 · 그리면 안 되는 줄은 tests/api.rs 의 new_assign_* 시험)
+nw/use.ts 1 nw/shapes.ts shapes import import-path
+nw/use.ts 3 nw/shapes.ts Circle call item
+nw/use.ts 4 nw/shapes.ts:2 area call new-assign EXTRACTED
+nw/use.ts 6 nw/shapes.ts area call unique-method
+=== td/shapes.ts
+export type Id = string | number;
+export enum Color { Red, Green }
+export interface Shape { area(): number }
+export function paint(c: Color, id: Id): Shape {
+  return { area: () => 1 };
+}
+=== td/use.ts
+import { paint, Color } from './shapes';
+paint(Color.Red, 1);
+--- expect
+# type · enum 은 찾기에 형으로 나열 — 부름 표에는 함수 paint 만(Color.Red 는 값이라 줄 없음)
+td/use.ts 1 td/shapes.ts shapes import import-path
+td/use.ts 2 td/shapes.ts:4 paint call item
+=== dflt/blank.tsx
+export function Blank() { return null; }
+=== dflt/use.tsx
+import { Blank } from './blank';
+export function Lone({ view = () => <Blank />, rest }: any) { return view(rest); }
+export function Block({ view = () => { return <Blank />; } }: any) { return view(); }
+export function Given({ Blank }: any) { return () => <Blank />; }
+export function Made() { const Blank = pick(); return <Blank />; }
+--- expect
+dflt/use.tsx 1 dflt/blank.tsx blank import import-path
+# 매개변수 기본값 안 함수의 몸에 쓴 이름은 가져온 그것이다. 매개변수로 받거나 안에서 만든 같은 이름(4 · 5줄)은 줄 없음
+dflt/use.tsx 2 dflt/blank.tsx:1 Blank call item EXTRACTED
+dflt/use.tsx 3 dflt/blank.tsx:1 Blank call item EXTRACTED

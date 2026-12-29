@@ -1,0 +1,29 @@
+{
+  "grammar": "dataweave",
+  "exts": [
+    ".dwl"
+  ],
+  "seps": [
+    "::"
+  ],
+  "scope": "file",
+  "join": "::",
+  "module": {
+    "seps": [
+      "::"
+    ],
+    "exts": [
+      ".dwl"
+    ],
+    "by_path": true,
+    "roots": [
+      "src/main/dw",
+      "src/main/resources",
+      "src/test/dw",
+      "src/test/resources",
+      "src",
+      ""
+    ]
+  },
+  "note": "정의: fun f(…) · var f = (x) -> … 는 함수로, type T 는 타입으로, 맨 위 머리의 다른 var x = … 는 값(const)으로 적는다. fun · var 의 값 안 do { } 에 든 fun · 람다 값 var · type 은 바깥 fun · var 의 안쪽 것으로 적는다(담는 곳 = 바깥 이름, 종류는 fun · 람다 var 가 method, type 은 그대로 type) — 다른 파일이 * 로 열고 받는 쪽 없이 불러도 닿지 않고, 같은 파일에서는 * 로 가져온 같은 이름을 가린다. 그 대신 같은 파일 안 부름 표(defs --local)에는 이 안쪽 fun · 람다 var 로 가는 줄이 나오지 않는다. do { } 안 람다 아닌 var 는 적지 않는다. 가져오기: import M · import M as X · import f, g from M · import * from M 의 M(a::b::C)을 a/b/C.dwl 로 쓴 파일 폴더가 아니라 src/main/dw · src/main/resources · src/test/dw · src/test/resources · src · 저장소 뿌리(이 차례)에서 찾고, 없으면 경로 꼬리가 같은 파일 하나로 짐작(import-suffix)한다. 부름: f(x) · 가운데 부름 a f b 는 고른 이름(f, g from M)과 * 로 연 모듈에서, X::f(x) 는 그 별칭 · 모듈 끝 이름의 파일에서 찾는다. 가져오지 않고 온 이름으로 부른 a::b::M::f(x)(조각 셋 이상)는 그 자리에 M 을 가리키는 가져오기 줄을 하나 더 내고 f 를 그 파일에서 찾는다. 못 하는 것: 조각 둘인 온 이름 부름 MyLib::test() — 가져온 모듈의 끝 이름(import dw::core::Arrays 뒤 Arrays::sum)과 글로는 같아 질의로 가를 수 없어 잇지 않는다(표본 1 자리), 고른 이름 하나씩 바꿔 묶기 import f as g from M · java! 가져오기(문법에 없음 — 표본에는 없음), 함수 값이 든 필드 부름 a.f(x), readUrl(\"classpath://…\") 같은 글 안 경로, 다른 폴더에 든 하위 프로젝트(spells/X/src)의 뿌리 — 꼬리 짐작으로만 닿는다, dw:: 표준 라이브러리 · 꾸러미 의존성(저장소 밖), do { } 안 이름을 온 이름으로 부른 a::b::M::inner()(DataWeave 가 받지 않는 글)는 그 안쪽 정의로 EXTRACTED 줄을 긋는다, 본문(--- 뒤)에 바로 놓인 do { } 의 정의는 맨 위 것처럼 적혀 다른 파일이 * 로 열고 부르면 닿는다, do { } 안 이름이 가져온 이름과 같으면 그 파일 어디서 부르든 그 이름은 잇지 않는다(놓침) — 셋 다 표본에는 없음. 문법(tree-sitter-dataweave 1.0.2)이 못 읽는 꼴: 람다 몸이나 if 갈래에 괄호 없는 키:값 (key): value, 중괄호 없는 맨 위 한 칸 객체 titles: {…}, update { case … at … } — 표본 99 파일 가운데 3 파일 · 8 자리. 잰 값(12-15 data-weave-tutorial 4ad1731 · data-weave-cli e8f66cd, .dwl 99 파일, 못 읽은 파일 3): 정의 36 개를 소스와 다 맞춤(에이전트 검사) function 15/15 · const 21/21 맞음, type 은 표본에 없음. 표본의 가져오기는 모두 dw:: · analytics:: 같은 저장소 밖 모듈이라 그은 줄은 0 — 줄은 fixture 로만 확인했다."
+}

@@ -1,0 +1,115 @@
+=== util/strings.sld
+(define-library (util strings)
+  (export pad shout set =?)
+  (import (scheme base) (scheme char))
+  (begin
+    (define (pad s) (string-append " " s))
+    (define (shout s) (string-upcase s))
+    (define (set . xs) xs)
+    (define (=? a b) (equal? a b))))
+=== geo/shapes.sld
+(define-library (geo shapes)
+  (export area make-point describe)
+  (import (scheme base)
+          (only (util strings) pad))
+  (include "shapes-impl.scm"))
+=== geo/shapes-impl.scm
+(define-record-type point (make-point x y) point? (x point-x) (y point-y))
+(define (area p) (* (point-x p) (point-y p)))
+(define (describe p) (pad (number->string (area p))))
+=== helpers.scm
+(define (square v) (* v v))
+=== main.scm
+(import (scheme base) (scheme write)
+        (geo shapes)
+        (util strings))
+(load "helpers.scm")
+
+(define (twice f x) (f (f x)))
+
+(define p (make-point 2 3))
+(display (area p))
+(display (shout "ok"))
+(display (square 3))
+(display (twice (lambda (v) v) 1))
+(set! p (make-point 0 0))
+(display (= 1 1))
+(display (set 1 2))
+--- expect
+# 라이브러리 이름 (a b) → a/b.sld · include · load
+geo/shapes.sld 4 util/strings.sld strings import import-module
+geo/shapes.sld 5 geo/shapes-impl.scm shapes-impl import import-path
+main.scm 2 geo/shapes.sld shapes import import-module
+main.scm 3 util/strings.sld strings import import-module
+main.scm 4 helpers.scm helpers import import-path
+# 가져온 라이브러리가 include 로 넣은 몸 파일의 정의 · 레코드 만드는 함수
+main.scm 8 geo/shapes-impl.scm make-point call imported
+main.scm 9 geo/shapes-impl.scm area call imported
+main.scm 10 util/strings.sld shout call imported
+main.scm 11 helpers.scm square call imported
+main.scm 13 geo/shapes-impl.scm make-point call imported
+main.scm 15 util/strings.sld set call imported
+# set! · = 는 문법 · 내장 — 가져온 set · =? 가 아니다
+# include 로 들어간 몸 파일은 라이브러리의 import(only 로 고른 pad)를 함께 쓴다 — 몸 파일 자체에는 가져오기가 없어 못 잇는다
+? geo/shapes-impl.scm 3 util/strings.sld pad call item
+# twice(이 파일) · display · number->string(내장)은 잇지 않는다
+
+# --- 맨 위 (define x 값) — 값이 부름 결과면 부를 수 있는 값이라 함수로 읽어 다른 파일의 부름이 닿고, 함수 안 define 은 지역 이름이라 읽지 않는다
+=== lib/util.scm
+(define (id x) x)
+(define twice (make-twice id))
+(define limit 10)
+(define (outer a)
+  (define helper (make-helper a))
+  (helper a))
+=== lib/main.scm
+(load "util.scm")
+(define (run)
+  (twice 3))
+(define (go)
+  (helper 1))
+--- expect
+lib/main.scm 1 lib/util.scm util import import-path
+lib/main.scm 3 lib/util.scm:2 twice call imported
+
+# --- 이름의 < · > · . 도 이름 글자다 · 레코드 타입 이름은 찾기에만 · cond-expand 갈래 안의 정의
+=== ord/compare.sld
+(define-library (ord compare)
+  (export <? >? =? fold-in fold-in> same ticket make-ticket)
+  (import (scheme base))
+  (begin
+    (define (<? a b) (< a b))
+    (define (=? a b) (= a b))
+    (define (>? a b) (> a b))
+    (define (fold-in f) f)
+    (define (fold-in> f) (f 1))
+    (define-record-type ticket (make-ticket no) ticket? (no ticket-no)))
+  (cond-expand
+    (chibi
+     (begin
+       (define same (make-same =?))))
+    (else
+     (begin
+       (define shown display)))))
+=== ord/use.scm
+(import (scheme base) (ord compare))
+(define (check a b)
+  (<? a b)
+  (>? a b)
+  (=? a b)
+  (fold-in> a)
+  (same a b)
+  (shown a))
+(define (issue)
+  (make-ticket 1)
+  (ticket 2))
+--- expect
+ord/use.scm 1 ord/compare.sld compare import import-module
+ord/use.scm 3 ord/compare.sld:5 <? call imported
+ord/use.scm 4 ord/compare.sld:7 >? call imported
+ord/use.scm 5 ord/compare.sld:6 =? call imported
+ord/use.scm 6 ord/compare.sld:9 fold-in> call imported
+# cond-expand 갈래 안에서 부름 결과로 정한 값은 부를 수 있다. 다른 이름의 별칭(shown)은 값이라 잇지 않는다
+ord/use.scm 7 ord/compare.sld:14 same call imported
+ord/use.scm 10 ord/compare.sld:10 make-ticket call imported
+# (ticket 2) 는 타입 이름이지 부르는 것이 아니다 — 만드는 함수는 make-ticket

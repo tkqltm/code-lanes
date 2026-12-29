@@ -1,0 +1,35 @@
+=== models/plan.lp
+\ Problem name: plan
+Maximize
+ profit: 3 x + 2 y
+Subject To
+ cap: x + y <= 4
+ mix: x + 3 y <= 6
+Bounds
+ x <= 3
+General Constraints
+ gmax: z = MAX ( x , y )
+SOS
+ s1: S1:: x:1 y:2
+End
+=== models/plan_v2.lp
+Maximize
+ profit: 3 x + 2 y + cap
+st
+ cap: x + y <= 5
+End
+=== asp/rules.lp
+% 같은 .lp 확장자의 답 집합 프로그램(clingo) — LP 낱말이 없으니 LP 로 맡지 않는다
+cap(X) :- profit(X).
+#minimize { 1,X : cap(X) }.
+=== asp/path.lp
+% Minimize the total weight of a path subject to a hard cap
+#include "rules.lp".
+--- expect
+# LP 파일은 다른 파일을 가져오지 않고 부르지도 않는다 — 이 언어가 내는 줄은 없다(정의만).
+# 이으면 안 되는 것:
+# - plan_v2.lp 2줄 목표식 안의 cap 은 변수다 — 같은 파일 4줄 제약식 cap 이나 plan.lp 5줄 cap 으로 잇지 않는다
+# - 같은 이름 profit · cap 이 두 파일에 있어도 파일끼리 잇지 않는다(LP 파일은 서로 따로 푸는 문제다)
+# - asp/rules.lp 는 clingo 글이라 LP 로 읽지 않는다(sniff 에 걸리지 않음)
+# clingo 글의 주석에 든 subject to 는 LP 낱말로 보지 않는다 — clingo 가 맡아 #include 줄을 낸다(LP 로 맡으면 이 줄이 없다)
+asp/path.lp 2 asp/rules.lp rules import import-path

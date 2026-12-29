@@ -1,0 +1,12 @@
+{
+  "grammar": "fortran",
+  "exts": [".f90", ".f95", ".f03", ".f08", ".f18"],
+  "seps": ["%"],
+  "value_recv": true,
+  "scope": "global",
+  "open_import": true,
+  "case_insensitive": true,
+  "path": { "unread": "ext", "roots": ["", "include", "src"], "suffix": true },
+  "module": { "seps": ["."], "by_def": true },
+  "note": "use m · use m, only: f 를 모듈 이름 정의로(use, intrinsic :: 과 표준 내장 모듈 이름 iso_fortran_env · iso_c_binding · ieee_* 는 use, non_intrinsic :: 일 때만), include 'x' · #include \"x\" 를 파일로 푼다. 모듈 밖 프로시저(F77 꼴 call foo)는 저장소에 그 이름이 하나일 때 잇는다(추정). type(t) :: x 의 x%m() 은 t 에 묶은 procedure 이름으로 찾는다. f(x) 와 배열 a(i) 는 꼴이 같아 이 파일에서 선언한 변수 이름의 부름은 잇지 않지만, 다른 모듈의 배열을 a(i) 로 쓰면 그 모듈로 이을 수 있다. 겹쳐 쓴 interface 의 실제 프로시저 · 프로시저 포인터는 못 가린다. 내장 함수와 같은 이름의 저장소 정의는 가져오지 않은 파일에서도 이름이 하나라 잇는다(추정) — fpm 에서 내장 merge(…) 37 줄이 타입에 묶은 이름 procedure :: merge 로, 내장 len_trim(…) 37 줄이 fpm_strings 의 interface len_trim 으로 간다(타입에 묶은 이름은 받는 쪽 없는 부름으로도 찾힌다). 고정 형식(.f · .for · .f77)은 이 문법이 C · * 주석 줄을 코드로 읽어 맡지 않는다."
+}

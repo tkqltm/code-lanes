@@ -1,0 +1,12 @@
+[package]
+name = "code-lanes-hook"
+version = "1.0.0"
+edition = "2021"
+description = "code-lanes hooks: assist (adds map facts to searches and reads) and trace (work log)"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }

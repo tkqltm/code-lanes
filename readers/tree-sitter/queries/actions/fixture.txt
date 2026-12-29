@@ -1,0 +1,33 @@
+=== inbox.actions
+[ ] Write docs =docs
+[ ] Review docs < docs
+[ ] Deploy < staging
+> [ ] Smoke test =smoke
+[ ] Ship < Set up staging
+[ ] Tidy < home/chores
+[ ] Shop < a:groceries
+[ ] Plan < #01951111
+[ ] Wait < Leaf
+[ ] Merge < twin
+[ ] Notes
+    $ see < staging and =fake $
+=== infra.actions
+[ ] Set up staging =staging
+[ ] Leaf
+[ ] Check < SMOKE
+[ ] One =twin
+=== other.actions
+[ ] Two =twin
+[ ] Other docs =docs
+[ ] Groceries =groceries
+[ ] Prep =setupstaging
+--- expect
+inbox.actions 3 infra.actions staging call unique-global INFERRED
+# 별칭은 큰 · 작은 글자를 가리지 않는다
+infra.actions 3 inbox.actions SMOKE call unique-global INFERRED
+# 두 파일에 같은 별칭이 있으면 애매(AMBIGUOUS)로 둘 다 — 명세도 고르지 않는다
+inbox.actions 10 infra.actions twin call ambiguous AMBIGUOUS
+inbox.actions 10 other.actions twin call ambiguous AMBIGUOUS
+# 이으면 안 되는 것: 제목으로 쓴 < Set up staging · < Leaf(명세상 제목은 가리킴이 아니다), 경로 < home/chores,
+# 꼴 붙은 < a:groceries(못 읽음), # UUID, 설명 글 속 < staging · =fake
+# (< Set up staging 은 빈칸이 빠지면 other.actions 의 =setupstaging 과 같아진다 — 부름 거르개가 막는 것을 여기서 본다)

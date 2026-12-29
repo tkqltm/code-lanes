@@ -1,0 +1,111 @@
+=== MODULE.bazel
+module(name = "own")
+
+ext = use_extension("//tools:ext.bzl", "ext")
+=== tools/ext.bzl
+def _ext_impl(ctx):
+    pass
+
+ext = module_extension(implementation = _ext_impl)
+=== lib/paths.bzl
+def _join(a, b):
+    return a + "/" + b
+
+def _get(x):
+    return x
+
+paths = struct(
+    join = _join,
+    get = _get,
+)
+=== go/private/library.bzl
+def _impl(ctx):
+    return []
+
+go_library = rule(implementation = _impl)
+
+go_test, _go_test_macro = (rule(implementation = _impl), None)
+=== go/helpers.bzl
+def helper(name):
+    return name
+=== go/def.bzl
+load("//go/private:library.bzl", "go_test", _go_library = "go_library")
+load(":helpers.bzl", "helper")
+
+go_library = _go_library
+
+def go_binary(name, **kwargs):
+    helper(name)
+    _go_library(name = name, **kwargs)
+=== go/BUILD
+load("//go/private:library.bzl", "go_test")
+
+go_test(name = "x")
+=== app/BUILD.bazel
+load("//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "app",
+    srcs = ["main.go", "missing.go"],
+    deps = [":lib", "//lib:paths"],
+    data = ["//lib:paths.bzl"],
+)
+
+go_binary(name = "bin")
+
+glob(["*.go"])
+=== app/main.go
+package main
+=== app/data.txt
+x
+=== app/local.bzl
+def _get(x):
+    return x
+
+util = struct(get = _get)
+=== app/macros.bzl
+load("@other//lib:paths.bzl", "paths")
+load("//lib:paths.bzl", lib_paths = "paths")
+load(":local.bzl", "util")
+
+def my_macro(name):
+    native.filegroup(name = name, srcs = ["data.txt"])
+    x = native.existing_rules().get("x")
+    util.get(x)
+    paths.join("a", "b")
+    lib_paths.join("a", "b")
+=== tests/BUILD
+load("@own//go:def.bzl", "go_library")
+
+go_library(name = "t")
+--- expect
+# MODULE.bazel 의 모듈 확장 .bzl
+MODULE.bazel 3 tools/ext.bzl ext import import-module
+# 바꿔 묶은 이름 다시 내보내기(go_library = _go_library) · 같은 꾸러미 꼬리표(:helpers.bzl)
+go/def.bzl 1 go/private/library.bzl library import import-module
+go/def.bzl 2 go/helpers.bzl helpers import import-path
+go/def.bzl 7 go/helpers.bzl:1 helper call item
+# load 로 바꿔 묶은 이름(_go_library = "go_library")은 진짜 이름으로 찾지 못해 파일까지만 짐작
+go/def.bzl 8 go/private/library.bzl _go_library call item-file INFERRED
+? go/def.bzl 8 go/private/library.bzl:4 go_library call item
+# 여러 이름에 한꺼번에 묶은 정의(go_test, _go_test_macro = …)
+go/BUILD 1 go/private/library.bzl library import import-module
+go/BUILD 3 go/private/library.bzl:6 go_test call item
+# BUILD: 다시 내보낸 이름은 def.bzl 의 묶기 줄로, srcs 의 있는 파일 · data 의 // 꼬리표 파일
+app/BUILD.bazel 1 go/def.bzl def import import-module
+app/BUILD.bazel 3 go/def.bzl:4 go_library call item
+app/BUILD.bazel 10 go/def.bzl:6 go_binary call item
+app/BUILD.bazel 5 app/main.go main import import-path
+app/BUILD.bazel 7 lib/paths.bzl paths import import-module
+# 이으면 안 되는 것: 없는 파일(missing.go) · deps 의 과녁 이름(:lib · //lib:paths) · 내장 glob()
+# struct 이름공간: util.get 은 local.bzl 의 칸 줄로
+app/macros.bzl 2 lib/paths.bzl paths import import-module
+app/macros.bzl 3 app/local.bzl local import import-path
+app/macros.bzl 8 app/local.bzl:4 get call qualified
+# 이으면 안 되는 것: 다른 저장소(@other//)의 paths 는 같은 이름 lib/paths.bzl 이 있어도 잇지 않는다,
+# 매크로 몸 안 srcs 글(부른 BUILD 꾸러미 기준), native.existing_rules().get 은 불러온 struct 의 get 이 아니다
+# 바꿔 묶은 struct 이름(lib_paths = "paths")의 칸은 아직 못 찾는다
+? app/macros.bzl 10 lib/paths.bzl:8 join call qualified
+# 이 저장소 자기 이름(@own//)은 MODULE.bazel 의 module(name) 을 읽어야 풀린다 — 질의로는 못 함
+? tests/BUILD 1 go/def.bzl def import import-module
+? tests/BUILD 3 go/def.bzl:4 go_library call item

@@ -1,0 +1,51 @@
+=== po/ko.po
+# 한국어 번역
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: src/only.c
+msgid "Open"
+msgstr "열기"
+
+#: ../lib/rel.c
+msgid "Close"
+msgstr "닫기"
+
+#: src/main.c:12
+msgid "Quit"
+msgstr "끝내기"
+
+#: src/a.c src/b.c
+msgid "Save"
+msgstr "저장"
+
+#: src/missing.c
+#. src/only.c
+#, c-format
+msgid "src/only.c"
+msgstr "src/a.c"
+
+# src/b.c
+#~ msgid "Old"
+#~ msgstr "옛것"
+
+#| msgid "src/a.c"
+#: data/
+msgid "Folder"
+msgstr "폴더"
+=== src/only.c
+=== src/main.c
+=== src/a.c
+=== src/b.c
+=== lib/rel.c
+=== po/src/.keep
+--- expect
+# 줄 번호 없는 경로 하나(xgettext --add-location=file 꼴) — 쓴 파일 폴더, 없으면 저장소 뿌리에서 찾는다
+po/ko.po 6 src/only.c only import import-path
+po/ko.po 10 lib/rel.c rel import import-path
+# 줄 번호가 붙은 것(기본 꼴) · 한 줄에 여럿은 질의로 나누지 못한다(src 코드 필요)
+? po/ko.po 14 src/main.c main import import-path
+? po/ko.po 18 src/a.c a import import-path
+? po/ko.po 18 src/b.c b import import-path
+# 이으면 안 되는 것: 없는 파일(src/missing.c) · #. 설명 · # 설명 · #| 옛 msgid · msgid · msgstr 글 속 경로 · 폴더(data/)

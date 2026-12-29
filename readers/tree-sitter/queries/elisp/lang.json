@@ -1,0 +1,40 @@
+{
+  "grammar": "elisp",
+  "exts": [
+    ".el"
+  ],
+  "seps": [
+    " "
+  ],
+  "ident": "?!*<>&@$%+=/:^~.",
+  "keep_ends": true,
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "never",
+    "exts": [
+      ".el"
+    ],
+    "roots": [
+      "",
+      "lisp"
+    ],
+    "suffix": true
+  },
+  "module": {
+    "seps": [
+      "/"
+    ],
+    "exts": [
+      ".el"
+    ],
+    "by_def": true,
+    "by_path": true,
+    "roots": [
+      "",
+      "lisp"
+    ]
+  },
+  "note": "(require 'x) · (use-package x) 를 (provide 'x) 를 적은 파일(없으면 x.el)로, (load \"x\") · (autoload 'f \"x\") · (declare-function f \"x\") 를 파일로 푼다. 가져온 파일이 가져온 파일까지(3 단) 보이는 것으로 친다. 가져오지 않은 부름은 저장소에 그 이름 정의가 하나면 추정 줄. 부름은 ( 로 연 목록의 머리 낱말과 #'f, funcall · apply 에 '로 넘긴 이름만 본다 — let · cond · pcase · cl-loop 의 묶기 · 갈래 머리와 매개변수 목록, '(…) 글자 그대로의 첫 목록은 뺀다. 못 하는 것: add-hook 'f · keymap 에 '로 적은 명령, 매크로가 만든 이름(cl-defstruct 접근자 · define-minor-mode 의 변수), '(… (f x)) 처럼 글자 그대로 안에 든 목록은 부름으로 잡힌다. 표에 없는 묶기 매크로는 묶기를 부름으로 읽을 수 있다. 변수 정의(defvar · defcustom)는 적지 않는다. 틀(backquote)의 머리는 안에 , 로 끼운 것이 있을 때만 부름으로 본다. 이름 끝의 < > 는 떼지 않는다(keep_ends — magit-git-version< 와 magit-git-version 은 다른 함수). 잰 값(12-14 magit f9c6538 · lsp-mode 0670e55, 232 파일 못 읽은 파일 0): 손으로 대조해 imported 30/30 · item 30/30 · import-module 30/30 · import-path 30/30 · unique-global 11/11 맞음(틀 안 버전 표 `(lsp-mode . \"9.0\") 를 부름으로 읽던 23 줄은 질의를 고쳐 없앴다)."
+}

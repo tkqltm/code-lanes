@@ -1,0 +1,67 @@
+=== geo/shapes.belt
+/// 점과 도우미 함수
+pub type Point = { x: nint, y: nint } impl {
+  pub fn norm(): nint {
+    return self.x * self.x + self.y * self.y
+  }
+}
+
+pub fn origin(): Point -> Point{ x: 0, y: 0 }
+
+pub fn scale(x: nint): nint -> x * 2
+pub fn scale(xs: list<nint>): list<nint> -> xs
+
+pub fn shift(): nint -> 1
+pub fn shift(by: nint): nint -> by
+=== geo/stray.belt
+pub type Widget = { id: nint } impl {
+  pub static fn make(): Widget {
+    return Widget{ id: 1 }
+  }
+}
+
+pub fn lonely(): nint -> 7
+=== geo/main.belt
+use shapes from "shapes.belt"
+use { origin, scale, shift, Point } from "shapes.belt"
+use { max } from "std:math"
+
+const P = origin()
+const Q: Point = Point{ x: 1, y: 2 }
+const N = shapes.origin()
+const S = scale(4)
+const T = shift(3)
+const M = max(1, 2)
+const L = lonely()
+const W = Widget.make()
+const R = Q.norm()
+
+fn helper(): nint -> 1
+const H = helper()
+=== lib/c.belt
+pub fn f(): nint -> 1
+pub fn g(): nint -> 2
+=== lib/b.belt
+pub use * from "c.belt"
+pub use { g } from "c.belt"
+=== lib/a.belt
+use { f, g } from "b.belt"
+const X = f()
+const Y = g()
+--- expect
+geo/main.belt 1 geo/shapes.belt shapes import import-path
+geo/main.belt 2 geo/shapes.belt shapes import import-path
+geo/main.belt 5 geo/shapes.belt origin call item
+geo/main.belt 6 geo/shapes.belt Point call item
+geo/main.belt 7 geo/shapes.belt origin call alias
+# 타입으로만 갈리는 겹이름(scale) — 파일까지만
+geo/main.belt 8 geo/shapes.belt:- scale call overload-file
+# 인자 수로 갈리는 겹이름(shift) — 인자 하나인 14 줄
+geo/main.belt 9 geo/shapes.belt:14 shift call item
+geo/main.belt 13 geo/shapes.belt norm call typed-var INFERRED
+lib/b.belt 1 lib/c.belt c import import-path
+lib/b.belt 2 lib/c.belt c import import-path
+lib/a.belt 1 lib/b.belt b import import-path
+lib/a.belt 2 lib/c.belt f call reexport
+lib/a.belt 3 lib/c.belt g call reexport
+# 못 이어야 하는 것: std:math(표준 모듈, 저장소 밖) 의 max, 가져오지 않은 stray.belt 의 lonely · Widget.make, 같은 파일 helper

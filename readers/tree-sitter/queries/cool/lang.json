@@ -1,0 +1,76 @@
+{
+  "grammar": "cool",
+  "exts": [
+    ".cl"
+  ],
+  "sniff": [
+    "class A",
+    "class B",
+    "class C",
+    "class D",
+    "class E",
+    "class F",
+    "class G",
+    "class H",
+    "class I",
+    "class J",
+    "class K",
+    "class L",
+    "class M",
+    "class N",
+    "class O",
+    "class P",
+    "class Q",
+    "class R",
+    "class S",
+    "class T",
+    "class U",
+    "class V",
+    "class W",
+    "class X",
+    "class Y",
+    "class Z",
+    "Class A",
+    "Class B",
+    "Class C",
+    "Class D",
+    "Class E",
+    "Class F",
+    "Class G",
+    "Class H",
+    "Class I",
+    "Class J",
+    "Class K",
+    "Class L",
+    "Class M",
+    "Class N",
+    "Class O",
+    "Class P",
+    "Class Q",
+    "Class R",
+    "Class S",
+    "Class T",
+    "Class U",
+    "Class V",
+    "Class W",
+    "Class X",
+    "Class Y",
+    "Class Z"
+  ],
+  "sniff_alone": [
+    ".cl"
+  ],
+  "self_names": [
+    "self"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "global",
+  "bare": "self",
+  "note": "COOL(.cl). 가져오기가 없는 언어라 이름은 저장소 전체에서 찾는다 — new X 는 그 이름 클래스 하나(unique-global, 그림), (new X).f() · e@X.f() 는 X 의 메서드(qualified, 짐작), 변수 · 속성 · 매개변수 · let · case 이름은 적어 둔 타입(typed-var), 받는 쪽 없는 f() 와 self.f() 는 자기 클래스와 부모(inherited). inherits 는 선을 긋지 않는다. .cl 은 Common Lisp · OpenCL 도 쓰므로 'class X' · 'Class X'(X 는 큰 글자) 낱말이 있어야 맡는다(표본 240 파일 모두 맞음). 다만 글자 조각 찾기라 '(defclass Point' 처럼 defclass 뒤에 큰 글자 이름을 쓴 Lisp 파일은 COOL 로 맡는다(작은 글자 '(defclass point' 는 맡지 않음). 줄 첫머리의 class 만 찾게 하면 파일 맨 앞(첫 줄)에만 'class 이름' 이 있는 표본 104 파일(cool-compiler 79 · stanford 25, 그 가운데 'class Main' 으로 시작하는 것은 43)을 놓치므로 그대로 둔다. 표본: cool-compiler(9a5a4125) · stanford-compilers-coursework(697654e5). 에이전트 검사(12-15): qualified 30 줄 가운데 맞음 27(전체 169 줄 자동 대조 166) · unique-global 30/30 맞음(그래서 그림) · inherited 30/30 · typed-var 18/30 · unique-method 3/14 · self-type 0/8 · ambiguous 3/30. qualified 의 틀린 3 줄은 한계 (1) 에서 나오고 질의로는 못 막아서 qualified 를 짐작(INFERRED)으로 내렸다 — 그리는 줄은 unique-global 138 줄뿐이다(전에는 qualified 169 줄을 더해 307). 문법이 큰 글자 키워드를 읽게 되면 qualified 를 다시 그리는 등급으로 올릴 수 있다. 못 읽은 파일 30/240 의 까닭: 큰 글자 키워드 11(그 가운데 PA3/bad.cl 은 큰 글자 'Class' 와 일부러 틀린 문법이 함께 있어 큰 글자 쪽에 셈 — 문법이 큰 글자를 읽게 돼도 이 파일은 못 읽는다) · 넓힌 말(extern) 5 · 문자열 안 \\\" 5 · 일부러 틀리게 쓴 시험 9. 한계: (1) 문법이 키워드를 작은 글자로만 읽는다 — 'Class Main' · 'INHERITS' · 'New' 처럼 큰 글자로 쓴 낱말에서 못 읽고, 앞 클래스가 사라지거나 그 메서드가 뒤 클래스 것으로 붙는다(표본 stanford 의 qualified 틀림 3 줄이 이것 — PA4 파일의 class C 를 못 읽어 다른 파일의 C 로 갔다). (2) 한 저장소에 따로 도는 프로그램이 여럿이라 같은 이름 클래스가 파일마다 있으면(과제 · 예제 모음), 적어 둔 타입 · self 부름은 이 파일의 클래스를 건너뛰고 다른 파일의 같은 이름 클래스로 잇는다(typed-var 260 줄 가운데 115 · self-type 8/8 · ambiguous 233/341 이 그렇다) — 그래서 이 방식들은 짐작 그대로 둔다. (3) cool-compiler 의 넓힌 말 가운데 몸통 없이 'extern;' 으로 끝나는 메서드는 문법에 없어 그 자리를 못 읽는다(prelude.cl · raylib.cl 등 5 파일, 속성의 '<- extern' 은 읽힌다). 같은 파일의 String.length 같은 내장 메서드를 못 찾으면 받는 쪽이 변수인 부름이 저장소의 같은 이름 메서드 하나로 간다(unique-method, 짐작). (4) 문법이 문자열 안의 \\\"(따옴표를 글자로 쓰는 COOL 이스케이프)를 못 읽어 그 둘레의 정의 · 부름을 놓친다(표본 5 파일: coin/server.cl · compiler/compiler.cl · lam.cl 셋). (5) 표본에 일부러 틀리게 쓴 시험 파일 9 개는 못 읽는다 — tests/lexer · tests/parser 의 18~20 오류 시험 6 개, PA3/tests/hello.cl('{ 89 }', 블록 안 ; 없음), PA2/test.cl(닫히지 않은 주석), tests/semantic/09-type-assignment.cl('self <- self' — 문법상 맞고 뜻만 틀린 시험인데 이 문법이 못 읽는다).",
+  "grades": {
+    "unique-global": "EXTRACTED",
+    "qualified": "INFERRED"
+  }
+}

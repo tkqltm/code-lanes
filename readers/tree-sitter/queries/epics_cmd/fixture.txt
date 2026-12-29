@@ -1,0 +1,37 @@
+=== ioc/iocA/st.cmd
+< envPaths
+epicsEnvSet("PREFIX", "QE1:")
+epicsEnvSet PORT AH501
+dbLoadDatabase("../../dbd/app.dbd")
+dbLoadRecords("$(TOP)/db/a.db", "P=$(PREFIX)")
+dbLoadTemplate("DACs.substitutions")
+< A.cmd
+< ../common.cmd
+< $(TOP)/ioc/shared/plugins.cmd
+# < A.cmd
+iocInit()
+create_monitor_set("auto_settings.req", 30, "P=$(PREFIX)")
+=== ioc/iocA/A.cmd
+epicsEnvSet("$(P)X", "1")
+=== ioc/iocA/DACs.substitutions
+file x.db {}
+=== ioc/iocA/auto_settings.req
+file a.req P=$(P)
+=== ioc/common.cmd
+dbLoadRecords("x.db")
+=== ioc/shared/plugins.cmd
+epicsEnvSet("PLUG", "1")
+=== tools/build.cmd
+@echo off
+iocsh setup.cmd
+=== tools/setup.cmd
+@echo off
+--- expect
+ioc/iocA/st.cmd 6 ioc/iocA/DACs.substitutions DACs import import-path EXTRACTED
+ioc/iocA/st.cmd 7 ioc/iocA/A.cmd A import import-path EXTRACTED
+ioc/iocA/st.cmd 8 ioc/common.cmd common import import-path EXTRACTED
+# 매크로 $(TOP) 의 값은 모른다 — 뒤 경로 꼬리가 같은 파일 하나로 짐작
+ioc/iocA/st.cmd 9 ioc/shared/plugins.cmd plugins import import-suffix INFERRED
+ioc/iocA/st.cmd 12 ioc/iocA/auto_settings.req auto_settings import import-path EXTRACTED
+# 이으면 안 되는 것: < envPaths(빌드가 만드는 파일, 저장소에 없음) · ../../dbd/app.dbd(빌드 산출물) · "$(TOP)/db/a.db"(글 속 매크로는 떼어 낼 수 없음)
+# · 주석 줄 # < A.cmd · epicsEnvSet("$(P)X") 의 매크로 이름(정의 아님) · Windows 배치 파일 tools/build.cmd(EPICS 낱말이 없어 맡지 않음, iocsh setup.cmd 가 있어도)

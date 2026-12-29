@@ -1,0 +1,15 @@
+{
+  "grammar": "c",
+  "family": "c",
+  "exts": [".c", ".h"],
+  "seps": ["->", "."],
+  "value_recv": true,
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": { "unread": "ext", "roots": ["", "include", "src", "inc"], "suffix": true },
+  "value_block": [
+    "compound_statement"
+  ],
+  "note": "#include \"…\" · <…> 를 저장소 안 파일로 풀고(쓴 폴더 → include · src → 경로 꼬리), 머리 파일이 또 넣은 것까지 3 단 연다. 머리 파일 원형(proto)은 몸이 한 파일에만 있으면 그 몸으로 잇는다. 함수 포인터 · 매크로가 만든 이름은 못 푼다."
+}

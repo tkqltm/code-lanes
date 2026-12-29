@@ -1,0 +1,36 @@
+=== site/model.ifc
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');
+FILE_NAME('model.ifc','2024-01-01T00:00:00',(''),(''),'','','');
+FILE_SCHEMA(('IFC4X3_ADD2'));
+ENDSEC;
+DATA;
+#1= IFCPROJECT('0xScRe4drECQ4DMSqUjd6d',$,'proj',$,$,$,$,(#20),$);
+#2= IFCIMAGETEXTURE(.T.,.T.,'DIFFUSE',$,$,'textures/wood.png');
+#3= IFCDOCUMENTREFERENCE('../docs/spec.pdf','A1','Spec',$,$);
+#4= IFCDOCUMENTREFERENCE('https://example.com/spec.pdf','A2','Web',$,$);
+#5= IFCLIBRARYREFERENCE('missing.ifc','L1','Lib',$,$,$);
+#6= IFCDOCUMENTREFERENCE($,'MyCodeISO3766','MyReinforcementCode',$,$);
+#7= IFCPROPERTYSINGLEVALUE('Image',$,IFCLABEL('textures/wood.png'),$);
+#8= IFCIMAGETEXTURE(.T.,.T.,'textures/wood.png',$,$,$);
+/* #9= IFCIMAGETEXTURE(.T.,.T.,'DIFFUSE',$,$,'textures/wood.png'); */
+#10= IFCCLASSIFICATIONREFERENCE('lib.ifc','Pr_20','Walls',$,$,$);
+ENDSEC;
+END-ISO-10303-21;
+=== site/textures/wood.png
+png
+=== docs/spec.pdf
+pdf
+=== site/lib.ifc
+ISO-10303-21;
+DATA;
+#1= IFCPROJECTLIBRARY('2TnxZkTXT08eDuMuhUUFNy',$,'lib',$,$,$,$,$,$);
+ENDSEC;
+END-ISO-10303-21;
+--- expect
+site/model.ifc 9 site/textures/wood.png wood import import-path
+site/model.ifc 10 docs/spec.pdf spec import import-path
+site/model.ifc 17 site/lib.ifc lib import import-path
+# 이으면 안 되는 것: 11줄 바깥 주소 · 12줄 저장소에 없는 파일 · 13줄 경로 꼴이 아닌 식별 글 · 14줄 속성 값 안 글(가리킴 자리가 아니다)
+# · 15줄 URLReference(마지막 값)가 아닌 자리의 글 · 16줄 주석 안

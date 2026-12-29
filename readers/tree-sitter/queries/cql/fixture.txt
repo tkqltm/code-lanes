@@ -1,0 +1,52 @@
+=== schema/keyspace.cql
+CREATE KEYSPACE IF NOT EXISTS shop WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1};
+=== schema/tables.cql
+-- 상점 스키마
+CREATE TYPE IF NOT EXISTS shop.address (street text, city text);
+CREATE TABLE IF NOT EXISTS shop.users (id uuid PRIMARY KEY, name text, home frozen<address>);
+CREATE TABLE IF NOT EXISTS shop.orders (id uuid PRIMARY KEY, user_id uuid, total int);
+CREATE MATERIALIZED VIEW shop.orders_by_user AS SELECT user_id, id FROM shop.orders WHERE user_id IS NOT NULL AND id IS NOT NULL PRIMARY KEY (user_id, id);
+INSERT INTO shop.users (id, name) VALUES (5b6962dd-3f90-4c93-8f61-eabfa4a803e2, 'kim');
+=== schema/functions.cql
+CREATE OR REPLACE FUNCTION shop.fullname (first text, last text) CALLED ON NULL INPUT RETURNS text LANGUAGE java AS $$ return first + last; $$;
+CREATE OR REPLACE FUNCTION shop.add_state (state int, v int) CALLED ON NULL INPUT RETURNS int LANGUAGE java AS $$ return state + v; $$;
+CREATE OR REPLACE FUNCTION shop.done (state int) CALLED ON NULL INPUT RETURNS int LANGUAGE java AS $$ return state; $$;
+CREATE AGGREGATE IF NOT EXISTS shop.sum_total(int) SFUNC add_state STYPE int FINALFUNC done INITCOND (0);
+=== logs/a.cql
+CREATE TABLE logs.events (id uuid PRIMARY KEY, msg text);
+=== audit/b.cql
+CREATE TABLE audit.events (id uuid PRIMARY KEY, msg text);
+=== app/queries.cql
+USE shop;
+INSERT INTO shop.users (id, name) VALUES (5b6962dd-3f90-4c93-8f61-eabfa4a803e2, 'lee');
+SELECT fullname(name, name) FROM users WHERE id = 5b6962dd-3f90-4c93-8f61-eabfa4a803e2;
+UPDATE shop.orders SET total = 3 WHERE id = 5b6962dd-3f90-4c93-8f61-eabfa4a803e2;
+SELECT sum_total(total) FROM orders_by_user;
+SELECT now() FROM orders;
+SELECT * FROM events;
+GRANT SELECT ON KEYSPACE shop TO alice;
+GRANT SELECT ON TABLE shop.users TO alice;
+DROP TYPE IF EXISTS shop.address;
+-- users 와 orders 는 주석이라 잇지 않는다
+=== app/run.cql
+SOURCE 'queries.cql';
+SOURCE 'missing.cql';
+--- expect
+# cqlsh SOURCE 는 cqlsh 를 띄운 폴더에서 찾는다 — 쓴 파일 옆 파일로 잇는 것은 짐작
+app/run.cql 1 app/queries.cql queries import import-path INFERRED
+app/queries.cql 1 schema/keyspace.cql keyspace import import-module INFERRED
+app/queries.cql 2 schema/tables.cql users call unique-global INFERRED
+app/queries.cql 3 schema/functions.cql fullname call unique-global INFERRED
+app/queries.cql 3 schema/tables.cql users call unique-global INFERRED
+app/queries.cql 4 schema/tables.cql orders call unique-global INFERRED
+app/queries.cql 5 schema/functions.cql sum_total call unique-global INFERRED
+app/queries.cql 5 schema/tables.cql orders_by_user call unique-global INFERRED
+app/queries.cql 6 schema/tables.cql orders call unique-global INFERRED
+# 같은 이름 표가 두 keyspace 에 있다(logs.events · audit.events) — 하나로 잇지 않고 둘 다 후보(AMBIGUOUS)
+app/queries.cql 7 logs/a.cql events call ambiguous AMBIGUOUS
+app/queries.cql 7 audit/b.cql events call ambiguous AMBIGUOUS
+app/queries.cql 9 schema/tables.cql users call unique-global INFERRED
+app/queries.cql 10 schema/tables.cql address call unique-global INFERRED
+# 이으면 안 되는 것: 같은 파일 안 정의(tables.cql 의 frozen<address> · 뷰의 FROM shop.orders · INSERT INTO shop.users, functions.cql 의 SFUNC · FINALFUNC),
+# 기본 함수 now(), GRANT … ON KEYSPACE shop(keyspace 는 표가 아니다), 역할 이름 alice, 열 이름(name · total), 주석 속 낱말
+# SOURCE 'missing.cql' — 저장소에 없는 파일은 잇지 않는다

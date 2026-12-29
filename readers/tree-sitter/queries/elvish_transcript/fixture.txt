@@ -1,0 +1,29 @@
+=== pkg/str/str_test.elvts
+//each:eval use str
+
+////////////
+# str:join #
+////////////
+
+~> str:join , [a b]
+▶ 'a,b'
+
+## Empty list ##
+~> str:join , []
+▶ ''
+=== pkg/mods/lorem.elv
+fn join {|sep list| put $sep }
+=== pkg/mods/use_test.elvts
+# Use module #
+//in-temp-dir
+~> echo 'var x = foo' > lorem.elv
+~> use ./lorem
+~> use str
+~> fn Run-file { echo hi }
+~> Run-file
+   join
+hi
+## Run file ##
+--- expect
+# 이으면 안 되는 것: use ./lorem(시험이 임시 폴더에 만든 파일 — 저장소의 pkg/mods/lorem.elv 가 아니다) · use str(내장 모듈)
+# · //in-temp-dir(Go 시험 코드의 준비 함수) · Run-file · join 부름(절 제목 Runfile · 다른 파일 함수로 잇지 않는다)

@@ -1,0 +1,68 @@
+=== schema/types.graphql
+interface Node {
+  id: ID!
+}
+type User implements Node {
+  id: ID!
+  name: String
+  role: Role
+}
+enum Role {
+  ADMIN
+}
+directive @auth(role: Role) on FIELD_DEFINITION
+=== schema/query.graphql
+type Query {
+  me: User @auth(role: ADMIN)
+  search(filter: SearchFilter): [SearchResult!]! @deprecated
+}
+input SearchFilter {
+  q: String
+}
+union SearchResult = User | Team
+type Team {
+  id: ID!
+}
+=== schema/ext.graphql
+extend type User {
+  team: Team
+}
+=== src/fragments/page.fragment.graphql
+fragment PageFields on PageInfo {
+  endCursor
+}
+=== src/ops/user.fragment.graphql
+fragment UserFields on User {
+  id
+  name
+}
+=== src/ops/me.query.graphql
+#import "./user.fragment.graphql"
+#import "~/fragments/page.fragment.graphql"
+# import 라는 낱말이 든 보통 주석은 가져오기가 아니다
+query Me($role: Role) {
+  me {
+    ...UserFields
+    ...MissingFields
+    ...PageFields
+  }
+}
+=== src/ops/other.query.graphql
+query Me {
+  me {
+    ...User
+  }
+}
+--- expect
+schema/query.graphql 2 schema/types.graphql:4 User call unique-global INFERRED
+schema/query.graphql 2 schema/types.graphql:12 auth call unique-global INFERRED
+schema/query.graphql 8 schema/types.graphql:4 User call unique-global INFERRED
+schema/ext.graphql 1 schema/types.graphql:4 User call unique-global INFERRED
+schema/ext.graphql 2 schema/query.graphql:9 Team call unique-global INFERRED
+src/ops/user.fragment.graphql 1 schema/types.graphql:4 User call unique-global INFERRED
+src/ops/me.query.graphql 1 src/ops/user.fragment.graphql user import import-path
+src/ops/me.query.graphql 2 src/fragments/page.fragment.graphql page import import-path
+src/ops/me.query.graphql 4 schema/types.graphql:9 Role call unique-global INFERRED
+src/ops/me.query.graphql 6 src/ops/user.fragment.graphql:1 UserFields call imported
+src/ops/me.query.graphql 8 src/fragments/page.fragment.graphql:1 PageFields call imported
+# ...MissingFields 는 없는 fragment, ...User 는 fragment 가 아니라 타입 이름 — 줄 없음. String · ID · @deprecated 도 없음

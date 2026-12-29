@@ -1,0 +1,198 @@
+=== Makefile
+include common.mk
+-include $(TOPDIR)/rules.mk
+sinclude missing.mk
+include sub/inner.mk
+include *.mk
+
+CFLAGS += $(COMMON_FLAGS) $(DEEP)
+OBJS := $(SRCS:.c=.o) $(INNER)
+
+all: build lib | outdir
+	$(MAKE) -C sub
+	echo $$(HOME_DIR)
+
+build:
+	$(call helper)
+	$(call helper,x)
+	@echo $(LOCAL) ${COMMON_FLAGS}
+
+LOCAL := 1
+.PHONY: all build
+CXXLINE := $(c++) $(CPPFLAGS) $(VPATH)
+=== common.mk
+include deep.mk
+COMMON_FLAGS ?= -O2
+SRCS = a.c b.c
+HOME_DIR := /root
+define helper
+	@echo $(1)
+endef
+lib:
+	ar rcs lib.a $(OBJS)
+outdir:
+	mkdir -p out
+c++ := g++
+VPATH += src
+CPPFLAGS+= -DX
+=== deep.mk
+DEEP := 1
+=== sub/inner.mk
+INNER != echo x
+=== other/Makefile
+COMMON_FLAGS := -O0
+run: lib
+	echo $(INNER) $(DEEP)
+=== two/Makefile
+include rules2.mk
+all: real hostc multi1 multi2 fakeone text last
+	echo $(EXTRA) $(LIST)
+=== two/rules2.mk
+real: dep
+	echo real
+ifeq ($(B),y)
+  X := 1
+else
+  hostc:
+endif
+multi1 \
+multi2: dep
+EXTRA+= x
+define Outer
+  define Inner/$(1)
+    echo inner
+  endef
+endef
+LIST = $(A) \
+ fakeone faketwo
+  Some description text here.
+last: dep
+=== order/Makefile
+include early.mk
+ifneq ($(shell $(CC) --version),)
+X = 1
+endif
+KEEP := $(EARLYV)
+IMM := $(TOOL) -v
+export PATH := $(TOOLDIR)/bin:$(PATH)
+LAZY = $(TOOL) -x
+SOFT := a
+SOFT += $(TOOL)
+HARD = a
+HARD += $(TOOL)
+FRESH += $(TOOL)
+SHV != echo hi
+SHV += $(TOOL)
+ifeq ($(K),1)
+	TABBED := -DX
+endif
+TABBED += $(TOOL)
+Z := $(DEEPV)
+all: dep $(TOOLDIR)
+	echo $(TOOL)
+include order.mk
+AFTER := $(TOOL)
+Y := $(DEEPV)
+=== order/early.mk
+EARLYV := e
+=== order/order.mk
+include deep.mk
+CC := cc
+TOOL := t
+TOOLDIR := d
+dep:
+	true
+=== order/deep.mk
+DEEPV := 1
+--- expect
+Makefile 1 common.mk common import import-path
+Makefile 4 sub/inner.mk inner import import-path
+Makefile 7 common.mk:2 COMMON_FLAGS call imported
+Makefile 7 deep.mk:1 DEEP call imported
+Makefile 8 common.mk:3 SRCS call imported
+Makefile 8 sub/inner.mk:1 INNER call imported
+Makefile 10 common.mk:8 lib call imported
+Makefile 10 common.mk:10 outdir call imported
+Makefile 15 common.mk:5 helper call imported
+Makefile 17 common.mk:2 COMMON_FLAGS call imported
+Makefile 21 common.mk:12 c++ call imported
+Makefile 21 common.mk:13 VPATH call imported
+common.mk 1 deep.mk deep import import-path
+# + 로 끝나는 진짜 이름(c++ := g++)은 정의로 내고 잇는다. VPATH += 는 문법이 VPATH_assignment 로 따로 준다
+# 못 하는 것: 빈칸 없는 CPPFLAGS+= 는 문법이 이름을 'CPPFLAGS+' 로 줘 정의로 내지 않는다 — 이름 끝 + 를 떼는 읽개 코드(extract.rs)가 있어야 CPPFLAGS 로 잇는다
+? Makefile 21 common.mk:14 CPPFLAGS call imported
+# 못 하는 것: $(call helper,x) — 문법이 첫 인자를 "helper,x" 한 덩이로 준다(쉼표 앞을 자르는 코드가 있어야 한다)
+? Makefile 16 common.mk:5 helper call imported
+# 못 하는 것: -include $(TOPDIR)/… (변수 경로) · include *.mk(와일드카드) — make 는 이것도 넣지만 읽개는 잇지 못한다
+# 이으면 안 되는 것: sinclude missing.mk(없는 파일) · $$(HOME_DIR)(셸 글) · $(LOCAL) · .PHONY(같은 파일)
+# · other/Makefile 은 아무것도 include 하지 않아 lib · INNER · DEEP 를 잇지 않는다
+two/Makefile 1 two/rules2.mk rules2 import import-path
+two/Makefile 2 two/rules2.mk:1 real call imported
+two/Makefile 2 two/rules2.mk:6 hostc call imported
+two/Makefile 2 two/rules2.mk:8 multi1 call imported
+two/Makefile 2 two/rules2.mk:9 multi2 call imported
+# 틀렸던 꼴 — 이으면 안 되는 것: fakeone · text. define 안의 define(11-15 줄)을 문법이 못 읽어 15-19 줄을 줄바꿈을 건너
+# 과녁 목록 하나로 묶는다(이어쓰기 줄의 fakeone · 설명 글의 text). '\' 없이 줄을 넘은 과녁 목록은 정의로 내지 않는다
+# last(19 줄)는 그 묶음의 마지막 과녁이고 제 줄에 혼자 있어 진짜 규칙으로 되찾는다
+two/Makefile 2 two/rules2.mk:19 last call imported
+# 못 하는 것: LIST 도 그 묶음에 들어가 정의가 없다(문법을 고쳐야 함)
+? two/Makefile 3 two/rules2.mk:16 LIST call imported
+# 못 하는 것: 빈칸 없는 EXTRA+= x 는 문법이 이름을 'EXTRA+' 한 낱말로 줘 EXTRA 로 잇지 못한다('EXTRA+' 정의는 내지 않는다). EXTRA += x 는 잇는다
+? two/Makefile 3 two/rules2.mk:10 EXTRA call imported
+# include 줄보다 앞에서 make 가 곧바로 펼치는 변수 쓰기(:= · ifneq · export := · := 로 정한 변수의 += · 규칙 앞 조건)는 그 뒤에 넣는 파일의 정의가
+# 아직 없는 자리다 — 확정으로 이으면 틀린 선이라 짐작(INFERRED)으로 내린다. 나중에 펼치는 자리(= · != 로 정한 변수의 += · 새 변수의 += · 레시피)와
+# include 뒤 · 앞서 넣은 파일의 정의 · 과녁 이름(규칙)은 그대로 확정이다. 19 줄: 탭으로 시작한 TABBED := 는 문법이 레시피 줄로 읽어도 := 로 정한 것이다.
+order/Makefile 1 order/early.mk early import import-path
+order/Makefile 23 order/order.mk order import import-path
+order/order.mk 1 order/deep.mk deep import import-path
+order/Makefile 2 order/order.mk:2 CC call imported INFERRED
+order/Makefile 5 order/early.mk:1 EARLYV call imported EXTRACTED
+order/Makefile 6 order/order.mk:3 TOOL call imported INFERRED
+order/Makefile 7 order/order.mk:4 TOOLDIR call imported INFERRED
+order/Makefile 8 order/order.mk:3 TOOL call imported EXTRACTED
+order/Makefile 10 order/order.mk:3 TOOL call imported INFERRED
+order/Makefile 12 order/order.mk:3 TOOL call imported EXTRACTED
+order/Makefile 13 order/order.mk:3 TOOL call imported EXTRACTED
+order/Makefile 15 order/order.mk:3 TOOL call imported EXTRACTED
+order/Makefile 19 order/order.mk:3 TOOL call imported INFERRED
+order/Makefile 20 order/deep.mk:1 DEEPV call imported INFERRED
+order/Makefile 21 order/order.mk:5 dep call imported EXTRACTED
+order/Makefile 21 order/order.mk:4 TOOLDIR call imported INFERRED
+order/Makefile 22 order/order.mk:3 TOOL call imported EXTRACTED
+order/Makefile 24 order/order.mk:3 TOOL call imported EXTRACTED
+order/Makefile 25 order/deep.mk:1 DEEPV call imported EXTRACTED
+
+# --- 못 읽은 자리(! 로 끝나는 define 이름) 뒤에서 규칙 과녁 하나로 뭉친 define 머리줄 · 규칙을 되찾는다. define 몸의 글(Note:)은 규칙이 아니다
+=== bang/Makefile
+include lib.mk
+all: check Note
+	echo $(PICK) $(CHOOSE)
+=== bang/lib.mk
+define STORE!
+$(foreach x,$1,$(x))
+endef
+
+define PICK
+$(if $1,a,b)
+endef
+
+define CHOOSE
+$(if $2,c,d)
+endef
+
+check:
+	true
+
+define DROP!
+$(foreach x,$1,$(x))
+endef
+
+define HELPTEXT
+Read this first
+Note: read this
+endef
+--- expect
+bang/Makefile 1 bang/lib.mk lib import import-path
+bang/Makefile 2 bang/lib.mk:13 check call imported
+bang/Makefile 3 bang/lib.mk:5 PICK call imported
+bang/Makefile 3 bang/lib.mk:9 CHOOSE call imported

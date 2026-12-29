@@ -1,0 +1,73 @@
+=== src/Shared/Widgets.cs
+namespace App.Shared;
+
+public partial class Card
+{
+}
+
+public class Badge
+{
+}
+=== src/Shared/PageBase.cs
+namespace App.Shared;
+
+public class PageBase
+{
+}
+=== src/Layout/MainLayout.cs
+namespace App.Layout;
+
+public class MainLayout
+{
+}
+=== src/Pages/Index.razor
+@page "/"
+@using App.Shared
+@using App.Layout
+@using System.Text
+@using static App.Shared.Badge
+@using W = App.Shared.Card
+@inherits PageBase
+@layout MainLayout
+
+<Card Title="x" />
+<Badge>hi</Badge>
+<div><Missing /></div>
+<span>mail me at a@b.com</span>
+=== src/Pages/Other.razor
+@page "/other"
+@inherits PageBase<string>
+<Card Title="y" />
+=== src/Shared/Panel.razor
+@namespace App.Shared
+<Card>
+  <ChildContent>body</ChildContent>
+</Card>
+=== src/Web/Pages/Index.cshtml
+@page
+@model IndexModel
+<h1>@Model.Title</h1>
+=== src/Web/Pages/Index.cshtml.cs
+namespace App.Web.Pages;
+
+public class IndexModel
+{
+}
+--- expect
+# @using A.B 는 C# using 처럼 이름공간을 연다. 그 이름공간이 파일 하나뿐이면 가져오기 줄 — 단 @namespace 없는 .razor 가 폴더 이름공간으로
+# 같은 이름공간에 들 수 있어(읽개는 모른다) 짐작(INFERRED)
+src/Pages/Index.razor 3 src/Layout/MainLayout.cs MainLayout import import-module INFERRED
+# App.Shared 는 파일 둘에 걸친 이름공간이라 줄 없이 연다 · System.Text 는 밖 · using static · 별칭 using 은 잡지 않는다
+# 연 이름공간의 클래스 — C# 의 new Repo() 와 같은 짐작(INFERRED)
+src/Pages/Index.razor 7 src/Shared/PageBase.cs PageBase call imported-scope INFERRED
+# App.Layout 은 파일 하나라 그 파일을 가져온 것 — 가져오기가 짐작이라 이것도 짐작
+src/Pages/Index.razor 8 src/Layout/MainLayout.cs MainLayout call imported INFERRED
+src/Pages/Index.razor 10 src/Shared/Widgets.cs Card call imported-scope INFERRED
+src/Pages/Index.razor 11 src/Shared/Widgets.cs Badge call imported-scope INFERRED
+# 저장소에 없는 부품(12줄 Missing) · 글 안의 a@b.com(13줄) — 줄 없음
+# Other.razor 는 @using 이 없다(_Imports.razor 를 물려받는 것은 읽지 않는다) — 이으면 안 된다. PageBase<string> 은 잡지 않는다
+# @namespace App.Shared 는 꾸러미로 잡지 않는다 — 같은 이름공간의 Card 지만 줄을 내지 않는다
+? src/Shared/Panel.razor 2 src/Shared/Widgets.cs Card call same-package INFERRED
+# <ChildContent> 는 부품이 아니라 Card 의 매개변수 자리 — 저장소에 그 이름 클래스가 없어 줄 없음
+# @model IndexModel 은 _ViewImports.cshtml 의 @using · 폴더 이름공간을 읽지 않아 못 잇는다
+? src/Web/Pages/Index.cshtml 2 src/Web/Pages/Index.cshtml.cs IndexModel call same-package

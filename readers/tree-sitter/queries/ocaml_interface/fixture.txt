@@ -1,0 +1,83 @@
+=== lib/store.mli
+type t
+
+val create : unit -> t
+val save : t -> string -> unit
+=== lib/store.ml
+type t = { mutable items : string list }
+
+let create () = { items = [] }
+
+let save t s = t.items <- s :: t.items
+=== lib/sig.mli
+module type S = sig
+  val name : string
+end
+=== lib/cache.mli
+open Store
+open Format
+
+type entry
+
+val warm : t -> unit
+=== lib/plugin.mli
+include Sig.S
+module St = Store
+
+val run : St.t -> unit
+=== lib/app.ml
+let go () = Store.save (Store.create ()) "x"
+--- expect
+# 인터페이스가 기댄 모듈은 그 .ml 로(sig 는 .mli 뿐이라 못 푼다)
+lib/cache.mli 1 lib/store.ml store import import-module
+? lib/plugin.mli 1 lib/sig.mli sig import import-module
+lib/plugin.mli 2 lib/store.ml store import import-module
+# .ml 의 부름은 .mli 선언이 아니라 .ml 몸으로 간다
+lib/app.ml 1 lib/store.ml store import import-path
+lib/app.ml 1 lib/store.ml save call alias
+lib/app.ml 1 lib/store.ml create call alias
+# 못 이어야 하는 것: open Format(표준 라이브러리)
+
+# --- module X : S 처럼 sig 가 아닌 모듈 타입을 단 선언도 모듈 정의로 읽지만, 그 안의 val · type 의 담는 곳이 바뀌어 부름이 달라지지 않는다
+=== lib/shape.mli
+module type Area = sig
+  val area : float -> float
+end
+
+module Circle : Area
+
+val make : float -> float
+=== lib/shape.ml
+module type Area = sig
+  val area : float -> float
+end
+
+module Circle : Area = struct
+  let area r = r *. r
+end
+
+let make r = Circle.area r
+=== lib/use_shape.ml
+let go () = Shape.make 2.0
+--- expect
+lib/use_shape.ml 1 lib/shape.ml shape import import-path
+lib/use_shape.ml 1 lib/shape.ml make call alias
+=== lib/reg.mli
+module type S = sig
+  val name : string
+end
+
+module Inner : sig
+  val get : unit -> int
+end
+
+val create : unit -> int
+=== lib/reg.ml
+let create () = 1
+module Inner = struct let get () = 2 end
+=== lib/use_reg.ml
+let go () = Reg.create ()
+--- expect
+# module Inner : sig … 은 찾기에 모듈로 나열 — 부름은 .ml 몸으로
+lib/use_reg.ml 1 lib/reg.ml reg import import-path
+lib/use_reg.ml 1 lib/reg.ml create call alias

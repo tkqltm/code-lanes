@@ -1,0 +1,307 @@
+# --- 값을 받는 변수는 함수 정의가 아니다: reduce · Array.from · then · map 으로 받은 total · names · done · mapped 는 값이다.
+#     그 이름을 가져다 부르면 가져온 파일까지만 잇고(item-file, 추정) 정의 줄은 없다.
+#     받은 함수를 그대로 돌려주는 감싸개(memo · React.memo · useCallback)로 만든 변수는 함수 정의다(item, 확정, 정의 줄 있음)
+#     Object.assign 은 첫 인자가 함수일 때만(rnd · pick) 함수 정의, 첫 인자가 객체(merged)이거나 둘째 이후 인자가 함수(late)면 값이다. memoize3 처럼 숫자 붙은 memoize 도 감싸개다(m3)
+=== wrapj/vals.js
+export const total = [1, 2].reduce((a, b) => a + b, 0);
+export const names = Array.from([1], () => 'x');
+export const done = fetch('/x').then(() => 1);
+export const mapped = [1].map(function (n) { return n; });
+export const merged = Object.assign({}, { f: () => 1 });
+export const late = Object.assign({}, () => 1);
+=== wrapj/fns.js
+import { memo, useCallback } from 'react';
+import React from 'react';
+export const Card = memo(() => 1);
+export const Row = React.memo(function () { return 2; });
+export const onSave = useCallback(() => 3, []);
+export const rnd = Object.assign(() => 1, { zero: 0 });
+export const pick = Object.assign(function () { return 2; }, { zero: 0 });
+export const m3 = memoize3(() => 3);
+=== wrapj/main.js
+import { total, names, done, mapped, merged, late } from './vals';
+import { Card, Row, onSave, rnd, pick, m3 } from './fns';
+export function run() {
+  total(1);
+  names();
+  done();
+  mapped();
+  Card();
+  Row();
+  onSave();
+}
+export function run2() {
+  merged();
+  late();
+  rnd();
+  pick();
+  m3();
+}
+--- expect
+wrapj/main.js 1 wrapj/vals.js vals import import-path
+wrapj/main.js 2 wrapj/fns.js fns import import-path
+wrapj/main.js 8 wrapj/fns.js:3 Card call item EXTRACTED
+wrapj/main.js 9 wrapj/fns.js:4 Row call item EXTRACTED
+wrapj/main.js 10 wrapj/fns.js:5 onSave call item EXTRACTED
+wrapj/main.js 4 wrapj/vals.js:- total call item-file INFERRED
+wrapj/main.js 5 wrapj/vals.js:- names call item-file INFERRED
+wrapj/main.js 6 wrapj/vals.js:- done call item-file INFERRED
+wrapj/main.js 7 wrapj/vals.js:- mapped call item-file INFERRED
+wrapj/main.js 13 wrapj/vals.js:- merged call item-file INFERRED
+wrapj/main.js 14 wrapj/vals.js:- late call item-file INFERRED
+wrapj/main.js 15 wrapj/fns.js:6 rnd call item EXTRACTED
+wrapj/main.js 16 wrapj/fns.js:7 pick call item EXTRACTED
+wrapj/main.js 17 wrapj/fns.js:8 m3 call item EXTRACTED
+
+# --- 받는 쪽이 언어 · 브라우저에 든 값이면 저장소의 같은 이름 메서드로 잇지 않는다(lang.json builtin_types · builtin_values). 여러 함수에 걸쳐 넣는 변수(new_assign_wide)와 필드(field_types)는 짐작
+=== src/cart/basket.js
+export class Basket {
+  push(item) {}
+  get(id) {}
+  test(rule) {}
+  log(line) {}
+  seal() {}
+}
+=== src/cart/desk.js
+import { Basket } from './basket.js';
+
+export class Desk {
+  constructor() {
+    this.basket = new Basket();
+    this.seen = new Map();
+    this.lazy = null;
+    this.mixed = new Basket();
+  }
+  open() {
+    this.lazy = new Basket();
+    this.mixed = load();
+    this.basket.get(1);
+    this.lazy.get(2);
+    this.seen.get(3);
+    this.mixed.get(4);
+  }
+}
+=== src/cart/desk.test.js
+import { Basket } from './basket.js';
+
+let basket;
+let other;
+beforeEach(() => {
+  basket = new Basket();
+  other = new Basket();
+});
+
+it('adds', () => {
+  const rows = [];
+  const names = new Map();
+  rows.push(1);
+  names.get('a');
+  /a+/.test('b');
+  console.log('c');
+  basket.push(2);
+  other = make();
+  other.push(3);
+});
+=== src/cart/shown.js
+export function shown(console) {
+  return console.log('d');
+}
+--- expect
+src/cart/desk.js 1 src/cart/basket.js basket import import-path EXTRACTED
+src/cart/desk.js 5 src/cart/basket.js:1 Basket call item EXTRACTED
+src/cart/desk.js 8 src/cart/basket.js:1 Basket call item EXTRACTED
+src/cart/desk.js 11 src/cart/basket.js:1 Basket call item EXTRACTED
+# this.basket 에는 new Basket 만, this.lazy 에는 null 과 new Basket 만 넣는다. this.seen 은 Map 이라 줄이 없다(15)
+src/cart/desk.js 13 src/cart/basket.js:3 get call field-type INFERRED
+src/cart/desk.js 14 src/cart/basket.js:3 get call field-type-none INFERRED
+# 필드 타입으로 보면 안 되는 것: this.mixed 에는 모르는 값(load())도 넣는다
+src/cart/desk.js 16 src/cart/basket.js:3 get call unique-method INFERRED
+src/cart/desk.test.js 1 src/cart/basket.js basket import import-path EXTRACTED
+src/cart/desk.test.js 6 src/cart/basket.js:1 Basket call item EXTRACTED
+src/cart/desk.test.js 7 src/cart/basket.js:1 Basket call item EXTRACTED
+# rows.push(배열) · names.get(Map) · /a+/.test · console.log 는 줄이 없다. basket 은 beforeEach 에서 new Basket 만 넣는다
+src/cart/desk.test.js 17 src/cart/basket.js:2 push call new-assign-wide INFERRED
+# 만든 값으로 보면 안 되는 것: other 에는 make() 의 값도 넣는다
+src/cart/desk.test.js 19 src/cart/basket.js:2 push call unique-method INFERRED
+# 전역 console 이 아니라 매개변수다 — 짐작을 그대로 둔다
+src/cart/shown.js 2 src/cart/basket.js:5 log call unique-method INFERRED
+
+# --- 선언(.d.ts)은 도는 코드가 아니다: 가져오기는 옆의 .js 로 가고, 가져오지도 않은 선언에 이름만 맞은 부름은 확정하지 않는다(짐작)
+=== decl/types.d.ts
+declare module 'store' {
+  namespace Types { class Id {} }
+}
+=== decl/lib/id.js
+export function parse(s) {
+  return s;
+}
+=== decl/lib/id.d.ts
+export declare function parse(s: string): string;
+=== decl/lib/only.d.ts
+export declare function told(): void;
+=== decl/use.js
+import { parse } from './lib/id';
+import { told } from './lib/only';
+import { store } from './boot';
+new store.Types.Id();
+parse('x');
+told();
+--- expect
+decl/use.js 1 decl/lib/id.js id import import-path EXTRACTED
+decl/use.js 2 decl/lib/only.d.ts only import import-path EXTRACTED
+decl/use.js 4 decl/types.d.ts:2 Id call qualified-chain INFERRED
+decl/use.js 5 decl/lib/id.js:1 parse call item EXTRACTED
+decl/use.js 6 decl/lib/only.d.ts told call item-file INFERRED
+
+# --- 폴더를 적지 않은 이름(util · redux)은 꾸러미다: 옆에 같은 이름의 파일이 있어도 그 파일이 아니다. `.` · `..` 은 쓴 파일 폴더의 index 다
+=== bare/util.js
+export function inspect() {}
+=== bare/index.js
+export function outer() {}
+=== bare/deep/index.js
+export function inner() {}
+=== bare/deep/redux.jsx
+export function createStore() {}
+=== bare/deep/use.jsx
+import { createStore } from 'redux';
+import { inner } from '.';
+import { outer } from '..';
+import { inspect } from '../util';
+createStore();
+inner();
+outer();
+inspect();
+=== bare/late.js
+export function show(doc) {
+  return require('util').inspect(doc);
+}
+--- expect
+bare/deep/use.jsx 2 bare/deep/index.js index import import-path EXTRACTED
+bare/deep/use.jsx 3 bare/index.js index import import-path EXTRACTED
+bare/deep/use.jsx 4 bare/util.js util import import-path EXTRACTED
+bare/deep/use.jsx 6 bare/deep/index.js:1 inner call item EXTRACTED
+bare/deep/use.jsx 7 bare/index.js:1 outer call item EXTRACTED
+bare/deep/use.jsx 8 bare/util.js:1 inspect call item EXTRACTED
+
+# --- 받는 쪽 이름이 어떤 객체 · 클래스의 이름과 같다는 것만으로는 확정하지 않는다(lang.json qual_proof). 가져온 이름이 그 파일에 닿거나 저장소가 전역에 내놓은 이름일 때만
+=== recv/shop.js
+export const Shop = { open() {} };
+export class Till { static ring() {} }
+export const Depot = { fetchAll() {} };
+=== recv/barrel.js
+export * from './shop';
+=== recv/cjs/hall.js
+class Hall { static enter() {} }
+module.exports = Hall;
+=== recv/cjs/index.js
+module.exports = { Hall: require('./hall') };
+=== recv/shop.test.js
+const Gate = { pass() {} };
+const crates = { unpack() {} };
+globalThis.Lamp = { shine() {} };
+const Lamp = { shine() {} };
+=== recv/use.js
+import { Shop } from './shop';
+import { Till } from './barrel';
+import { Gate } from 'gates';
+import { Hall } from './cjs';
+import { Depot } from './shop';
+export function direct() {
+  Shop.open();
+  Till.ring();
+  Hall.enter();
+}
+export function shadow(Shop, Crate) {
+  Shop.open();
+  Gate.pass();
+}
+export const arrow = (Shop) => Shop.open();
+export function other(res, first = Depot) {
+  res.crates.unpack();
+  Lamp.shine();
+  return Depot.fetchAll();
+}
+export class Desk {
+  run() { this.crates.unpack(); }
+}
+=== recv/env/kit.js
+const kit = { ...require('./kit.common') };
+module.exports = kit;
+=== recv/env/kit.common.js
+const kit = { sharpen() {} };
+module.exports = kit;
+=== recv/env/boot.js
+window.kit = require('./kit');
+=== recv/env/plain.js
+var Plain = { draw: function () {} };
+=== recv/env/page.js
+kit.sharpen();
+Plain.draw();
+--- expect
+recv/barrel.js 1 recv/shop.js shop import import-path EXTRACTED
+recv/use.js 1 recv/shop.js shop import import-path EXTRACTED
+recv/use.js 2 recv/barrel.js barrel import import-path EXTRACTED
+recv/use.js 4 recv/cjs/index.js index import import-path EXTRACTED
+recv/use.js 5 recv/shop.js shop import import-path EXTRACTED
+recv/use.js 7 recv/shop.js:1 open call qualified EXTRACTED
+# 다시 내보낸 이름 · `{ Hall: require('./hall') }` 로 내놓은 이름도 닿는다
+recv/use.js 8 recv/shop.js:2 ring call qualified EXTRACTED
+recv/use.js 9 recv/cjs/hall.js:1 enter call qualified EXTRACTED
+# 매개변수가 가렸다 · 저장소 밖에서 가져왔다
+recv/use.js 12 recv/shop.js:1 open call qualified-var INFERRED
+recv/use.js 13 recv/shop.test.js:1 pass call qualified-var INFERRED
+recv/use.js 15 recv/shop.js:1 open call qualified-var INFERRED
+# 값을 거친다 · 시험 파일이 내놓은 전역은 시험 밖에서 근거가 아니다 · 기본값으로 쓴 이름은 가린 것이 아니다
+recv/use.js 17 recv/shop.test.js:2 unpack call qualified-chain INFERRED
+recv/use.js 18 recv/shop.test.js:4 shine call qualified-var INFERRED
+recv/use.js 19 recv/shop.js:3 fetchAll call qualified EXTRACTED
+recv/use.js 22 recv/shop.test.js:2 unpack call qualified-chain INFERRED
+# 전역에 내놓은 이름(window.kit)과 모듈이 아닌 스크립트의 맨 위 이름
+recv/env/page.js 1 recv/env/kit.common.js:1 sharpen call qualified EXTRACTED
+recv/env/page.js 2 recv/env/plain.js:1 draw call qualified EXTRACTED
+
+# --- this 는 부름이 클래스 몸에 곧바로 있을 때만 그 클래스의 것이다(lang.json self_scoped): function · 객체의 메서드 안, 어느 클래스에도 안 든 자리는 짐작
+=== self/env.js
+export class Base { fail(x) {} }
+=== self/use.js
+import { Base } from './env';
+it('q', () => {
+  const p = { options() { this.fail('t'); } };
+});
+class Sub extends Base {
+  own() { this.fail('1'); }
+  arrow() { [1].map(() => this.fail('2')); }
+  plain() { [1].map(function () { this.fail('3'); }); }
+  literal() { return { x() { this.fail('4'); } }; }
+  field = () => { this.fail('5'); };
+}
+function loose() { this.fail('6'); }
+--- expect
+self/use.js 1 self/env.js env import import-path EXTRACTED
+self/use.js 3 self/env.js:1 fail call inherited INFERRED
+self/use.js 6 self/env.js:1 fail call inherited EXTRACTED
+self/use.js 7 self/env.js:1 fail call inherited EXTRACTED
+self/use.js 8 self/env.js:1 fail call inherited INFERRED
+self/use.js 9 self/env.js:1 fail call inherited INFERRED
+self/use.js 10 self/env.js:1 fail call inherited EXTRACTED
+self/use.js 12 self/env.js:1 fail call inherited INFERRED
+
+# --- 선언 파일 안의 가져오기와 타입만 가져오는 문장은 타입을 바란다: 옆에 .js 가 있어도 .d.ts 로 간다. 도는 코드의 가져오기는 .js 로
+=== told/src/index.js
+export function render() {}
+=== told/src/index.d.ts
+export interface VNode { type: string }
+export declare function render(): void;
+=== told/hooks/index.d.ts
+import { VNode } from '../src/index';
+import { render } from '../src';
+=== told/hooks/run.ts
+import { render } from '../src/index';
+import type { VNode } from '../src/index';
+import type * as all from '../src';
+--- expect
+told/hooks/index.d.ts 1 told/src/index.d.ts index import import-path EXTRACTED
+told/hooks/index.d.ts 2 told/src/index.d.ts index import import-path EXTRACTED
+told/hooks/run.ts 1 told/src/index.js index import import-path EXTRACTED
+told/hooks/run.ts 2 told/src/index.d.ts * use import-path EXTRACTED
+told/hooks/run.ts 3 told/src/index.d.ts * use import-path EXTRACTED

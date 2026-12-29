@@ -1,0 +1,62 @@
+=== lib/configure.ac
+AC_INIT([lib], [1.0])
+AC_CONFIG_SRCDIR([src/main.c])
+m4_include([m4/local.m4])
+sinclude(../config/acx.m4)
+m4_include([frag/plugin.ac])
+m4_include([missing.m4])
+m4_include([$srcdir/m4/local.m4])
+AC_CONFIG_SUBDIRS([sub])
+AC_CONFIG_SUBDIRS([sub other])
+dnl m4_include([m4/local.m4])
+echo "m4_include([m4/local.m4])"
+AC_DEFUN([LIB_CHECK], [
+  AC_MSG_CHECKING([x])
+])
+m4_define([LIB_VAR], [value])
+AC_DEFINE([HAVE_FOO], [1], [Define if foo])
+AC_DEFINE_UNQUOTED(HAVE_BAR, $bar)
+AC_SUBST([FOO_LIBS])
+AM_CONDITIONAL([USE_FOO], [test x = y])
+AC_DEFINE([HAVE_]m4_toupper([$1]), 1)
+AC_CONFIG_FILES([Makefile])
+AS_IF([test x = y], [
+  m4_include([frag/indent.ac])])
+AS_IF([test x = y],
+  m4_include([frag/indent2.ac]))
+AC_OUTPUT
+=== lib/src/main.c
+int main(void) { return 0; }
+=== lib/m4/local.m4
+AC_DEFUN([LOCAL_CHECK], [:])
+=== config/acx.m4
+AC_DEFUN([ACX_CHECK], [:])
+=== lib/frag/plugin.ac
+AC_DEFINE([HAVE_PLUGIN], [1])
+=== lib/frag/indent.ac
+AC_DEFINE([HAVE_INDENT], [1])
+=== lib/frag/indent2.ac
+AC_DEFINE([HAVE_INDENT2], [1])
+=== lib/sub/configure.ac
+AC_INIT([sub], [1.0])
+AC_OUTPUT
+=== other/configure.in
+AC_INIT([other], [1.0])
+m4_include([local.m4])
+AC_CONFIG_SRCDIR([main.c])
+AC_OUTPUT
+--- expect
+lib/configure.ac 2 lib/src/main.c main import import-path
+lib/configure.ac 3 lib/m4/local.m4 local import import-path
+lib/configure.ac 4 config/acx.m4 acx import import-path
+lib/configure.ac 5 lib/frag/plugin.ac plugin import import-path
+lib/configure.ac 8 lib/sub/configure.ac configure import import-path
+# 다른 매크로의 따옴표 인자 안에서 들여 쓴 부름(문법이 이름 마디에 앞 공백을 넣는다)
+lib/configure.ac 23 lib/frag/indent.ac indent import import-path
+# 못 하는 것: 쉼표 뒤 줄을 바꿔 들여 쓴 가져오기 — 문법이 이름 마디에 줄바꿈을 넣어 부름이 한 줄 앞(24)에서 시작해 줄 번호가 틀리므로 잇지 않는다
+? lib/configure.ac 25 lib/frag/indent2.ac indent2 import import-path
+# 못 하는 것: AC_CONFIG_SUBDIRS([sub other]) 처럼 폴더 여럿 — 문법이 한 덩이 글로 줘 나눌 수 없다
+? lib/configure.ac 9 lib/sub/configure.ac configure import import-path
+# 이으면 안 되는 것: 없는 파일(missing.m4) · $srcdir 가 든 경로 · dnl 주석 속 · 셸 글(echo "…") 속 m4_include
+# · other/configure.in 의 local.m4 · main.c 는 그 폴더에 없다(lib/m4/local.m4 · lib/src/main.c 로 꼬리 찾기를 하지 않는다)
+# · AC_CONFIG_FILES([Makefile]) 은 Makefile.in(automake 가 만드는 파일)을 가리켜 잇지 않는다

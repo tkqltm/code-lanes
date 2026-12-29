@@ -1,0 +1,10 @@
+{
+  "grammar": "soql",
+  "exts": [".soql"],
+  "scope": "file",
+  "path": {
+    "exts": [".object-meta.xml", ".object"],
+    "suffix": true
+  },
+  "note": "SOQL(.soql) 파일은 이름 없는 질의 하나라 정의 · 가져오기 · 부름이 없다. FROM 에 적은 객체 이름(맨 위 질의 · 별칭 붙은 것 · WHERE 의 반쪽 잇기 하위 질의 · TYPEOF 의 WHEN 뒤 이름)을 그 객체의 메타데이터 파일(SFDX objects/X/X.object-meta.xml · 옛 꼴 objects/X.object)로 잇는다 — 저장소에 꼬리가 같은 파일이 있을 때만(import-suffix, 짐작). SELECT 목록 하위 질의의 FROM(Contacts · Line_Items__r)은 자식 관계 이름이라 잇지 않는다. 점 이름(Account.Contacts)과 __r 로 끝나는 이름도 뺀다. 못 하는 것: 필드 이름(Name · Price__c)을 objects/X/fields/F.field-meta.xml 로 잇기(객체 이름과 필드 이름 두 글을 이어 경로를 만들어야 해 코드가 필요하다). SOQL 은 큰 · 작은 글자를 가리지 않지만 경로 꼬리 찾기는 가려서 FROM merchandise__c · Employee__C 는 Merchandise__c · Employee__c 파일로 못 잇는다. 표준 객체(Account · Contact)는 저장소에 메타데이터 파일이 없으면 줄이 없다. Apex 안의 [SELECT …] 는 apex 몫이라 여기서 읽지 않는다. 문법은 파일 하나에 질의 하나만 받는다 — 끝의 ; · 질의 둘 · 질의 뒤 // 주석은 못 읽은 자리가 된다. 표본(12-14): tree-sitter-sfapex(06b8d2dc) 의 .soql 29 개 가운데 못 읽은 파일 5(끝 ; 2 · 질의 둘 1 · 질의 뒤 주석 1 · 빈 FROM 1). 잡은 FROM 자리 33 개를 에이전트가 소스와 맞춰 보아 33 개 모두 객체 이름(관계 이름 0). 표본에 객체 메타데이터 파일이 없어 그은 줄은 0 — 줄 손검사는 못 했고 시험 자료로만 확인해서 등급은 짐작(INFERRED) 그대로다."
+}

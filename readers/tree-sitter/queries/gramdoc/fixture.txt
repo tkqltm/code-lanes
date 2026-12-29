@@ -1,0 +1,28 @@
+=== schema/person.gramdoc
+/**
+ * Person
+ *
+ * A human individual.
+ *
+ * @label Person The kind of thing this describes.
+ * @property name "nom": The full name. (@aliases: "anon")
+ * @property born
+ *   Year of birth.
+ */
+=== schema/draft.gramdoc
+/**
+ * Draft
+ *
+ * @alias Person
+ * @deprecated Use Person instead.
+ * @see-also Person
+ * @reference https://schema.org/Person A comparable definition.
+ * @property name The draft name.
+ */
+=== schema/account.gramdoc
+/** The login name, unique across accounts. */
+--- expect
+# gramdoc 은 정의만 읽는다(T1). 주석 사이에는 가져오기도 부름도 없다 — 지도 선이 나오면 틀림이다
+# draft.gramdoc 의 @alias Person · 설명 글 "Use Person instead." · @see-also Person 은 person.gramdoc 의 Person 을 가리키는 것처럼 보여도 줄 없음
+# @reference https://schema.org/Person 은 저장소 밖 주소다 — 줄 없음
+# 두 파일의 같은 속성 이름 name 은 서로 다른 요소의 속성이다 — 줄 없음

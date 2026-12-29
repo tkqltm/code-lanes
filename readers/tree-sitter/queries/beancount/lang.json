@@ -1,0 +1,20 @@
+{
+  "grammar": "beancount",
+  "exts": [
+    ".beancount",
+    ".bean"
+  ],
+  "seps": [
+    "::"
+  ],
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "any",
+    "exts": [
+      ""
+    ]
+  },
+  "note": "open 한 계정과 commodity 의 상품을 정의로 두고, 분개 · balance · pad · note · document · custom · price 자리에 쓴 이름을 그 정의에 잇는다. include 는 쓴 파일 폴더에서 파일로 풀고, 넣은 파일이 또 넣은 것까지 따라간다(그 길로 닿으면 imported). 닿지 않으면 이름이 저장소에 하나일 때만 추정(unique-global), 장부 여럿이 같은 계정을 열면 후보로만 낸다. 못 하는 것: 글롭 include(*.beancount) · plugin · 분개 줄의 통화 이름(통화 가리킴은 open · price 자리만 읽는다). 표본 4곳(12-14)에서 문법이 못 읽은(ERROR) 파일 4/51 — {{…}} 빈칸을 둔 뼈대 파일과 일부러 틀리게 쓴 장부."
+}

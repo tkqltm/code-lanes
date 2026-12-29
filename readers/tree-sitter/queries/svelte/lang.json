@@ -1,0 +1,26 @@
+{
+  "grammar": "svelte",
+  "family": "js",
+  "exts": [
+    ".svelte"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "file",
+  "page_lang": "typescript",
+  "page_sigil": "$",
+  "page_runes": [
+    "$state",
+    "$derived",
+    "$effect",
+    "$props",
+    "$bindable",
+    "$inspect",
+    "$host"
+  ],
+  "page_scripts": [
+    "raw_text"
+  ],
+  "note": "<script> 몸을 lang 에 따라 typescript(lang=\"ts\") · javascript(그 밖, context=\"module\" 포함)로 읽어 import · 부름을 그 풀이로 잇는다(.svelte 를 가져오는 쪽도 같음 — 부품은 파일 전체가 정의라 new App() 같은 부름은 파일로만 간다). 마크업의 부품 태그와 식은 <script> 가 가져온 이름을 빌려 하나의 글로 읽는다(src/markup.rs — 자리는 그대로 두고 나머지를 빈칸으로). 가져온 부품은 방식 component(그 파일까지, 확정)로 가고, 가져오지 않은 태그는 줄을 내지 않는다. <Button /> · <Ui.Root /> · { } · 블록 머리({#if} · {#each}) · 속성의 식을 읽는다. {#each … as x} · {#snippet row(x)} · {:then x} · let:x 가 묶는 이름은 가져온 이름으로 치지 않는다(@page.bound). 못 하는 것: $lib · $app 같은 SvelteKit 별칭도 밖으로 본다."
+}

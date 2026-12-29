@@ -1,0 +1,56 @@
+=== dune-project
+(lang dune 3.0)
+(name acme)
+(package
+ (name acme)
+ (depends ocaml))
+=== src/core/dune
+(library
+ (name acme_core)
+ (public_name acme.core)
+ (modules core util)
+ (libraries unix))
+=== src/rpc/dune
+(library
+ (name acme_rpc)
+ (libraries
+  acme.core
+  (re_export acme_core)))
+=== bin/dune
+(executable
+ (name main)
+ (modules main tool)
+ (libraries acme_rpc acme_core tool fmtlib))
+(include dune.inc)
+=== bin/dune.inc
+(rule (targets gen.ml) (action (run touch gen.ml)))
+=== tools/dune
+(executables (names tool other))
+=== a/fmt/dune
+(library (name fmtlib))
+=== b/fmt/dune
+(library (name fmtlib))
+=== a/app/dune
+(test (name t) (libraries fmtlib))
+=== a/legacy/dune
+(include missing.inc)
+=== ppx/dune
+(library (name my_ppx) (kind ppx_rewriter))
+=== lib/dune
+(library
+ (name l)
+ (preprocess (pps -flag my_ppx ppx_deriving.show -- -pp ./rewrite.sh)))
+=== lib/rewrite.sh
+cat "$1"
+--- expect
+lib/dune 3 ppx/dune dune import import-module
+src/rpc/dune 4 src/core/dune dune import import-module
+src/rpc/dune 5 src/core/dune dune import import-module
+bin/dune 4 src/rpc/dune dune import import-module
+bin/dune 4 src/core/dune dune import import-module
+bin/dune 5 bin/dune.inc dune import import-path
+# 같은 이름 라이브러리가 두 곳(a/fmt · b/fmt)이면 쓴 파일과 앞 폴더가 더 길게 같은 a/fmt 로
+a/app/dune 1 a/fmt/dune dune import import-module
+# 이으면 안 되는 것: unix(저장소 밖 라이브러리) · (libraries … tool)(tool 은 실행 파일이지 라이브러리가 아니다)
+# · bin/dune 의 fmtlib(a/fmt · b/fmt 가 bin 과 똑같이 멀어 하나를 못 고른다) · (modules core util)(모듈 이름) · missing.inc(없는 파일)
+# · (pps -flag … -- -pp ./rewrite.sh) 의 깃발과 -- 뒤 경로, ppx_deriving.show(저장소 밖)

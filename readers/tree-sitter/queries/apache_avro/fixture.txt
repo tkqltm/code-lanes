@@ -1,0 +1,92 @@
+=== idl/common/money.avdl
+@namespace("acme")
+protocol Common {
+  /** 돈 */
+  record Money {
+    string currency;
+    long units;
+  }
+
+  enum Currency {
+    KRW, USD
+  } = KRW;
+
+  @namespace("acme") fixed Hash(16);
+}
+=== idl/common/errors.avdl
+@namespace("acme") protocol Errors {
+  error NotFound {
+    string message;
+  }
+}
+=== idl/shop/order.avdl
+@namespace("acme")
+protocol Shop {
+  import idl "../common/money.avdl";
+  import idl "../common/errors.avdl";
+  import schema "item.avsc";
+
+  record Order {
+    string id;
+    Money total;
+    union { null, Hash } hash = null;
+    array<Line> lines;
+    map<Money>? extra;
+  }
+
+  record Line {
+    Currency currency;
+    Audit audit;
+  }
+
+  Order getOrder(string id) throws NotFound;
+  void put(Order order, Money price) oneway;
+}
+=== idl/shop/item.avsc
+{"type": "record", "name": "Item", "fields": []}
+=== idl/audit/audit.avdl
+@namespace("acme") protocol AuditLog {
+  record Audit {
+    string who;
+  }
+}
+=== idl/report/report.avdl
+namespace acme;
+schema Report;
+
+import idl "summary.avdl";
+
+record Report {
+  Summary summary;
+  Money total;
+}
+=== idl/report/summary.avdl
+@namespace("acme") protocol Summary {
+  import idl "../common/money.avdl";
+  record Summary {
+    long count;
+  }
+}
+--- expect
+# 파일 모두 같은 이름공간(acme)이다 — 컴파일러는 짧은 이름을 쓴 파일의 이름공간에서만 찾으므로, 다르면 아래 타입 줄은 '정의 없음' 이 된다
+# import idl 경로는 쓴 파일 폴더에서 푼다
+idl/shop/order.avdl 3 idl/common/money.avdl money import import-path
+idl/shop/order.avdl 4 idl/common/errors.avdl errors import import-path
+idl/shop/order.avdl 5 idl/shop/item.avsc item import import-path
+# 필드 · union · map 값 · 매개변수 · 돌려주는 값 · throws 의 타입 이름은 가져온 파일에서 찾는다
+idl/shop/order.avdl 9 idl/common/money.avdl:4 Money call imported
+# Hash 는 앞에 annotation 이 붙은 fixed — 문법은 메시지로 읽지만 type 정의로 잡아야 이어진다
+idl/shop/order.avdl 10 idl/common/money.avdl:13 Hash call imported
+# Line(11줄) · Order(20 · 21줄)는 같은 파일 — 줄 없음
+idl/shop/order.avdl 12 idl/common/money.avdl:4 Money call imported
+idl/shop/order.avdl 16 idl/common/money.avdl:9 Currency call imported
+# Audit(17줄)은 가져오지 않은 파일에만 있다 — 줄 없음
+idl/shop/order.avdl 20 idl/common/errors.avdl:2 NotFound call imported
+idl/shop/order.avdl 21 idl/common/money.avdl:4 Money call imported
+# Item 은 .avsc(JSON) 안 이름이라 읽지 않는다
+idl/report/report.avdl 4 idl/report/summary.avdl summary import import-path
+# schema Report(2줄)는 같은 파일 record
+idl/report/report.avdl 7 idl/report/summary.avdl:3 Summary call imported
+# Money 는 summary.avdl 이 가져온 파일에 있다 — Avro 는 가져온 파일이 가져온 이름도 보인다
+idl/report/report.avdl 8 idl/common/money.avdl:4 Money call imported
+idl/report/summary.avdl 2 idl/common/money.avdl money import import-path

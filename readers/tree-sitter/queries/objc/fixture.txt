@@ -1,0 +1,265 @@
+=== Sources/Store/Item.h
+#import <Foundation/Foundation.h>
+
+@interface Item : NSObject
++ (NSString *)fmt:(NSString *)s;
+- (void)touch;
+@end
+=== Sources/Store/Item.m
+#import "Item.h"
+
+@implementation Item
++ (NSString *)fmt:(NSString *)s {
+  return [s lowercaseString];
+}
+- (void)touch {
+}
+@end
+=== Sources/Store/Repo.h
+#import <Foundation/Foundation.h>
+#import "Item.h"
+
+@interface Repo : NSObject
+- (Item *)get:(NSString *)ident;
+- (void)save:(Item *)item force:(BOOL)force;
+@end
+=== Sources/Store/Repo.m
+#import "Repo.h"
+
+@implementation Repo
+- (Item *)get:(NSString *)ident {
+  return [Item new];
+}
+- (void)save:(Item *)item force:(BOOL)force {
+  [item touch];
+}
+@end
+=== Sources/App/util.h
+void log_line(const char *s);
+=== Sources/App/util.c
+#include "util.h"
+void log_line(const char *s) {}
+=== Sources/App/Handler.m
+#import "Repo.h"
+#import "util.h"
+
+@interface Handler : NSObject
+@property (nonatomic, strong) Repo *repo;
+@end
+
+@implementation Handler
+- (void)handle:(NSString *)ident {
+  Item *it = [self.repo get:ident];
+  [it touch];
+  [Item fmt:ident];
+  [self.repo save:it force:YES];
+  [self log:ident];
+  NSLog(@"%@", ident);
+  log_line("x");
+}
+- (void)log:(NSString *)s {
+}
+@end
+=== Sources/App/Cart.h
+#import <Foundation/Foundation.h>
+#import "Repo.h"
+#import "Item.h"
+@interface Cart : Item
+@property (nonatomic, strong) Repo *store;
+- (void)run;
+@end
+=== Sources/App/Cart.m
+#import "Cart.h"
+
+@implementation Cart
+- (void)run {
+  [self.store save:nil force:NO];
+  [self touch];
+}
+@end
+--- expect
+Sources/Store/Item.m 1 Sources/Store/Item.h Item import import-path
+Sources/Store/Repo.h 2 Sources/Store/Item.h Item import import-path
+Sources/Store/Repo.m 1 Sources/Store/Repo.h Repo import import-path
+Sources/App/util.c 1 Sources/App/util.h util import import-path
+# Xcode 머리 파일 찾기처럼 — 다른 폴더의 Repo.h 는 경로 꼬리로
+Sources/App/Handler.m 1 Sources/Store/Repo.h Repo import import-suffix
+Sources/App/Handler.m 2 Sources/App/util.h util import import-path
+# [Item new] = Item 만들기(Repo.h 가 넣은 Item.h)
+Sources/Store/Repo.m 5 Sources/Store/Item.h Item call imported
+# 매개변수 (Item *)item 의 메서드 — 선언(Item.h)이 아니라 몸(Item.m)
+Sources/Store/Repo.m 8 Sources/Store/Item.m touch call typed-var
+# self.repo 는 이 파일 @property Repo *repo
+Sources/App/Handler.m 10 Sources/Store/Repo.m get call typed-var
+Sources/App/Handler.m 11 Sources/Store/Item.m touch call typed-var
+Sources/App/Handler.m 12 Sources/Store/Item.m fmt call qualified
+Sources/App/Handler.m 13 Sources/Store/Repo.m save call typed-var
+# [self log:] 는 이 파일 메서드, NSLog 는 Foundation — 줄 없음. C 함수는 util.h 원형 → util.c
+Sources/App/Handler.m 16 Sources/App/util.c log_line call imported
+# self.store 는 같은 줄기 머리 파일 Cart.h 의 @property Repo *store(header_vars)
+Sources/App/Cart.h 2 Sources/Store/Repo.h Repo import import-suffix
+Sources/App/Cart.m 1 Sources/App/Cart.h Cart import import-path
+Sources/App/Cart.m 5 Sources/Store/Repo.m save call typed-var
+# [self touch] — Cart 의 부모 Item 은 머리 파일 @interface 에 적혀 있다(owner_parents)
+Sources/App/Cart.h 3 Sources/Store/Item.h Item import import-suffix
+Sources/App/Cart.m 6 Sources/Store/Item.m touch call inherited
+=== Sources/Ship/Courier.h
+#import <Foundation/Foundation.h>
+@interface Courier : NSObject
+- (void)pickUp:(NSString *)box;
+- (void)dropOff:(NSString *)box;
+@end
+=== Sources/Ship/Courier.m
+#import "Courier.h"
+@interface Courier ()
+@property (nonatomic, strong) NSDate *leftAt SHIP_AVAILABLE(ios(10), macosx(10.12));
+@property (nonatomic, copy) NSString *route;
+@end
+
+@implementation Courier
+- (void)pickUp:(NSString *)box {
+  self.route = box;
+}
+- (void)dropOff:(NSString *)box {
+  self.route = nil;
+}
+@end
+=== Sources/Ship/plan.m
+#import "Courier.h"
+#import "Repo.h"
+
+void plan_day(Repo *shelf, NSMutableData *log, NSArray *boxes) {
+  [shelf save:nil force:NO];
+  [log save:nil force:NO];
+  for (Item *box in boxes) { [box touch]; }
+  for (NSString *name in boxes) { [name touch]; }
+}
+void label_all(NSString *name, NSMutableString *line, NSData *raw) {
+  [name shortLabel];
+  [line shortLabel];
+  [raw packed];
+}
+void send_out(id anyone) {
+  [anyone dropOff:@"a"];
+}
+=== Sources/Ship/NSString+Label.m
+#import <Foundation/Foundation.h>
+@implementation NSString (Label)
+- (NSString *)shortLabel {
+  return self;
+}
+@end
+@implementation NSData (Label)
+- (NSString *)shortLabel {
+  return nil;
+}
+@end
+=== Sources/Ship/NSData+Pack.m
+#import <Foundation/Foundation.h>
+@implementation NSData (Pack)
+- (NSData *)packed {
+  return self;
+}
+- (NSString *)shortLabel {
+  return nil;
+}
+@end
+--- expect
+Sources/Ship/Courier.m 1 Sources/Ship/Courier.h Courier import import-path
+Sources/Ship/plan.m 1 Sources/Ship/Courier.h Courier import import-path
+Sources/Ship/plan.m 2 Sources/Store/Repo.h Repo import import-suffix
+# C 함수 매개변수 Repo *shelf 의 타입으로 — 저장소 밖 타입(NSMutableData *log)의 save 는 잇지 않는다
+Sources/Ship/plan.m 5 Sources/Store/Repo.m save call typed-var
+# for (Item *box in …) 의 box 는 Item, NSString *name 의 touch 는 잇지 않는다
+Sources/Ship/plan.m 7 Sources/Store/Item.m touch call typed-var
+# 속성 뒤 매크로 때문에 몸을 못 읽은 파일에서도 메서드 머리와 `{` 가 남으면 정의다(머리 파일의 선언 dropOff 가 아니라 몸)
+Sources/Ship/plan.m 16 Sources/Ship/Courier.m:11 dropOff call unique-method INFERRED
+# 저장소 밖 클래스에 덧붙인 메서드(카테고리) — 받는 쪽 타입에 덧붙인 것, 없으면(NSMutableString) 밖 클래스들에 덧붙인 것 모두를 짐작으로
+Sources/Ship/plan.m 11 Sources/Ship/NSString+Label.m:3 shortLabel call unique-method INFERRED
+Sources/Ship/plan.m 12 Sources/Ship/NSString+Label.m shortLabel call ambiguous
+Sources/Ship/plan.m 12 Sources/Ship/NSData+Pack.m shortLabel call ambiguous
+Sources/Ship/plan.m 13 Sources/Ship/NSData+Pack.m:3 packed call unique-method INFERRED
+=== Sources/Dock/Dock.h
+#import <Foundation/Foundation.h>
+@interface Dock : NSObject
+- (void)openGate;
+- (void)weigh:(NSString *)crate with:(NSString *)scale;
+- (int)tilt:(int)deg by:(int)step;
+@end
+=== Sources/Dock/Dock.m
+#import "Dock.h"
+
+@interface Dock ()
+#ifdef DOCK_HEAVY
+- (void)promised:(NSString *)crate;
+- (void)promisedToo;
+#endif
+@end
+
+@implementation Dock
+#ifdef DOCK_HEAVY
+- (void)openGate {
+  [self shut];
+}
+- (void)weigh:(NSString *)crate with:(NSString *)scale {
+  [self shut];
+}
+- (int)tilt:(int)deg by:(int)step {
+  return deg - (int)step;
+}
++ (void)load {
+  [self shut];
+}
+#endif
+- (void)shut {
+}
+@end
+
+int gate_width(int all, int bar) {
+  - (int)bar;
+  {
+    all = 1;
+  }
+  return all;
+}
+=== Sources/Dock/Crane.h
+#import <Foundation/Foundation.h>
+@interface Crane : NSObject
+@end
+=== Sources/Dock/Crane.m
+#import "Crane.h"
+@implementation Crane
+#if DOCK_HEAVY
+- (void)movedUp
+#else
+- (void)movedDown
+#endif
+{
+}
+@end
+=== Sources/Dock/yard.m
+#import "Dock.h"
+#import "Crane.h"
+
+void run_yard(Dock *dock, id any) {
+  [dock openGate];
+  [dock weigh:@"a" with:@"b"];
+  [dock tilt:1 by:2];
+  [any load];
+  [any bar];
+  [any promised:@"a"];
+  [any promisedToo];
+  [[Crane alloc] init];
+}
+--- expect
+Sources/Dock/Dock.m 1 Sources/Dock/Dock.h Dock import import-path
+Sources/Dock/Crane.m 1 Sources/Dock/Crane.h Crane import import-path
+Sources/Dock/yard.m 1 Sources/Dock/Dock.h Dock import import-path
+Sources/Dock/yard.m 2 Sources/Dock/Crane.h Crane import import-path
+# `#ifdef` 로 감싼 메서드 — 문법은 빼기 식으로 읽지만 몸이 바로 뒤에 있으면 정의다(담는 클래스도 안다). 매개변수 하나 · 여럿
+Sources/Dock/yard.m 5 Sources/Dock/Dock.m:12 openGate call typed-var
+Sources/Dock/yard.m 6 Sources/Dock/Dock.m:15 weigh call typed-var
+Sources/Dock/yard.m 7 Sources/Dock/Dock.m:18 tilt call typed-var
+# 이으면 안 되는 것: load 는 실행기가 부르는 이름이라 찾기에만 나온다 · bar 는 C 의 부호 식(`- (int)bar;` 뒤에 낱개 블록) · promised 들은 몸이 없는 선언이다
+# 못 읽은 자리의 `@implementation Crane` 은 찾기에만 나온다 — 클래스는 머리 파일의 것 하나다
+Sources/Dock/yard.m 12 Sources/Dock/Crane.h Crane call imported

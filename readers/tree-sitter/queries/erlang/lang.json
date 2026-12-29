@@ -1,0 +1,11 @@
+{
+  "grammar": "erlang",
+  "exts": [".erl", ".hrl"],
+  "seps": [":"],
+  "scope": "file",
+  "overload": true,
+  "arity_unsure": true,
+  "path": { "unread": "any", "roots": ["include", "src", ""], "suffix": true },
+  "module": { "by_def": true },
+  "note": "-module(m) 이름으로 모듈을 찾는다. m:f() · fun m:f/1 은 가져오기 문 없이 모듈 m 을 쓰는 자리라 그 줄을 m 의 가져오기로도 본다(밖 OTP 모듈이면 거기서 멈춘다 — 그래서 가져오기 줄이 쓴 줄마다 나온다: cowboy 에서 import-module 1825 줄). -import(m, [f/1]) 은 고른 이름, -include · -include_lib 는 쓴 폴더 → include · src → 경로 꼬리로 풀고 매크로를 연다. -behaviour 는 가져오기 줄만. 같은 이름은 인자 수(arity)로 가르고, 수가 확실히 안 맞는 줄(레코드 칸의 타입 m:t() 이 같은 이름 함수로 간 것)은 확정하지 않는다(arity_unsure). Mod:f() · apply · spawn(M, F, A) 같은 동적 부름과 레코드는 못 잇는다. -spec 안 m:t() 타입은 부름으로 잡혀 alias-file(INFERRED)로 남는다."
+}

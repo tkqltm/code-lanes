@@ -1,0 +1,202 @@
+=== pkg/__init__.mojo
+from .util import helper, Base
+
+alias VERSION = 1
+
+fn version() -> Int:
+    return VERSION
+=== pkg/util.mojo
+from collections import Dict
+
+trait Runner:
+    fn run(self):
+        pass
+
+struct Base(Runner):
+    var n: Int
+
+    fn __init__(out self, n: Int):
+        self.n = n
+
+    fn stop(self):
+        pass
+
+struct Buf(Writer):
+    fn write(mut self, s: String):
+        pass
+
+fn helper(x: Int) -> Int:
+    return x
+
+fn pick(a: Int) -> Int:
+    return a
+
+fn pick(a: Int, b: Int, axis: Int = 0) -> Int:
+    return a
+
+fn same(x: Int):
+    pass
+
+fn same(x: Float64):
+    pass
+
+struct Pair:
+    fn __init__(out self):
+        pass
+
+    fn get(self) -> Int:
+        return 0
+
+    fn get(self, i: Int) -> Int:
+        return i
+=== pkg/models.mojo
+from .util import Base, Runner
+
+@fieldwise_init
+struct Model(Runner):
+    fn save(self):
+        self.run()
+        self.validate()
+        Self.check()
+
+    fn validate(self):
+        pass
+
+    @staticmethod
+    fn check():
+        pass
+
+__extension Model:
+    fn extra(self):
+        self.save()
+=== pkg/sub/__init__.mojo
+=== pkg/sub/deep.mojo
+fn dig() -> Int:
+    return 1
+=== app/main.🔥
+import pkg.util
+import pkg.util as u
+from pkg import models
+from pkg.models import Model
+from pkg import helper, VERSION
+from pkg.sub import deep
+from pkg.sub.deep import *
+from collections import List
+from utils import Variant
+
+fn write_all[W: Writer](mut writer: W, m: Model):
+    writer.write("x")
+    m.save()
+
+fn write_two[T: Writer, //](mut writer: T):
+    writer.write("y")
+
+fn main():
+    u.helper(1)
+    helper(2)
+    var m = Model()
+    m.validate()
+    models.Model()
+    deep.dig()
+    dig()
+    var b = u.Base(3)
+    b.stop()
+    var xs = List[Int]()
+    print(VERSION)
+=== app/local.mojo
+from pkg.util import helper
+
+fn go():
+    helper(1)
+    dig()
+    version()
+=== app/over.mojo
+from pkg.util import pick, same, Pair
+
+fn go():
+    pick(1)
+    pick(1, 2)
+    pick(1, 2, axis=1)
+    same(1)
+    var p = Pair()
+    p.get(1)
+    pick(2 * 3, 1)
+--- expect
+pkg/__init__.mojo 1 pkg/util.mojo util import import-module
+pkg/models.mojo 1 pkg/util.mojo util import import-module
+# trait 의 기본 구현은 self 부름의 부모(conformance)에서 찾는다
+pkg/models.mojo 6 pkg/util.mojo run call inherited
+app/main.🔥 1 pkg/util.mojo util import import-module
+app/main.🔥 2 pkg/util.mojo util import import-module
+app/main.🔥 3 pkg/models.mojo models import import-module
+app/main.🔥 4 pkg/models.mojo models import import-module
+# from pkg import helper — __init__ 이 .util 에서 가져와 묶었으니 util 로, 맨 위 alias 는 __init__ 그대로
+app/main.🔥 5 pkg/util.mojo util import import-module
+app/main.🔥 5 pkg/__init__.mojo __init__ import import-module
+app/main.🔥 6 pkg/sub/deep.mojo deep import import-module
+app/main.🔥 7 pkg/sub/deep.mojo deep import import-module
+# 매개변수 타입 Model 로 save 를 찾는다. writer: W · writer: T 는 타입 매개변수라 묶은 trait Writer(저장소 밖)로 보고,
+# 저장소에 하나뿐인 Buf.write 로 잇지 않는다(12 · 16 줄 없음 — 예전 질의는 두 줄을 unique-method 로 냈다)
+# collections · utils(표준 라이브러리)는 저장소 밖이라 8 · 9 줄 가져오기와 List[Int]() 는 줄이 없다
+app/main.🔥 13 pkg/models.mojo save call typed-var
+app/main.🔥 19 pkg/util.mojo helper call alias
+app/main.🔥 20 pkg/util.mojo helper call reexport
+app/main.🔥 21 pkg/models.mojo Model call item
+app/main.🔥 22 pkg/models.mojo validate call typed-var
+app/main.🔥 23 pkg/models.mojo Model call alias
+app/main.🔥 24 pkg/sub/deep.mojo dig call alias
+app/main.🔥 25 pkg/sub/deep.mojo dig call imported
+app/main.🔥 26 pkg/util.mojo Base call alias
+app/main.🔥 27 pkg/util.mojo stop call typed-var
+# 가져오지 않은 dig() · version() 은 다른 파일에 있어도 잇지 않는다(scope=file)
+app/local.mojo 1 pkg/util.mojo util import import-module
+app/local.mojo 4 pkg/util.mojo helper call item
+# 같은 파일 겹이름(overload): 인자 수로 고른다(기본값 있는 매개변수는 빼도 된다). 인자 수로 못 가르는 same(x: Int) · same(x: Float64) 는
+# 정의 줄 없이 파일까지만(overload-file, 등급은 원래 것). 메서드는 self 를 세지 않아 인자 수를 모르니 겹이름이면 파일까지만 —
+# 예전 질의는 pick(1, 2) 를 23 줄 pick(a) 로, self 를 세면 p.get(1) 을 39 줄 get(self) 로 잘못 냈다
+app/over.mojo 1 pkg/util.mojo util import import-module
+app/over.mojo 4 pkg/util.mojo:23 pick call item EXTRACTED
+app/over.mojo 5 pkg/util.mojo:26 pick call item EXTRACTED
+app/over.mojo 6 pkg/util.mojo:26 pick call item EXTRACTED
+app/over.mojo 7 pkg/util.mojo:- same call overload-file EXTRACTED
+app/over.mojo 8 pkg/util.mojo:35 Pair call item
+app/over.mojo 9 pkg/util.mojo:- get call overload-file INFERRED
+# 인자 글에 * 가 든 부름은 인자 수를 모른다 — 세면 가변 판만 맞아 23 줄로 갔다
+app/over.mojo 10 pkg/util.mojo:- pick call overload-file EXTRACTED
+
+# --- 이름 붙인 결과(out result: Self)는 부르는 쪽이 넘기지 않는다 — 세면 어느 겹이름도 안 맞는 것으로 보여 확정을 잃었다. 이름이 out 인 매개변수는 센다
+=== lib/table.mojo
+struct Table:
+    @staticmethod
+    def fill(ref keys: List, value: Int, out result: Self):
+        pass
+
+    @staticmethod
+    def fill(var keys: Set, value: Int, out result: Self):
+        pass
+
+    @staticmethod
+    def fill(keys: List, value: Int, step: Int, out result: Self):
+        pass
+
+    @staticmethod
+    def send(out: Int, to: Int):
+        pass
+
+    @staticmethod
+    def send(out: Int):
+        pass
+=== lib/use.mojo
+from lib.table import Table
+
+def go():
+    var a = Table.fill(ks, 7)
+    var b = Table.fill(ks, 7, 2)
+    Table.send(1, 2)
+    Table.fill(ks)
+--- expect
+lib/use.mojo 1 lib/table.mojo table import import-module
+lib/use.mojo 4 lib/table.mojo:- fill call overload-file EXTRACTED
+lib/use.mojo 5 lib/table.mojo:11 fill call qualified EXTRACTED
+lib/use.mojo 6 lib/table.mojo:15 send call qualified EXTRACTED
+lib/use.mojo 7 lib/table.mojo:3 fill call qualified INFERRED

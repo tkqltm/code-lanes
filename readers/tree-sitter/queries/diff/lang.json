@@ -1,0 +1,16 @@
+{
+  "grammar": "diff",
+  "family": "diff",
+  "exts": [".diff", ".patch"],
+  "scope": "file",
+  "path": {
+    "unread": "any",
+    "exts": [""],
+    "dot_relative": true,
+    "roots": [""],
+    "prefix_map": { "a/": "", "b/": "" },
+    "suffix": false
+  },
+  "grades": { "import-path": "INFERRED" },
+  "note": "표본: openzeppelin-contracts(22300bec, 패치 4 · 못 읽은 파일 0) · etcd(175b34a9, 9 · 0) · vcpkg(d07e37a8, 3145 · 13 — 부분 오류 32 자리) · vite(b021d811, 5 · 0). +++ 새 이름과 rename/copy to 만 저장소 뿌리에서 찾는다. 처음에는 vcpkg 에서 그은 4 줄이 모두 틀렸다(밖 프로젝트의 README.md · LICENSE.txt 를 고치는 패치) — 폴더 없는 이름은 긋지 않게 바꾼 뒤 남은 12 줄(etcd 3 · openzeppelin 9) 손검사 틀림 0. 30 줄에 못 미쳐 import-path 는 짐작 등급. 못 하는 것: diff -u · svn 머리의 '탭 + 시각'이 이름에 붙어 못 푼다, 하위 폴더에서 적용하는 패치(patch -d), 저장소 뿌리의 파일을 고치는 패치, 지우는 패치의 옛 이름."
+}

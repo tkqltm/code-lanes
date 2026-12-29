@@ -1,0 +1,24 @@
+{
+  "grammar": "po",
+  "exts": [
+    ".po",
+    ".pot"
+  ],
+  "seps": [
+    "\n"
+  ],
+  "ident": ".?!@&*<>:$%",
+  "scope": "file",
+  "path": {
+    "exts": [
+      ""
+    ],
+    "roots": [
+      ""
+    ]
+  },
+  "grades": {
+    "import-path": "INFERRED"
+  },
+  "note": "gettext 번역 파일. 번역 항목마다 한 줄 msgid 글을 정의(const)로 읽는다 — 이름은 빈칸이 빠진 꼴(Open a Torrent → OpenaTorrent)이고, ( [ ' { ` \\\" 가 든 msgid 와 여러 줄 msgid(첫 줄 \"\")는 빠진다(transmission 에서 한 줄 msgid 의 36%). 머리(빈 msgid) · #~ 지운 항목도 잡지 않는다. 가리킴은 #: 원본 자리 줄이 줄 번호 없는 경로 하나일 때(xgettext --add-location=file 꼴)만 그 파일로 잇는다 — 쓴 파일 폴더(../src/x.c), 없으면 저장소 뿌리(src/x.c). 표본에는 이 꼴이 없어 실제 자료로 확인하지 못해 짐작 등급이다. 못 하는 것: 기본 꼴 '#: 경로:줄 경로:줄' 은 한 글 노드라 질의로 나누거나 :줄 을 떼지 못한다(src 코드 필요), help/ko/ko.po 의 'C/index.page' 처럼 위 폴더 기준 경로, 손으로 쓴 '#~ #: 경로' 줄은 문법이 #~ 를 못 읽은 자리로 두고 #: 를 읽어 잇는다(msgmerge 는 이 꼴을 쓰지 않고 표본에도 없다). 부름은 없다. 12-14 표본: gnome-clocks cb6f572(.po 112, 못 읽은 파일 0, 정의 14473) · transmission 4c99ee7(.po 89, 못 읽은 파일 0, 정의 34087), 그은 줄 0. 정의 수는 한 줄 msgid 수에서 빠지는 글자가 든 것을 뺀 수와 꼭 같다(14790-317, 53222-19135). 무작위 정의 30 개를 소스 줄과 맞춰 봄(에이전트 검사) 틀림 0."
+}

@@ -1,0 +1,35 @@
+=== pump/pump.ino
+class Pump {
+ public:
+  void begin() {}
+};
+Pump pump;
+
+void setup() {
+  Serial.begin(9600);
+  pump.begin();
+  blink(3);
+}
+
+void loop() {}
+=== pump/util.ino
+void blink(int n) {
+  delay(n);
+}
+=== other/other.ino
+void blink(int n) {}
+
+void setup() {
+  Serial.begin(9600);
+  Serial1.begin(9600);
+  blink(1);
+}
+
+void loop() {}
+--- expect
+# 한 스케치 폴더의 .ino 탭들은 IDE 가 한 파일로 붙여 컴파일한다 — 같은 폴더 탭의 함수로
+pump/pump.ino 10 pump/util.ino blink call same-package INFERRED
+# 이으면 안 되는 것: 다른 스케치(other/)의 같은 이름 blink 로는 잇지 않는다(scope package)
+# 이으면 안 되는 것: other/ 의 Serial.begin · Serial1.begin 은 보드 코어 객체 — Pump 가 없는 파일이라도 저장소의 Pump::begin 으로 잇지 않는다
+# (pump/pump.ino 의 Serial.begin 은 같은 파일에 Pump::begin 이 있어 조건이 없어도 줄이 안 생긴다 — 시험은 other/ 쪽이 한다)
+# setup · loop 는 스케치마다 있지만 부르는 곳이 없다. pump.begin · other 의 blink 는 같은 파일 안이라 줄 없음

@@ -1,0 +1,357 @@
+=== entry/src/main/ets/pages/Index.ets
+import { Child } from '../components/Child'
+import lazy { Heavy } from '../components/Heavy'
+import { Logger, fontSize } from '../common'
+import router from '@ohos.router'
+import { Want } from '@kit.AbilityKit'
+import { Shared } from 'shared'
+import { Format } from '../common/Format'
+import { LogUtil } from '@ohos/mpchart/src/main/ets/utils/LogUtil'
+
+@Entry
+@Component
+struct Index {
+  build() {
+    Column() {
+      Child({ label: 'a' })
+      Heavy()
+      Text(Logger.tag()).fontSize(12)
+      router.pushUrl({ url: 'pages/Detail' })
+    }
+    .width('100%')
+  }
+}
+
+@Extend(Text) function big() {
+  .fontSize(20)
+}
+
+function make(w: Want) {
+  Want.create(w)
+  Shared.run()
+  Format.date()
+  LogUtil.error()
+}
+=== entry/src/main/ets/components/Child.ets
+@Component
+export struct Child {
+  build() {
+    Row() {}
+  }
+}
+=== entry/src/main/ets/components/Heavy.ets
+@Component
+export struct Heavy { build() {} }
+=== entry/src/main/ets/common/Index.ets
+export { Logger } from './Logger'
+export function fontSize(n: number): number { return n }
+=== entry/src/main/ets/common/Logger.ets
+export class Logger {
+  static tag(): string { return 'x' }
+}
+=== entry/src/main/ets/common/Format.ets
+export class Format {
+  static date(): string { return 'x' }
+}
+=== other/LogUtil.ets
+export class LogUtil { static error(): void {} }
+=== entry/src/main/ets/pages/shared.ets
+export class Unused {}
+=== other/Text.ets
+export struct Text { build() {} }
+export function Column() {}
+export class Want { static create(x: Want): void {} }
+--- expect
+entry/src/main/ets/common/Index.ets 1 entry/src/main/ets/common/Logger.ets Logger import import-path
+entry/src/main/ets/pages/Index.ets 1 entry/src/main/ets/components/Child.ets Child import import-path
+entry/src/main/ets/pages/Index.ets 2 entry/src/main/ets/components/Heavy.ets Heavy import import-path
+# 폴더 가져오기는 그 안 Index.ets
+entry/src/main/ets/pages/Index.ets 3 entry/src/main/ets/common/Index.ets Index import import-path
+entry/src/main/ets/pages/Index.ets 7 entry/src/main/ets/common/Format.ets Format import import-path
+# build() 안 부품 · import lazy 로 가져온 부품 · 상대 경로로 바로 가져온 클래스의 정적 메서드
+entry/src/main/ets/pages/Index.ets 15 entry/src/main/ets/components/Child.ets Child call item
+entry/src/main/ets/pages/Index.ets 16 entry/src/main/ets/components/Heavy.ets Heavy call item
+entry/src/main/ets/pages/Index.ets 31 entry/src/main/ets/common/Format.ets date call qualified
+# 다시 내보낸 파일(common/Index.ets)을 거쳐 가져온 클래스의 정적 메서드 — 맞는 줄인데 아직 못 냄
+? entry/src/main/ets/pages/Index.ets 17 entry/src/main/ets/common/Logger.ets tag call qualified
+# 이으면 안 되는 것 — 줄 없음:
+#  · Column() · Text() 는 내장 부품(other/Text.ets 의 같은 이름을 가져오지 않았다)
+#  · .fontSize(12) · .fontSize(20) 은 부품 속성(가져온 함수 fontSize 가 아니다)
+#  · SDK(@kit.…)에서 가져온 Want 의 Want.create 는 저장소의 class Want 가 아니다
+#  · 밖 라이브러리(@ohos/mpchart/…)에서 가져온 LogUtil 은 저장소의 class LogUtil 이 아니다
+#  · from 'shared' 는 꾸러미 이름이지 옆 파일 shared.ets 가 아니다
+
+# --- 값을 받는 변수는 함수 정의가 아니다: reduce · Array.from · then · map 으로 받은 total · names · done · mapped 는 값이다.
+#     그 이름을 가져다 부르면 가져온 파일까지만 잇고(item-file, 추정) 정의 줄은 없다.
+#     받은 함수를 그대로 돌려주는 감싸개(memo · useCallback)로 만든 변수는 함수 정의다(item, 확정, 정의 줄 있음)
+#     Object.assign 은 첫 인자가 함수일 때만(rnd · pick) 함수 정의, 첫 인자가 객체(merged)이거나 둘째 이후 인자가 함수(late)면 값이다. memoize3 처럼 숫자 붙은 memoize 도 감싸개다(m3)
+=== wrap/vals.ets
+export const total = [1, 2].reduce((a: number, b: number) => a + b, 0);
+export const names = Array.from([1], () => 'x');
+export const done = fetch('/x').then(() => 1);
+export const mapped = [1].map(function (n: number) { return n; });
+export const merged = Object.assign({}, { f: () => 1 });
+export const late = Object.assign({}, () => 1);
+=== wrap/fns.ets
+import { memo, useCallback } from 'wrapper';
+import wrapper from 'wrapper';
+export const Card = memo(() => 1);
+export const Row = wrapper.memo(function () { return 2; });
+export const onSave = useCallback(() => 3, []);
+export const rnd = Object.assign(() => 1, { zero: 0 });
+export const pick = Object.assign(function () { return 2; }, { zero: 0 });
+export const m3 = memoize3(() => 3);
+=== wrap/main.ets
+import { total, names, done, mapped, merged, late } from './vals';
+import { Card, Row, onSave, rnd, pick, m3 } from './fns';
+export function run() {
+  total(1);
+  names();
+  done();
+  mapped();
+  Card();
+  Row();
+  onSave();
+}
+export function run2() {
+  merged();
+  late();
+  rnd();
+  pick();
+  m3();
+}
+--- expect
+wrap/main.ets 1 wrap/vals.ets vals import import-path
+wrap/main.ets 2 wrap/fns.ets fns import import-path
+wrap/main.ets 8 wrap/fns.ets:3 Card call item EXTRACTED
+wrap/main.ets 9 wrap/fns.ets:4 Row call item EXTRACTED
+wrap/main.ets 10 wrap/fns.ets:5 onSave call item EXTRACTED
+wrap/main.ets 4 wrap/vals.ets:- total call item-file INFERRED
+wrap/main.ets 5 wrap/vals.ets:- names call item-file INFERRED
+wrap/main.ets 6 wrap/vals.ets:- done call item-file INFERRED
+wrap/main.ets 7 wrap/vals.ets:- mapped call item-file INFERRED
+wrap/main.ets 13 wrap/vals.ets:- merged call item-file INFERRED
+wrap/main.ets 14 wrap/vals.ets:- late call item-file INFERRED
+wrap/main.ets 15 wrap/fns.ets:6 rnd call item EXTRACTED
+wrap/main.ets 16 wrap/fns.ets:7 pick call item EXTRACTED
+wrap/main.ets 17 wrap/fns.ets:8 m3 call item EXTRACTED
+
+# --- 부름 결과를 거치는 받는 쪽(return-type): `Manager.getInstance().open()` — 앞 부름이 확정으로 한 정의로 풀리고 그 메서드가 자기 클래스 이름을 돌려주면
+#     뒤 부름을 그 클래스 안 메서드로 잇는다(싱글턴 · 같은 타입을 돌려주는 메서드 길). 자기 클래스가 아닌 반환형(같은 파일 다른 클래스 Helper · 유니온 · Promise) ·
+#     타입 매개변수가 클래스 이름과 같은 메서드 · 반환형이 안 적힌 메서드는 잇지 않는다. 같은 이름 클래스가 다른 폴더에 있어도 가져온 쪽(rtn/common)의 것이다.
+=== rtn/common/Manager.ets
+export class Manager {
+  static getInstance(): Manager { return new Manager(); }
+  static bare() { return new Manager(); }
+  open(): Manager { return this; }
+  size(): number { return 1; }
+  helper(): Helper { return new Helper(); }
+  maybe(): Manager | undefined { return undefined; }
+  later(): Promise<Manager> { return Promise.resolve(this); }
+  pick<Manager>(): Manager { return undefined as Manager; }
+  nudge(): void {}
+  ping(): void {}
+  poke(): void {}
+}
+
+class Helper {
+  assist(): void {}
+}
+=== rtn/other/Manager.ets
+export class Manager {
+  static getInstance(): Manager { return new Manager(); }
+  open(): Manager { return this; }
+}
+=== rtn/pages/Page.ets
+import { Manager } from '../common/Manager'
+
+@Entry
+@Component
+struct Page {
+  aboutToAppear() {
+    Manager.getInstance().open().size();
+    Manager.getInstance().helper().assist();
+    Manager.getInstance().maybe().nudge();
+    Manager.getInstance().later().then(() => 1);
+    Manager.getInstance().pick().ping();
+    Manager.bare().poke();
+  }
+  build() {
+    Column() {
+      Text('a')
+    }
+  }
+}
+=== rtn/pages/Other.ets
+import { Manager } from '../other/Manager'
+
+export function run() {
+  Manager.getInstance().open();
+}
+--- expect
+rtn/pages/Page.ets 1 rtn/common/Manager.ets Manager import import-path
+rtn/pages/Other.ets 1 rtn/other/Manager.ets Manager import import-path
+rtn/pages/Page.ets 7 rtn/common/Manager.ets:2 getInstance call qualified EXTRACTED
+rtn/pages/Page.ets 7 rtn/common/Manager.ets:4 open call return-type EXTRACTED
+rtn/pages/Page.ets 7 rtn/common/Manager.ets:5 size call return-type EXTRACTED
+rtn/pages/Page.ets 8 rtn/common/Manager.ets:2 getInstance call qualified EXTRACTED
+rtn/pages/Page.ets 8 rtn/common/Manager.ets:6 helper call return-type EXTRACTED
+rtn/pages/Page.ets 8 rtn/common/Manager.ets:16 assist call unique-method INFERRED
+rtn/pages/Page.ets 9 rtn/common/Manager.ets:2 getInstance call qualified EXTRACTED
+rtn/pages/Page.ets 9 rtn/common/Manager.ets:7 maybe call return-type EXTRACTED
+rtn/pages/Page.ets 9 rtn/common/Manager.ets:10 nudge call unique-method INFERRED
+rtn/pages/Page.ets 10 rtn/common/Manager.ets:2 getInstance call qualified EXTRACTED
+rtn/pages/Page.ets 10 rtn/common/Manager.ets:8 later call return-type EXTRACTED
+rtn/pages/Page.ets 11 rtn/common/Manager.ets:2 getInstance call qualified EXTRACTED
+rtn/pages/Page.ets 11 rtn/common/Manager.ets:9 pick call return-type EXTRACTED
+rtn/pages/Page.ets 11 rtn/common/Manager.ets:11 ping call unique-method INFERRED
+rtn/pages/Page.ets 12 rtn/common/Manager.ets:3 bare call qualified EXTRACTED
+? rtn/pages/Page.ets 12 rtn/common/Manager.ets:12 poke call unique-method INFERRED
+rtn/pages/Other.ets 4 rtn/other/Manager.ets:2 getInstance call qualified EXTRACTED
+rtn/pages/Other.ets 4 rtn/other/Manager.ets:3 open call return-type EXTRACTED
+
+# --- 타입이 적힌 필드(field-type) · 변수 · 매개변수(new-assign)로 부른 메서드 — 타입 이름을 이 파일이 가져온 파일의 맨 위 클래스로 풀고, 그 클래스에 바로 적힌 메서드로 잇는다(확정).
+#     `Foo | null` 은 Foo 다. 이으면 안 되는 것: 밖 꾸러미에서 가져온 같은 이름 클래스 · 다른 유니온 · 배열 · 콜백 매개변수가 같은 이름을 가린 것
+=== tv/model/Store.ets
+export class Base {
+  close(): void {}
+}
+export class Store extends Base {
+  load(): void {}
+  save(): void {}
+}
+=== tv/model/Other.ets
+export class Other {
+  load(): void {}
+  save(): void {}
+  spin(): void {}
+}
+=== tv/lib/Gauge.ets
+export class Gauge {
+  spin(): void {}
+}
+=== tv/pages/Main.ets
+import { Store } from '../model/Store'
+import { Other } from '../model/Other'
+import { Gauge } from '@vendor/gauge'
+@Component
+struct Main {
+  @State store: Store = new Store()
+  private maybe?: Store | null
+  private made = new Other()
+  private both: Store | Other
+  private outside: Gauge
+  aboutToAppear(): void {
+    this.store.load()
+    this.maybe?.save()
+    this.made.load()
+    this.both.load()
+    this.outside.spin()
+    this.store.close()
+  }
+  build() {
+    Column() {
+      Text('a').onClick(() => {
+        this.store.save()
+      })
+    }
+  }
+}
+=== tv/pages/calls.ets
+import { Store } from '../model/Store'
+import { Other } from '../model/Other'
+export function typed(s: Store, o?: Other, z: Store | undefined = undefined): void {
+  s.load()
+  o?.save()
+  z!.save()
+}
+export function made(raw: object): void {
+  const a = new Store()
+  let b: Other = pick(raw)
+  const c = raw as Store
+  a.load()
+  b.save()
+  c.save()
+}
+export function shaded(s: Store, rows: object[]): void {
+  rows.forEach((s) => {
+    s.load()
+  })
+}
+export function listed(s: Store[]): void {
+  s.save()
+}
+let cur: Other = pick(null)
+export function later(done: (cur: Store) => void): void {
+  cur.save()
+}
+export function around(cur: Other, done: (cur: Store) => void): void {
+  cur.spin()
+}
+export function after(rows: Store[]): void {
+  rows.forEach((cur: Store) => {
+    done(1)
+  })
+  cur.save()
+}
+export function block(flag: boolean): void {
+  if (flag) {
+    const cur = new Store()
+  }
+  cur.save()
+}
+--- expect
+tv/pages/Main.ets 1 tv/model/Store.ets Store import import-path
+tv/pages/Main.ets 2 tv/model/Other.ets Other import import-path
+tv/pages/calls.ets 1 tv/model/Store.ets Store import import-path
+tv/pages/calls.ets 2 tv/model/Other.ets Other import import-path
+tv/pages/Main.ets 6 tv/model/Store.ets:4 Store call item EXTRACTED
+tv/pages/Main.ets 8 tv/model/Other.ets:1 Other call item EXTRACTED
+tv/pages/Main.ets 12 tv/model/Store.ets:5 load call field-type EXTRACTED
+tv/pages/Main.ets 13 tv/model/Store.ets:6 save call field-type EXTRACTED
+tv/pages/Main.ets 14 tv/model/Other.ets:2 load call field-type EXTRACTED
+tv/pages/Main.ets 22 tv/model/Store.ets:6 save call field-type EXTRACTED
+tv/pages/calls.ets 4 tv/model/Store.ets:5 load call new-assign EXTRACTED
+tv/pages/calls.ets 5 tv/model/Other.ets:3 save call new-assign EXTRACTED
+tv/pages/calls.ets 6 tv/model/Store.ets:6 save call new-assign EXTRACTED
+tv/pages/calls.ets 9 tv/model/Store.ets:4 Store call item EXTRACTED
+tv/pages/calls.ets 12 tv/model/Store.ets:5 load call new-assign EXTRACTED
+tv/pages/calls.ets 13 tv/model/Other.ets:3 save call new-assign EXTRACTED
+tv/pages/calls.ets 14 tv/model/Store.ets:6 save call new-assign EXTRACTED
+# 확정으로는 잇지 않는 것 — 예전처럼 짐작만: 두 클래스의 유니온(15) · 밖 꾸러미 @vendor/gauge 의 Gauge(16) · 부모 Base 의 close(17) · 콜백 매개변수가 가린 s(18) · 배열(22).
+# 파일 맨 위 cur(Other)를 부르는데 함수 타입 속 매개변수(26 · 29) · 끝난 콜백의 매개변수(35) · 끝난 블록의 변수(41)가 같은 이름 cur(Store)인 것
+tv/pages/Main.ets 15 tv/model/Other.ets:2 load call ambiguous AMBIGUOUS
+tv/pages/Main.ets 15 tv/model/Store.ets:5 load call ambiguous AMBIGUOUS
+tv/pages/Main.ets 16 tv/model/Other.ets:4 spin call imported-method INFERRED
+tv/pages/calls.ets 18 tv/model/Other.ets:2 load call ambiguous AMBIGUOUS
+tv/pages/calls.ets 18 tv/model/Store.ets:5 load call ambiguous AMBIGUOUS
+tv/pages/calls.ets 22 tv/model/Other.ets:3 save call ambiguous AMBIGUOUS
+tv/pages/calls.ets 22 tv/model/Store.ets:6 save call ambiguous AMBIGUOUS
+
+# --- 물려받은 메서드(inherited): 한 파일에 부모와 할아버지가 함께 있고 둘 다 refresh 를 적으면 가까운 부모(SwitchMenu, 5)의 것이다
+=== inh/Menu.ets
+export class Menu {
+  refresh(): void {}
+}
+export class SwitchMenu extends Menu {
+  refresh(): void {}
+}
+=== inh/Nfc.ets
+import { SwitchMenu } from './Menu'
+export class Nfc extends SwitchMenu {
+  run(): void {
+    this.refresh()
+  }
+}
+--- expect
+inh/Nfc.ets 1 inh/Menu.ets Menu import import-path
+inh/Nfc.ets 4 inh/Menu.ets:5 refresh call inherited EXTRACTED
+tv/pages/Main.ets 17 tv/model/Store.ets:2 close call unique-method INFERRED
+tv/pages/calls.ets 26 tv/model/Other.ets:3 save call ambiguous AMBIGUOUS
+tv/pages/calls.ets 26 tv/model/Store.ets:6 save call ambiguous AMBIGUOUS
+tv/pages/calls.ets 35 tv/model/Other.ets:3 save call ambiguous AMBIGUOUS
+tv/pages/calls.ets 35 tv/model/Store.ets:6 save call ambiguous AMBIGUOUS
+tv/pages/calls.ets 41 tv/model/Other.ets:3 save call ambiguous AMBIGUOUS
+tv/pages/calls.ets 41 tv/model/Store.ets:6 save call ambiguous AMBIGUOUS
+tv/pages/calls.ets 29 tv/model/Other.ets:4 spin call imported-method INFERRED
+tv/pages/calls.ets 39 tv/model/Store.ets:4 Store call item EXTRACTED

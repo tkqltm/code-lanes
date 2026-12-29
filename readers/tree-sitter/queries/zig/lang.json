@@ -1,0 +1,32 @@
+{
+  "grammar": "zig",
+  "walk": true,
+  "exts": [".zig"],
+  "self_names": ["self"],
+  "seps": ["."],
+  "scope": "file",
+  "file_class": true,
+  "path": { "unread": "ext", "exts": [""] },
+  "note": "@import(\"x.zig\") 를 쓴 파일 폴더에서 풀어 const 이름에 묶는다(x.f() 는 그 파일에서). const R = @import(\"x.zig\").R 은 고른 이름 R. const Foo = struct { … } 안의 fn 은 Foo 의 메서드이고, self.f() · 필드 · 매개변수 · var x = Foo.init() 의 타입으로 x.f() 를 찾는다. @import(\"std\") · build.zig 에 등록한 꾸러미 이름 · comptime 으로 만든 타입은 못 푼다. 타입을 모르는 x.f() 는 같은 이름 메서드가 저장소에 하나면 그리로 잇는데(unique-method · imported-method, INFERRED) std 타입의 writer.print · list.append · deinit 같은 부름이 저장소의 같은 이름 메서드로 많이 간다(12-10 zls: writer.print 같은 156 줄이 string_pool.zig 의 FormatContext.print 로). 파일 자체가 struct 인 타입도 푼다(file_class): const Uri = @import(\"Uri.zig\") 로 묶은 이름을 타입으로 쓴 변수 · 필드의 u.f() 는 그 파일 맨 위 fn 으로(12-10 zls: typed-var 285 줄 새로 · 과녁 바뀜, 표본 12 가운데 12 맞음). 타입으로 증명하기(prove, 12-22): 받는 쪽 식을 한 칸씩 따라간다 — 적은 타입 · 정한 값 · 필드 · 반환형 · if/while/for 의 |x| · 배열 원소 · 타입을 돌려주는 함수. Zig 는 이름 가리기 · 상속 · 겹이름이 없어 칸마다 답이 하나거나 모름이고, 모르는 칸이 하나라도 있으면 짐작으로 둔다(anytype · 타입 매개변수 · 이름 없는 struct · 한 파일에 같은 이름 struct 둘 · build.zig 가 정한 꾸러미 이름). 받는 쪽이 std 타입의 값으로 밝혀지면 이름만 보고 이은 저장소 안 짐작은 틀린 것이라 뺀다. 잰 값(소스를 직접 열어 봄, 컴파일러 정답 없음): zls 와 맞추는 데 쓰지 않은 mal(impls/zig)에서 typed-recv 70 · typed-chain 70 줄, 틀림 0. 뺀 짐작 751 줄(zls) 가운데 60 줄을 열어 모두 std 의 것이었다. 확정 몫: zls 14% → 67%, mal 33% → 88%. typed-static · typed-func 는 표본이 한 줄씩이라 짐작으로 둔다. zls 에 남은 짐작은 std 함수의 반환값과 switch 의 |x|, @import(\"zls\") 꾸러미 이름을 거친 것이다.",
+  "grades": {
+    "typed-recv": "EXTRACTED",
+    "typed-chain": "EXTRACTED"
+  },
+  "prove": {
+    "types": "zig",
+    "scopes": [
+      "function_declaration",
+      "block",
+      "if_statement",
+      "if_expression",
+      "while_statement",
+      "while_expression",
+      "for_statement",
+      "for_expression",
+      "else_clause",
+      "switch_case",
+      "catch_expression",
+      "errdefer_statement"
+    ]
+  }
+}

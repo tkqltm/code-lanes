@@ -1,0 +1,41 @@
+=== setup.cfg
+[metadata]
+name = demo
+version = 1.0
+long_description = file: README.md
+url = https://example.com/docs/index.md
+
+[options.packages.find]
+where = src
+=== tox.ini
+[tox]
+envlist = py311
+
+[testenv]
+deps = -rrequirements.txt
+
+[pytest]
+log_config = conf/logging.yaml
+python_files = test_*.py
+=== conf/logging.yaml
+version: 1
+=== requirements.txt
+pytest
+=== README.md
+# demo
+=== db/alembic.ini
+[alembic]
+metadata = demo
+config = ../tox.ini
+missing = conf/none.ini
+; template = README.md
+=== scripts/run.ini
+[run]
+readme = README.md
+--- expect
+tox.ini 8 conf/logging.yaml logging import import-path
+db/alembic.ini 3 tox.ini tox import import-path
+# 값에 앞말이 붙은 꼴은 아직 못 읽는다(질의는 값을 잘라 낼 수 없다)
+? setup.cfg 4 README.md README import import-path
+? tox.ini 5 requirements.txt requirements import import-path
+# 이으면 안 되는 것: url(바깥 주소) · test_*.py(글롭) · 없는 파일 · 주석 줄 · 다른 폴더의 README.md(쓴 파일 폴더 기준으로만 본다) · 키 metadata(같은 이름 절이 있어도 가리킴이 아니다)

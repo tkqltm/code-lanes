@@ -1,0 +1,28 @@
+=== config.kdl
+include "parts/binds.kdl"
+include optional=true "theme.kdl"
+include "missing.kdl"
+output file="other.kdl"
+// include "commented.kdl"
+layout {
+    focus-ring {
+        width 4
+    }
+}
+=== parts/binds.kdl
+binds {
+    Mod+Q { close-window; }
+}
+include "extra.kdl"
+=== theme.kdl
+theme "dark"
+=== extra.kdl
+x 1
+=== other.kdl
+x 1
+=== commented.kdl
+x 1
+--- expect
+config.kdl 1 parts/binds.kdl binds import import-path
+config.kdl 2 theme.kdl theme import import-path
+# 없는 파일 · 속성 값(file=) · 주석 줄은 줄 없음. 뿌리의 extra.kdl 은 parts/ 에서 잇지 않는다(그 파일 폴더 기준)

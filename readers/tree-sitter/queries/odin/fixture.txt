@@ -1,0 +1,70 @@
+=== store/repo.odin
+package store
+
+import "core:strings"
+
+Repo :: struct {
+	items: [dynamic]Item,
+}
+
+get :: proc(r: ^Repo, id: string) -> Item {
+	return make_item(id)
+}
+=== store/item.odin
+package store
+
+Item :: struct {
+	id: string,
+}
+
+make_item :: proc(id: string) -> Item {
+	return Item{id = id}
+}
+
+touch :: proc(it: ^Item) {}
+=== util/trim.odin
+package util
+
+trim :: proc(s: string) -> string {
+	return s
+}
+=== app/log.odin
+package main
+
+log_line :: proc(msg: string) {}
+=== app/main.odin
+package main
+
+import "core:fmt"
+import st "../store"
+import "../util"
+
+handle :: proc(r: ^st.Repo, id: string) {
+	it := st.get(r, id)
+	st.touch(&it)
+	util.trim(id)
+	fmt.println(id)
+	log_line(id)
+	helper()
+}
+
+helper :: proc() {}
+
+main :: proc() {
+	r := st.Repo{}
+	handle(&r, "x")
+}
+--- expect
+# 꾸러미 = 폴더 — 폴더 안 파일이 2~3 개면 import-many, 하나면 import-path. core:fmt 는 밖
+app/main.odin 4 store/repo.odin repo import import-many
+app/main.odin 4 store/item.odin item import import-many
+app/main.odin 5 util/trim.odin trim import import-path
+# 같은 폴더(꾸러미)의 프로시저 — 가져오지 않고 보인다
+store/repo.odin 10 store/item.odin make_item call same-package
+app/main.odin 12 app/log.odin log_line call same-package
+# 가져온 꾸러미 이름(별칭 st · 폴더 이름 util)으로
+app/main.odin 8 store/repo.odin get call alias
+app/main.odin 9 store/item.odin touch call alias
+app/main.odin 10 util/trim.odin trim call alias
+app/main.odin 19 store/repo.odin Repo call alias
+# fmt.println 은 core 모음, helper() 는 이 파일 것, Item{…} 은 같은 파일 것 — 줄 없음

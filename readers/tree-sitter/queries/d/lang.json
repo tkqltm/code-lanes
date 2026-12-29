@@ -1,0 +1,70 @@
+{
+  "grammar": "d",
+  "exts": [
+    ".d",
+    ".di"
+  ],
+  "self_names": [
+    "this",
+    "super"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "file",
+  "bare": "both",
+  "open_import": true,
+  "overload": true,
+  "typed_overload": true,
+  "arity_unsure": true,
+  "bare_local": true,
+  "grades": {
+    "typed-var-strict": "EXTRACTED",
+    "inherited": "EXTRACTED"
+  },
+  "qual_var": true,
+  "typed_here": true,
+  "var_scopes": [
+    "function_declaration",
+    "constructor",
+    "function_literal",
+    "block_statement",
+    "scope_statement",
+    "foreach_statement",
+    "for_statement",
+    "while_statement",
+    "if_statement",
+    "catch_statement"
+  ],
+  "field_scopes": [
+    "aggregate_body",
+    "template_declaration",
+    "module_def",
+    "source_file"
+  ],
+  "arity": {
+    "kinds": [
+      "parameter",
+      "named_argument"
+    ],
+    "opt": [
+      "="
+    ]
+  },
+  "module": {
+    "seps": [
+      "."
+    ],
+    "by_def": true,
+    "by_path": true,
+    "index": [
+      "package.d"
+    ],
+    "roots": [
+      "",
+      "source",
+      "src"
+    ]
+  },
+  "note": "module 이름(by_def)과 폴더 경로(source · src · 경로 꼬리)로 import a.b · import a.b : f · import m = a.b 를 파일로 푼다. 이름 고르지 않은 import 는 그 모듈 이름을 다 연다. this. · super. 부름은 같은 클래스 · 부모에서, x.m() 은 변수 · 매개변수 · 필드 타입으로 찾는다. UFCS(x.f() 가 자유 함수 f 를 부르는 것) · 템플릿 · mixin · static import 의 이름 막기는 못 가린다. 12-22: 부른 자리에서 보이는 선언에 타입이 적힌 변수의 부름(typed-var-strict)을 확정으로 올렸다 — D-Scanner 71 · ibex 36 · mal 36 줄을 원문의 선언과 다 대어(mal 4 줄은 열어서)(그 타입에서 가장 가까운 정의인지까지) 틀림 0. 매개변수의 타입은 몸이 있는 함수의 것만 쓴다 — `void delegate(Store x) cb` 속의 x 를 이 자리의 변수로 보면 틀린 줄이 확정되었다(fixture 의 m.b). 물려받은 메서드(inherited)도 확정이다: 가장 가까운 조상의 것을 고르고(fixture 의 app.nfc), D-Scanner 3 · ibex 88 줄을 원문의 부모 사슬과 다 대어 틀림 0. 인자 수로 못 가르는 겹이름은 정의 줄을 비우고(typed_overload), 인자 수가 안 맞는 부름은 확정하지 않는다(arity_unsure: D-Scanner main.d 401 의 밖 parseModule 이 저장소의 같은 이름 함수로 확정되던 한 줄이 내려갔다). 확정 몫: D-Scanner 72.1% → 83.8%, ibex 40.1% → 49.4%, mal 0% → 7.7%. mal 은 module 줄이 없는 파일을 `import types;` 로 가져와 경로 꼬리로만 풀리므로(import-suffix) 나머지가 짐작이다 — 쓴 파일과 같은 폴더의 파일을 먼저 보는 것은 핵심 코드 몫이다. 틀(template) · 모듈이나 클래스 자리의 enum 상수 · 맨 위 alias 는 찾기에만 나온다. 정규식 표본에서 찾은 정의: D-Scanner 60 → 62/100, ibex 79/100 그대로, mal 100/100. D-Scanner 의 남은 38 은 q{…} 글자 · 주석 안의 시험 코드 29, `enum string KEY` 에서 정규식이 타입 이름을 잡은 것 6(진짜 이름 KEY 는 찾는다), 함수 안 상수 3 이고, ibex 의 남은 21 도 모두 타입 이름을 잡은 것이다. 12-23: 변수 타입의 정의가 부른 파일 안에 있으면 부모의 선언으로 넘어가지 않는다(typed_here) — scope fs = new MockFS() 의 fs.mkdir 이 덮어쓴 것을 두고 추상 부모로 갔다."
+}

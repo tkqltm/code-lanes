@@ -1,0 +1,454 @@
+=== src/Store/Item.fs
+namespace Shop.Store
+
+type Item(id: string) =
+    member this.Id = id
+    member this.Touch() = ()
+    static member Create(id: string) = Item(id)
+=== src/Store/Base.fs
+namespace Shop.Store
+
+type Base() =
+    member this.Load(id: string) = Item.Create(id)
+    member this.Fresh(id: string) = Item(id)
+=== src/Store/Repo.fs
+namespace Shop.Store
+
+type Repo() =
+    inherit Base()
+    member self.Get(id: string) = self.Load(id)
+=== src/Store/Format.fs
+module Shop.Store.Format
+
+let fmt (s: string) = s.Trim()
+
+let shout (s: string) = (fmt s).ToUpper()
+=== src/App/Handler.fs
+module Shop.App.Handler
+
+open System
+open Shop.Store.Format
+module F = Shop.Store.Format
+open Shop.Store
+
+let helper () = ()
+
+let handle (repo: Repo) (id: string) =
+    let item = repo.Get(id)
+    item.Touch()
+    let fresh = Item(fmt id)
+    fresh.Touch()
+    id |> F.shout |> printfn "%s"
+    helper ()
+--- expect
+# Item.Create — 타입의 static member
+src/Store/Base.fs 4 src/Store/Item.fs Create call qualified
+# 같은 이름공간 Shop.Store 의 타입은 open 없이 보인다 — scope=file 이라 못 잇는다(same-package 는 소문자 맨 함수까지 남의 모듈로 이어 버려서)
+? src/Store/Base.fs 5 src/Store/Item.fs Item call same-package
+# self.Load — 이 멤버의 자기 이름은 self, Load 는 inherit 한 Base 의 것
+src/Store/Repo.fs 5 src/Store/Base.fs Load call inherited
+# open 모듈 · module 별칭은 파일 하나 — open Shop.Store 는 파일 셋에 걸친 이름공간이라 줄 없이 연다
+src/App/Handler.fs 4 src/Store/Format.fs Format import import-module
+src/App/Handler.fs 5 src/Store/Format.fs Format import import-module
+src/App/Handler.fs 11 src/Store/Repo.fs Get call typed-var
+# item 은 타입을 적지 않았다 — Touch 가 저장소에 하나
+src/App/Handler.fs 12 src/Store/Item.fs Touch call unique-method
+src/App/Handler.fs 13 src/Store/Item.fs Item call imported-scope
+src/App/Handler.fs 13 src/Store/Format.fs fmt call imported
+src/App/Handler.fs 14 src/Store/Item.fs Touch call typed-var
+# 파이프 x |> F.shout
+src/App/Handler.fs 15 src/Store/Format.fs shout call alias
+=== model/Node.fs
+module Model.Node
+
+exception NodeError of string
+
+let maxDepth = 8
+
+let clamp (n: int) = min n maxDepth
+
+type Node() =
+    member val Match = 1 with get, set
+    member this.Walk() = maxDepth
+=== model/Scan.fs
+module Model.Scan
+
+open Model.Node
+
+let first re (s: string) = re.Match(s)
+
+let shallow (n: int) = clamp n
+--- expect
+# 값 · 예외 · 자동 속성(member val)은 정의로 읽되 부름을 가로채지 않는다 — re.Match 는 member val Match 로 잇지 않는다
+model/Scan.fs 3 model/Node.fs Node import import-module
+model/Scan.fs 7 model/Node.fs:7 clamp call imported
+=== model/Shape.fs
+module Model.Shape
+
+type Outline(w: int) =
+    member this.Width = w
+    member this.Scale(n: int) = w * n
+
+and Frame(o: Outline) =
+    member this.Fit(n: int) = n
+=== model/Label.fs
+module Model.Label
+
+open System
+open System.Globalization
+
+let head (name: string) (source: string) =
+    source.StartsWith (name, false, CultureInfo.InvariantCulture)
+
+#if !FABLE
+let padLeft total (source: string) = source.PadLeft total
+
+let padBoth total (source: string) =
+    let fill n = source.PadRight n
+    fill total
+
+[<Obsolete("use Label.padBoth")>]
+let padAll total (source: string) = padBoth total source
+#endif
+=== model/Draw.fs
+module Model.Draw
+
+open Model.Shape
+open Model.Label
+
+let draw (o: Outline) (f: Frame) =
+    o.Scale(3) |> ignore
+    f.Fit(3) |> ignore
+    f.Scale(3) |> ignore
+
+let title (s: string) =
+    padLeft 3 s |> ignore
+    padAll 4 s |> ignore
+    fill 5
+--- expect
+model/Draw.fs 3 model/Shape.fs Shape import import-module
+model/Draw.fs 4 model/Label.fs Label import import-module
+# type A … and B … — 두 타입은 따로다. Scale 은 Outline 의 것이고 Frame 에는 없다(9 줄은 잇지 않는다)
+model/Draw.fs 7 model/Shape.fs Scale call typed-var
+model/Draw.fs 8 model/Shape.fs Fit call typed-var
+# #if … #endif 안의 모듈 함수. 옛 이름 표시([<Obsolete>])를 단 padAll 은 이름만 보이고 부름을 받지 않으며, 함수 안 지역 함수 fill 은 정의가 아니다
+model/Draw.fs 12 model/Label.fs padLeft call imported
+=== model/Log.fs
+module Model.Log
+
+#if TRACING
+let write (s: string) = printfn "%s" s
+let flush () = System.Console.Out.Flush()
+#else
+let write (_: string) = ()
+let flush () = ()
+#endif
+
+#if !FABLE
+let stamp (s: string) = s + "!"
+#else
+let stamp (s: string) = s
+#endif
+
+let plain (s: string) = s
+=== model/Markup.fs
+module Model.Markup
+
+type Html = Provider<"page.html">
+
+type Page() =
+    member this.Links(name: string) = name
+=== model/Site.fs
+module Model.Site
+
+type Site() =
+    member this.Links(name: string) = name
+=== model/Run.fs
+module Model.Run
+
+open Model.Log
+
+let run page =
+    write "a"
+    stamp "b" |> ignore
+    plain "c" |> ignore
+    page.Html.Links "d"
+--- expect
+model/Run.fs 3 model/Log.fs Log import import-module
+# #if 와 #else 에 같은 함수가 있으면 어느 쪽을 짓는지 모른다 — 확정하지 않고, 이름을 정하지 않은 쪽(#if 이름 이면 #else)의 줄을 가리킨다
+model/Run.fs 6 model/Log.fs:7 write call imported INFERRED
+model/Run.fs 7 model/Log.fs:12 stamp call imported INFERRED
+model/Run.fs 8 model/Log.fs:17 plain call imported EXTRACTED
+# 약칭(type Html = Provider<…>)은 찾기에만 나온다 — 값 page.Html 의 메서드가 그 이름에 막혀 사라지지 않는다
+model/Run.fs 9 model/Markup.fs Links call ambiguous
+model/Run.fs 9 model/Site.fs Links call ambiguous
+=== model/Keep.fs
+module Model.Keep
+
+open System.Runtime.InteropServices
+
+[<Measure>]
+type gram
+
+type Coin =
+    | Heads of int
+    | Tails
+
+type Tone =
+    | Low = 0
+    | High = 1
+
+let describe =
+    function
+    | Heads n -> n
+    | Tails -> 0
+
+let twice = fun x -> x * 2
+
+let Peek =
+    function
+    | Heads n -> n
+    | Tails -> 0
+
+let left, right = 1, 2
+
+#if TRACING
+let depth = 1
+#endif
+
+let nothing: string = null
+
+let (|Even|Odd|) n = if n % 2 = 0 then Even else Odd
+
+let total (n: int) =
+    let inner = fun x -> x + n
+    let near, far = 1, 2
+    inner near + far
+
+[<DllImport("libc")>]
+extern int getpid()
+
+type Counter() =
+    static let start = 0
+
+    let rec bump n = drop n
+    and drop n = bump n
+
+    member this.Next(n: int) = bump n
+=== model/Play.fs
+module Model.Play
+
+open Model.Keep
+
+let play (c: Coin) =
+    describe c |> ignore
+    twice 3 |> ignore
+    getpid () |> ignore
+
+let quiet () =
+    inner 1 |> ignore
+    near 2 |> ignore
+    left 3 |> ignore
+    depth 4 |> ignore
+    nothing 5 |> ignore
+    bump 6 |> ignore
+    drop 7 |> ignore
+    start 8 |> ignore
+    gram 9 |> ignore
+
+let loud p =
+    p.Peek 1 |> ignore
+    p.Heads 2 |> ignore
+    p.High 3 |> ignore
+    p.Even 4 |> ignore
+    p.bump 5 |> ignore
+    p.drop 6 |> ignore
+    p.start 7 |> ignore
+    p.Next 8 |> ignore
+--- expect
+model/Play.fs 3 model/Keep.fs Keep import import-module
+# let f = function … · let f = fun x -> … 는 let f x = … 와 같은 함수, extern 도 부를 수 있는 선언이다
+model/Play.fs 6 model/Keep.fs:16 describe call imported
+model/Play.fs 7 model/Keep.fs:21 twice call imported
+model/Play.fs 8 model/Keep.fs:44 getpid call imported
+# 함수 안의 let(inner · near)은 정의가 아니고, 짝 · #if 안의 값 · null 값 · 단위(gram)는 이름만 보인다 — 타입 안의 let 까지 어느 것도 맨 부름을 받지 않는다(11-19 줄)
+# 큰 글자 함수 값 · 합 타입의 경우 · enum 원소 · 활성 패턴 · 타입 안의 let 도 값의 속성 부름(p.X)을 가로채지 않는다(22-28 줄). 멤버 Next 만 이름으로 찾는다
+model/Play.fs 29 model/Keep.fs Next call unique-method
+=== model/Torn.fs
+module Model.Torn
+
+let plain (n: int) = n
+
+let broken (e: Coin) (n: int) : int =
+    match e with
+    | Heads(
+        clauses = [ Clause(pat = first; guard = None); Clause(pat = second; guard = None) ]
+        range = at) ->
+        let size: int = 3
+        size
+    | _ -> 0
+
+let after (n: int) =
+    let half = n / 2
+    half
+
+let last (n: int) = after n
+=== model/Torn2.fs
+module Model.Torn2
+
+let whole (n: int) = n
+
+let broken (e: Coin) (n: int) : int =
+    let third (k: int) = k / 3
+
+    match e with
+    | Heads(
+        clauses = [ Clause(pat = first; guard = None); Clause(pat = second; guard = None) ]
+        range = at) -> third n
+    | _ -> 0
+
+let rest (n: int) = n
+=== model/Rip.fs
+module Model.Rip
+
+let keep (n: int) = n
+
+type gauge() =
+#if DEBUG
+    member this.Bind
+#else
+    member inline this.Bind
+#endif
+        (value, binder) =
+        binder value
+=== model/Shred.fs
+module Model.Shred
+
+let limit: int = 8
+
+let broken (e: Coin) (n: int) : int =
+    match e with
+    | Heads(
+        clauses = [ Clause(pat = first; guard = None); Clause(pat = second; guard = None) ]
+        range = at) ->
+        let size: int = 3
+        let grow (k: int) = k + size
+
+        match n with
+        | Heads(
+            clauses = [ Clause(pat = first; guard = None); Clause(pat = second; guard = None) ]
+            range = at) -> grow size
+        | _ -> 1
+    | _ -> 0
+
+let closing (n: int) = n
+=== model/Mend.fs
+module Model.Mend
+
+open Model.Torn
+open Model.Torn2
+open Model.Rip
+open Model.Shred
+
+let mend () =
+    plain 1 |> ignore
+    after 2 |> ignore
+    last 3 |> ignore
+    size 4 |> ignore
+    half 5 |> ignore
+    whole 6 |> ignore
+    third 7 |> ignore
+    rest 8 |> ignore
+    keep 9 |> ignore
+    gauge 10 |> ignore
+    limit 11 |> ignore
+    closing 12 |> ignore
+--- expect
+model/Mend.fs 3 model/Torn.fs Torn import import-module
+model/Mend.fs 4 model/Torn2.fs Torn2 import import-module
+model/Mend.fs 5 model/Rip.fs Rip import import-module
+model/Mend.fs 6 model/Shred.fs Shred import import-module
+model/Mend.fs 9 model/Torn.fs:3 plain call imported
+# 중간부터 못 읽은 파일의 뒤쪽 함수. 그 안의 지역 값 size · half 는 정의가 아니다
+model/Mend.fs 10 model/Torn.fs:14 after call imported
+model/Mend.fs 11 model/Torn.fs:18 last call imported
+model/Mend.fs 14 model/Torn2.fs:3 whole call imported
+# 못 읽은 자리에 들여 쓴 let 함수(third)가 섞이면 어느 조각이 모듈 것인지 몰라 하나도 줍지 않는다 — rest 도 놓친다
+? model/Mend.fs 16 model/Torn2.fs rest call imported
+# 뒤가 깨져 머리만 읽은 타입(gauge)은 이름만 보이고 부름을 받지 않는다
+model/Mend.fs 17 model/Rip.fs:3 keep call imported
+# 파일 전체가 못 읽은 자리면 값은 읽지 않는다(맨 위 limit 도 함수 몸에서 떨어져 나온 지역 size 도) — 부름을 받지 않는다
+model/Mend.fs 20 model/Shred.fs:20 closing call imported
+=== model/Prime.fs
+module Model.Prime
+
+let step x = x
+let step' x = x
+=== model/UsePrime.fs
+module Model.UsePrime
+open Model.Prime
+
+let a = step 1
+let b = step' 1
+--- expect
+# 작은따옴표는 이름 글자다 — step' 은 step 이 아니다
+model/UsePrime.fs 2 model/Prime.fs Prime import import-module
+model/UsePrime.fs 4 model/Prime.fs:3 step call imported
+model/UsePrime.fs 5 model/Prime.fs:4 step' call imported
+=== kit/Lib.fs
+module Kit.Lib
+
+let plain x = x
+let handler = fun x -> x + 1
+let next = function 0 -> 1 | n -> n
+let step x = x
+let lift x = x
+=== kit/Use.fs
+module Kit.Use
+
+open Kit.Lib
+
+let p1 plain = plain 3
+let p2 (handler: int -> int) = handler 3
+let p3 () =
+    let next = id
+    next 3
+let p4 () =
+    let step x = step (x + 1)
+    step 3
+let p5 = fun handler -> handler 3
+let p6 x =
+    match x with
+    | Some handler -> handler 1
+    | _ -> plain 0
+let p7 xs = for next in xs do next 1
+let p8 (a, plain) = plain a
+let p9 () =
+    let rec step x = step (x + 1)
+    0
+
+type Box(handler: int -> int) =
+    let lift x = x + 1
+    member _.Go(plain: int -> int) = plain (handler (lift 1))
+    member _.Free() = plain 1
+
+let q1 () =
+    let y = next 1
+    let next, z = id, 2
+    handler (step y)
+let q2 x =
+    match x with
+    | Some handler -> 1
+    | _ -> handler 0
+--- expect
+kit/Use.fs 3 kit/Lib.fs Lib import import-module
+# 매개변수 · 지역 let · fun · match 무늬 · for · 타입의 만들개 인자와 let 이 연 모듈의 같은 이름을 가린다
+# (5 · 6 · 9 · 12 · 13 · 16 · 18 · 19 · 21 · 26줄은 줄 없음). rec 이 아닌 let 의 몸은 아직 바깥 것을 부른다
+kit/Use.fs 11 kit/Lib.fs:6 step call imported
+# 가린 갈래 · 가린 멤버 밖에서는, 그리고 가리기 전에는 연 모듈의 것이다
+kit/Use.fs 17 kit/Lib.fs:3 plain call imported
+kit/Use.fs 27 kit/Lib.fs:3 plain call imported
+kit/Use.fs 30 kit/Lib.fs:5 next call imported
+kit/Use.fs 32 kit/Lib.fs:4 handler call imported
+kit/Use.fs 32 kit/Lib.fs:6 step call imported
+kit/Use.fs 36 kit/Lib.fs:4 handler call imported

@@ -1,0 +1,61 @@
+=== src/look.moo
+object LOOK [
+  import_export_id -> "look"
+]
+  name: "Object 'look' Flyweight Delegate"
+  parent: ROOT
+  owner: HACKER
+
+  method actor_status owner: HACKER
+    {who} = args;
+    is_player(who) || return "";
+    return "awake";
+  endmethod
+
+  method mk owner: HACKER
+    {what, @contents} = args;
+    status = this:actor_status(what);
+    return <this, .what = what, .title = what:name(), {@contents}>;
+  endmethod
+endobject
+=== src/room.moo
+object ROOM [
+  import_export_id -> "room"
+]
+  name: "Generic Room"
+  parent: ROOT
+  owner: HACKER
+
+  verb look_self (this none none) owner: HACKER flags: "rxd"
+    lk = $look:mk(this);
+    player:inform_current(lk:into_event());
+    this:mk();
+    "actor_status 는 이 객체에 없다 — 부모 사슬에서 찾으므로 look.moo 의 것이 아니다";
+    return this:actor_status(player);
+  endverb
+
+  method name owner: HACKER
+    return "room";
+  endmethod
+endobject
+=== src/thing.moo
+object THING [
+  import_export_id -> "thing"
+]
+  parent: ROOT
+  owner: HACKER
+
+  method describe owner: HACKER
+    "o 는 실행 때 값이다 — 저장소에 name 이 room.moo 에만 있어도 그것으로 잇지 않는다";
+    {o} = args;
+    return o:name();
+  endmethod
+endobject
+--- expect
+# MOO 에는 가져오기가 없고 동사 찾기는 실행 때 객체(와 부모 사슬)로 정해진다 — 질의만으로는 과녁 파일을 정할 수 없어 부름을 긋지 않는다.
+# src/room.moo 9 의 $look:mk(this) 는 #0 의 속성 look 이 가리키는 객체의 mk 다 — 그 객체가 LOOK 인지는 #0 의 속성 값을 읽어야 안다: 줄 없음
+# src/room.moo 11 의 this:mk() 는 ROOM 과 그 부모(ROOT)에서 찾는다 — 이름이 같은 look.moo 의 mk 가 아니다: 줄 없음
+# src/room.moo 13 의 this:actor_status 도 ROOM 의 부모 사슬 것이다 — look.moo 로 잇지 않는다: 줄 없음
+# src/thing.moo 10 의 o:name() 은 값 o 의 객체 것이다 — room.moo 의 name 이 저장소에 하나뿐이어도 잇지 않는다: 줄 없음
+# src/look.moo 16 의 this:actor_status 는 같은 객체(LOOK)에 있다 — this:f() 를 그 객체의 동사로 잇는 길이 생기면 이을 자리다(자식 객체가 덮어쓸 수 있어 짐작 등급). 지금은 못 함
+? src/look.moo 16 src/look.moo actor_status call same-file-self INFERRED

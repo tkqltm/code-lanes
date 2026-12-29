@@ -1,0 +1,30 @@
+{
+  "grammar": "crystal",
+  "exts": [
+    ".cr"
+  ],
+  "self_names": [
+    "self",
+    "super"
+  ],
+  "seps": [
+    "::",
+    "."
+  ],
+  "ident": "?!",
+  "scope": "global",
+  "bare": "both",
+  "mixin": true,
+  "open_import": true,
+  "path": {
+    "unread": "never",
+    "exts": [
+      ".cr"
+    ],
+    "roots": [
+      "src",
+      ""
+    ]
+  },
+  "note": "require \"./x\" · require \"x\"(src/x.cr)를 파일로 풀고 그 파일 이름을 연다. require 는 프로그램 전체에 보이므로 가져오지 않은 이름도 저장소에 하나뿐이면 잇는다. 이 문법(tree-sitter-crystal 0.1)은 class · def · 부름만 읽고 module · struct · 블록 · if · A::B 를 못 읽어 못 읽은 자리가 아주 많다 — module 안 메서드는 담는 곳 없이 들고, A::B.f() 는 잇지 않는다. require \"./x/*\" 같은 묶음은 못 푼다. 등급: 표본 파일 77/79(97%)에 못 읽은 자리가 있다(12-10). 12-10 에는 그래서 부름 줄을 모두 INFERRED 로 두었다. 12-11 에 걷어 내고 방식마다 손검사로 등급을 정했다: imported 표본 30/30(kemal, 새로 그린 484 줄 모두 spec → spec_helper.cr). 못 읽은 자리(ERROR 바로 밑)에서 나온 줄만 따로 내리는 규칙은 재 보니 맞는 줄을 더 많이 버려 넣지 않았다(resolve.rs 머리 주석). 12-15 보강: def self.x 의 이름이 self 뒤 ERROR 안(낱말 · 대입 · 부름)이나 몸 첫 대입으로 밀린 꼴, def 가 ERROR 에 흩어진 꼴, module · struct A::B(그 ERROR 글이 꼭 A::B 일 때만), module · struct Foo(T), 파일 뿌리가 ERROR 일 때의 module · struct · require(형제 꼴은 ERROR 아래에서 맞지 않아 (ERROR …) 판을 따로 둠)를 줍는다. 잰 것(정답은 줄 머리 grep, 줄과 이름이 다 맞은 것만 셈): 표준 라이브러리 일부 92 파일 1723 → 1864 / 2148, kemal 531 → 536 / 564. 정의 틀린 줄은 앞 판과 같다(216 · 9). 아직 못 줍는 것: 보통 def(되돌림 타입 · 블록으로 깨짐), 주석 · def 가 섞인 module A::B, abstract def, {% %} 안 require, {{ }} 이름 def, 연산자 def. 앞 판부터 틀린 이름: def [] 같은 연산자 def 는 매개변수 이름으로, class A::B 는 A 로, def Type.x 는 Type 으로, def self.x 의 몸 첫 문장이 이름으로 잡힌다. 몸 첫 문장 꼴을 좁히면 틀린 정의 39 줄이 빠지지만, 그러면 struct 안 def self.parse 가 겉 class 것으로 잡혀 URI.parse 가 틀린 확실 줄(qualified) 5 줄로 바뀌어 좁히지 않았다. struct · module 은 몸을 묶지 못해 그 안의 def 가 겉 class 의 것으로 잡힌다 — qualified 는 틀릴 수 있다(표본에서 YAML.build → YAML::Builder.build 2 줄, 앞 판부터). (12-15 검사가 'def A::B.x' 꼴 3 줄의 정답 이름을 잘못 센 것을 바로잡아 위 수를 정정함: 표준 라이브러리 1723 → 1864 · def 1480 → 1576, 정의 틀린 줄 219.)"
+}

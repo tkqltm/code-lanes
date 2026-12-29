@@ -1,0 +1,144 @@
+=== site.yml
+- hosts: all
+  vars_files:
+    - vars/main.yml
+    - [ "vars/{{ os }}.yml", "vars/defaults.yml" ]
+  roles:
+    - common
+  tasks:
+    - include_tasks: tasks/setup.yml
+    - import_playbook: "other.yml"
+    - template: src=templates/foo.j2 dest=/etc/foo.conf
+    - copy:
+        src: templates/foo.j2
+        dest: other.yml
+    - include_vars:
+        file: missing.yml
+    - get_url: { url: "https://example.com/app.tar.gz", dest: /tmp/app.tar.gz }
+    - debug: var=result.stdout
+- hosts: web
+  vars: *base
+=== vars/main.yml
+base: &base
+  port: 80
+=== vars/defaults.yml
+port: 8080
+=== tasks/setup.yml
+- name: setup
+  ping:
+=== other.yml
+- hosts: db
+=== templates/foo.j2
+x
+=== roles/common/tasks/main.yml
+- include_tasks: install.yml
+- template:
+    src: ntp.conf.j2
+    dest: /etc/ntp.conf
+=== roles/common/tasks/install.yml
+- ping:
+=== roles/common/templates/ntp.conf.j2
+server x
+=== k8s/app.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+data:
+  nginx.conf: |
+    server {}
+---
+kind: Pod
+apiVersion: v1
+metadata:
+  name: web
+  labels: &labels
+    app: web
+spec:
+  selector: *labels
+  containers:
+    - name: web
+      volumeMounts:
+        - mountPath: nginx.conf
+          subPath: nginx.conf
+=== k8s/nginx.conf
+server {}
+=== .github/workflows/ci.yml
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/missing
+  call:
+    uses: ./.github/workflows/reuse.yml
+=== .github/actions/setup/action.yml
+runs:
+  using: composite
+=== .github/workflows/reuse.yml
+on: workflow_call
+=== api/openapi.yaml
+openapi: 3.0.0
+paths:
+  /pets:
+    get:
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/pet.yaml'
+        "404":
+          $ref: 'errors.yaml#/NotFound'
+components:
+  schemas:
+    Pet:
+      $ref: '#/components/schemas/Base'
+    Base:
+      type: object
+=== api/schemas/pet.yaml
+type: object
+=== api/errors.yaml
+NotFound:
+  description: no
+=== compose.yaml
+services:
+  web:
+    extends:
+      file: common-services.yaml
+      service: base
+    env_file: .env
+=== common-services.yaml
+services:
+  base:
+    image: nginx
+=== .env
+A=1
+--- expect
+site.yml 3 vars/main.yml main import import-path
+site.yml 4 vars/defaults.yml defaults import import-path
+site.yml 8 tasks/setup.yml setup import import-path
+site.yml 9 other.yml other import import-path
+site.yml 12 templates/foo.j2 foo import import-path
+# 이으면 안 되는 것: 4줄 {{ }} 틀 · 13줄 dest(받는 쪽 기계 자리 — 같은 이름 파일이 있어도) · 15줄 없는 파일 · 16줄 주소와 절대 경로 · 17줄 변수 이름
+# 19줄 *base 는 가져온 vars/main.yml 의 닻과 이름이 같아도 잇지 않는다(별칭은 같은 파일 안에서만 뜻이 있다)
+# 빈틈: key=value 한 줄 꼴은 글을 잘라야 해서 질의로 못 읽는다
+? site.yml 10 templates/foo.j2 foo import import-path
+# 빈틈: 역할 이름은 플레이북 옆 roles/<이름>/tasks/main.yml — 경로 규칙이 없다
+? site.yml 6 roles/common/tasks/main.yml main import import-path
+roles/common/tasks/main.yml 1 roles/common/tasks/install.yml install import import-path
+# 빈틈: 역할 안 src 는 그 역할의 templates/ · files/ 에서 찾는다(쓴 파일 폴더가 아님)
+? roles/common/tasks/main.yml 3 roles/common/templates/ntp.conf.j2 ntp.conf import import-path
+# k8s: 6줄 nginx.conf 는 열쇠(ConfigMap 안 글 이름), 20 · 21줄은 컨테이너 안 자리 — 같은 폴더에 nginx.conf 가 있어도 줄 없음. *labels 는 같은 파일 닻 — 쓰임 표 줄 없음
+# GitHub Actions 의 ./ 는 저장소 뿌리 기준이고 폴더면 그 안 action.yml
+.github/workflows/ci.yml 7 .github/actions/setup/action.yml action import import-path
+.github/workflows/ci.yml 10 .github/workflows/reuse.yml reuse import import-path
+# 6줄 바깥 action · 8줄 없는 폴더는 줄 없음
+api/openapi.yaml 10 api/schemas/pet.yaml pet import import-path
+# 15줄 #/… 같은 파일 안 참조는 줄 없음
+# 빈틈: #/… 조각이 붙은 $ref 는 조각을 못 떼어 파일을 못 찾는다(json 과 같음)
+? api/openapi.yaml 12 api/errors.yaml errors import import-path
+compose.yaml 4 common-services.yaml common-services import import-path
+# .env 같은 점 파일은 잇지 않는다

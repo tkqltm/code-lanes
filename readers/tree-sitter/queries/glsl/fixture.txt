@@ -1,0 +1,42 @@
+=== shaders/common/light.glsl
+struct Light { vec3 pos; };
+float attenuate(float d) { return 1.0 / d; }
+vec3 normalize(vec3 v, float e) { return v; }
+#define SQ(x) ((x)*(x))
+=== shaders/common/all.glsl
+#include "light.glsl"
+=== shaders/main.frag
+#version 450
+#include "common/all.glsl"
+void main() {
+  Light l = Light(vec3(0));
+  float a = attenuate(SQ(2.0));
+  float m = mod(a, 2.0); vec3 k = normalize(vec3(a));
+  vec3 v = vec3(a);
+  float n = v.length();
+  float h = helper(1.0);
+}
+=== other/post.vert
+#version 450
+#pragma include "common/light.glsl"
+float helper(float x) { return x; }
+void main() { attenuate(1.0); }
+=== other/note.mesh
+v 0.0 1.0 0.0
+=== other/hlsl.vert
+struct VSInput { float3 p : POSITION0; };
+float attenuate(float d) { return d; }
+--- expect
+shaders/common/all.glsl 1 shaders/common/light.glsl light import import-path
+shaders/main.frag 2 shaders/common/all.glsl all import import-path
+# 큰 그림: 넣은 파일이 다시 넣은 파일의 정의까지 본다
+shaders/main.frag 4 shaders/common/light.glsl:1 Light call imported
+shaders/main.frag 5 shaders/common/light.glsl:2 attenuate call imported
+shaders/main.frag 5 shaders/common/light.glsl:4 SQ call imported
+# 6줄 mod · normalize(저장소에 같은 이름 겹쳐 쓰기가 있어도) · 7줄 vec3 · 8줄 v.length() 는 내장 — 줄 없음
+# other/hlsl.vert 는 HLSL(GLSL 표시 낱말 없음) — 읽지 않으니 attenuate 후보가 늘지 않는다
+# 9줄 helper 는 넣지 않은 다른 셰이더에만 있다 — 짐작(unique-global)
+shaders/main.frag 9 other/post.vert:3 helper call unique-global
+# 뿌리 shaders/ 에서 찾음
+other/post.vert 2 shaders/common/light.glsl light import import-path
+other/post.vert 4 shaders/common/light.glsl:2 attenuate call imported

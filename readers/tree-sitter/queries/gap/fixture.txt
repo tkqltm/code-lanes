@@ -1,0 +1,63 @@
+=== lib/read.g
+ReadLib( "grp.gi" );
+ReadLib( "missing.gi" );
+ReadGrp( "basic.gi" );
+Read( name );
+=== lib/grp.gi
+InstallGlobalFunction( MakeGroup, function( n )
+    return MySize( n );
+end );
+DeclareOperation( "MySize", [ IsObject ] );
+DeclareOperation( "IsBound.", [ IsObject, IsObject ] );
+DeclareGlobalFunction( "OnlyDeclared" );
+DeclareCategory( "IsMyGroup", IsObject );
+BindGlobal( "Helper", function( G ) return 1; end );
+BindGlobal( "Limit", 100 );
+BindGlobal( "HelperAlias", Helper );
+Twice := function( x ) return 2 * x; end;
+=== grp/basic.gi
+BindGlobal( "Dup", x -> x );
+=== lib/dup.gi
+Dup := function( x ) return x; end;
+=== lib/use.g
+Read( "grp.gi" );
+G := MakeGroup( 3 );
+x := Twice( Limit );
+r := rec( f := Twice );
+r.f( 2 );
+r!.f( 2 );
+OnlyDeclared( 1 );
+HelperAlias( 1 );
+if IsMyGroup( G ) then Print( "yes" ); fi;
+=== tst/other.g
+ReadGapRoot( "lib/grp.gi" );
+y := MakeGroup( 2 );
+z := Dup( 1 );
+if IsBound( z ) then Print( z ); fi;
+=== lib/shape.gd
+DeclareOperation( "Perimeter", [ IsObject ] );
+=== lib/shape.gi
+SHAPE.Total := function( s )
+    return Perimeter( s );
+end;
+=== lib/shapeuse.g
+Total( 1 );
+--- expect
+# 가져오기: ReadLib 은 쓴 파일 폴더(lib/), ReadGrp 은 grp/, ReadGapRoot 는 뿌리. 없는 파일 · 글이 아닌 인자(Read( name ))는 잇지 않는다
+lib/read.g 1 lib/grp.gi grp import import-path
+lib/read.g 3 grp/basic.gi basic import import-path
+lib/use.g 1 lib/grp.gi grp import import-path
+tst/other.g 1 lib/grp.gi grp import import-path
+# 읽어 들인 파일의 전역 이름: InstallGlobalFunction · := function · BindGlobal(새 이름도) · DeclareCategory
+lib/use.g 2 lib/grp.gi:1 MakeGroup call imported EXTRACTED
+lib/use.g 3 lib/grp.gi:11 Twice call imported EXTRACTED
+lib/use.g 8 lib/grp.gi:10 HelperAlias call imported EXTRACTED
+lib/use.g 9 lib/grp.gi:7 IsMyGroup call imported EXTRACTED
+tst/other.g 2 lib/grp.gi:1 MakeGroup call imported EXTRACTED
+# 이으면 안 되는 것: IsBound( z )(연산 이름 "IsBound." 은 정의로 읽지 않는다), r.f( 2 ) · r!.f( 2 )(레코드 칸 함수), OnlyDeclared(DeclareGlobalFunction 만 있고 InstallGlobalFunction 이 없음), Print(저장소에 정의 없음)
+# 같은 이름이 두 파일에 있으면 짐작도 하지 않고 후보로만 낸다
+tst/other.g 3 grp/basic.gi:1 Dup call ambiguous AMBIGUOUS
+tst/other.g 3 lib/dup.gi:1 Dup call ambiguous AMBIGUOUS
+# .gd 선언 파일은 GDScript 와 확장자가 같지만 GAP 낱말(Declare…)이 있으면 GAP 으로 읽는다
+lib/shape.gi 2 lib/shape.gd:1 Perimeter call unique-global INFERRED
+# 레코드 칸에 담은 함수(SHAPE.Total)는 정의로만 읽는다 — 레코드 없이 쓴 Total( 1 )(lib/shapeuse.g 1)은 잇지 않는다

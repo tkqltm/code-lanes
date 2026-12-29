@@ -1,0 +1,20 @@
+{
+  "grammar": "typst",
+  "exts": [".typ"],
+  "seps": ["."],
+  "scope": "file",
+  "path_alias": true,
+  "class_methods": true,
+  "path": {
+    "exts": [""]
+  },
+  "module": {
+    "seps": ["."],
+    "by_path": true,
+    "exts": [".typ"]
+  },
+  "grades": {
+    "reexport": "EXTRACTED"
+  },
+  "note": "파일 맨 위 #let(함수 · 값 · let f = (x) => … · let (a, b) = …)을 정의로, #import \"경로\" · #include \"경로\" 와 그림 · 자료 파일을 읽는 내장 함수(image · read · json · yaml · toml · csv · xml · cbor · bibliography · plugin)의 첫 글 경로를 가져오기 줄로 잇는다. 경로는 쓴 파일 폴더 기준, / 로 시작하면 저장소 뿌리. @preview/… 꾸러미는 저장소 밖. Typst 는 가져온 것만 보이므로 scope=file: #import \"a.typ\" 는 a 만 묶어 a.f() 를 잇고(alias), : f, g 는 고른 이름(item), : * 는 그 파일의 이름(imported)을 연다. 모듈이 맨 위에서 가져온 이름 · * 는 그 모듈의 이름이 되어 다시 내보내지므로 따라간다(reexport). f.with(…) · m.f.with(…) · #show: f 도 f 를 쓴 줄로 본다. #import themes.simple: * 처럼 두 조각이 넘는 이름에서 * 로 가져온 것은 꼬리가 같은 파일(themes/simple.typ)이 저장소에 하나뿐일 때 그 파일의 이름을 연다(import-module · imported) — 12-22 까지는 읽지 않아, touying e4af606 에서 테마의 slide 를 부른 238 줄이 모두 앞서 * 로 들어온 src/core/slides.typ 의 slide 로 확정돼 있었다(고친 뒤 237 줄은 테마 파일로, 1 줄은 후보 둘로. 새 줄 626 을 가져오기 글 · 정의 줄과 맞춰 어긋남 0). 받는 쪽은 이름 하나(m.f)만 읽는다 — 모듈에는 메서드가 없어 a.b.f · x.at(0).f 를 a 파일에서 찾으면 틀린다. 등급: reexport 를 EXTRACTED 로 올렸다 — Typst 모듈 범위는 맨 위 가져오기를 그대로 담는다. 12-14 표본 cetz 83c0015(171 파일, 못 읽은 파일 0) · typst-fletcher 91afb07(96 파일, 0)에서 reexport 655 줄 모두 맨 위 가져오기만 따라간 흉내 풀이와 같았고 에이전트 검사 30/30. 그 밖 에이전트 검사: alias 30/30(896 줄 모두 가져온 이름 · 맨 위 정의와 맞음), imported 30/30(457 줄 모두 * 가져오기), item 30/30(104 줄 모두), import-path 30/30(569 줄 모두 경로 글과 맞음). alias-file(INFERRED) 30 가운데 3 줄 틀림 — 매개변수 · for 변수가 모듈 이름을 가린 것(drawable.at() · styles.len()), 나머지 27 은 그 이름을 다시 내보낸 파일까지만. 못 하는 것: 바꿔 묶은 이름(f as g)으로 부르면 파일까지만(item-file), 모듈 이름으로 다시 내보낸 이름을 부르면(draw.line()) 파일까지만(alias-file), 한 조각 이름이나 고른 이름의 이름에서 가져오기(import draw: * · import cetz.draw: line), 지역 이름 가리기(매개변수 · let 이 가져온 이름과 같을 때), 블록 · 함수 안 import 도 파일 전체 · 다시 내보내기에 센다(표본에서 틀린 줄은 0), / 경로의 뿌리는 저장소 뿌리뿐(typst.toml 폴더를 모름), 라벨 · 참조(<x> · @x)는 잇지 않는다."
+}

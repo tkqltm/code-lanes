@@ -1,0 +1,13 @@
+{
+  "grammar": "masterbelt",
+  "exts": [".belt"],
+  "self_names": ["self"],
+  "seps": ["."],
+  "scope": "file",
+  "bare": "both",
+  "overload": true,
+  "type_imports": true,
+  "typed_overload": true,
+  "qual_visible": true,
+  "note": "use x from \"a.belt\" (모듈 이름 x) · use { A, B } from \"a.belt\" (고른 이름) · use * from \"a.belt\" (다 엶) 의 경로를 쓴 파일 폴더에서 파일로 푼다. pub use 는 다시 내보내기(reexport)다. \"std:math\" 같은 표준 모듈은 저장소 밖으로 보고 잇지 않는다. 정의: fn(함수), impl 안 메서드 · get · static(메서드, 담는 곳은 그 type · enum), interface 안 요구 메서드(메서드), type · enum(타입), enum 값 · const(상수), interface(인터페이스, 부모 interface A : B 와 impl I 를 부모로), master(클래스). 부름: f(…) · x.f(…) · T{ … }(만들기). const x: T · let x: T · 매개변수 x: T · const x = T{…} 의 타입으로 x.f() 를 T 의 메서드로 찾는다(typed-var). type_imports 를 켠 까닭: 같은 폴더에 따로 도는 예제 파일이 많아 이 파일의 Score 대신 다른 예제 파일의 Score 로 가던 틀린 줄(0054 → 0012)과 다른 예제로 가던 후보 9 줄이 없어졌다. 대신 내장 타입(string · byte 를 저장소 안 builtin 파일로)으로 가던 맞는 typed-var 4 줄도 빠졌다 — 사용자 저장소에는 내장 파일이 없어 상관없다. qual_visible 을 켠 까닭: 다른 파일 이름은 use 해야만 보이므로, 가져오지 않은 파일의 같은 이름 타입(Widget.make())으로 그림 줄이 나지 않게(시험 자료). 겹이름(같은 이름 다른 매개변수)은 인자 수로 고르고, 인자 수로 못 가르면(타입으로만 갈림) 정의 줄을 비워 파일까지만(overload-file). 받는 쪽이 모듈 이름 뒤 값인 부름(units.Vanguard.rating())은 그 모듈 파일의 같은 이름 메서드로 잇는다 — 값의 타입이 다른 파일에 정의되면 틀릴 수 있다(표본에는 없었다). 못 하는 것: 인자로 넘긴 함수, 값 · 상수 읽기(balance.PowerBudget), 타입 자리 이름(tier: Rarity), 자기 필드 · getter 를 self 없이 읽기. 문법 판(tree-sitter-masterbelt 0.1.20260611-nightly.02693ab)이 표본 저장소의 문법보다 낡아 master 안 source · validate · scope, 함수 몸 안 assert, interface 의 읽는 멤버(name: T) · static 요구, 0b · 0o · 0x 수를 못 읽는다 — 표본 158 파일 가운데 12 파일 · 59 자리(모두 이 꼴, 에이전트 확인). 그래서 scope 항목은 정의로 잡지 않고, validate 가 든 master 하나(0053-validate)는 정의가 빠진다. 잰 값(12-15, 표본 masterbelt 18cf1fe, 에이전트 검사 — 소스 줄과 과녁을 맞춤): 줄 99 — import-path 19/19 · alias 10/10 · item 4/4 · overload-file 2/2 맞음(그림), unique-method 17/17 맞음(짐작), ambiguous 47 줄 가운데 맞는 후보 18 · 틀린 후보 29(후보라 지도에 안 그림). 정의 1116 개에서 종류마다 30 개(적으면 전부: class 9 · interface 13 · function · method · type · const 각 30)를 소스와 맞춤 — 틀림 0(이름 잘림 · 종류 틀림 없음)."
+}

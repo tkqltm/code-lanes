@@ -1,0 +1,19 @@
+{
+  "grammar": "css",
+  "exts": [
+    ".css"
+  ],
+  "seps": [
+    "::"
+  ],
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "any",
+    "exts": [
+      ""
+    ]
+  },
+  "note": "@import · url() · composes … from 은 쓴 파일 폴더 기준(/ 로 시작하면 저장소 뿌리)으로 파일에 잇고 http · data: · // · # 은 뺀다. 사용자 속성(--x)과 @keyframes 이름을 정의로 두고 var(--x) · animation 의 이름을 잇는다(@import 로 닿으면 imported, 아니면 저장소에 하나일 때만 추정, 여럿이면 후보). .class · #id 선택자는 구조로만 적고 잇지 않는다. 못 하는 것: cascade(어느 선언이 이기는지) · @import 없이 HTML 이 함께 싣는 묶음 · node_modules 꾸러미 이름 가져오기 · @reference(Tailwind). 문법이 못 읽은(ERROR) 파일(12-14): open-props 5/84(@custom-media 따위), animate.css 6/106 · Font-Awesome 23/41(소수점 keyframe % · 따옴표 없는 url(./…) url(../…))."
+}

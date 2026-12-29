@@ -1,0 +1,20 @@
+{
+  "grammar": "bats",
+  "family": "bash",
+  "exts": [
+    ".bats"
+  ],
+  "seps": [
+    "::"
+  ],
+  "ident": "?!",
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "exts": [
+      ".bash"
+    ]
+  },
+  "note": "Bats 시험 파일(.bats). 문법은 Bash 를 넓힌 것이라 Bash 와 같은 무리(family bash)로 둔다 — load 한 .bash 도움 파일의 함수를 찾게. 정의: 함수(setup · teardown · setup_file 같은 걸이 함수, `f() { # @test` 꼴 포함). @test \"이름\" { } 블록은 정의로 잡지 않는다 — 이름 다듬기가 빈칸을 지우고 점에서 나누며 따옴표가 든 이름은 버려서 이름이 깨진다. 가져오기: load x 는 시험 파일 폴더의 x.bash, 없으면 x(import-path, 그림). 함수를 다 열고 그 파일이 넣은 것까지 본다. 잡지 않는 것: 변수가 든 경로(load \"$BATS_TEST_DIRNAME/x\" · load \"$HELPER\"), / 로 시작하는 경로, bats_load_library(BATS_LIB_PATH 에서 찾는다), source · .(셸이 도는 폴더 기준이라 글만으로 알 수 없다). 부름: 명령 이름과 run [-N · ! · --선택지 둘까지] f 의 f. load 한 파일의 함수면 imported(그림), 아니면 저장소에 그 이름이 하나뿐일 때 짐작(unique-global INFERRED). run · load · skip · bats_load_library · bats_require_minimum_version · bats_pipe · command · builtin 은 bats · 셸이 주는 명령이라 잇지 않는다. 에이전트 검사(12-15, bats-core 5b252c1 · rbenv 305403b, 소스 줄과 과녁 정의를 맞춤): import-path 75/75, imported 735 가운데 30 줄 맞음(이름 · 정의 줄은 735 줄 모두 맞음), unique-global 30/30(bats-core 안에서 시험이 bats 내부 함수를 부르면 lib/bats-core 의 정의로 간다 — 그 저장소에서는 맞는 곳), unique-method 13/13(single-use-latch::wait 같은 :: 이름), 정의 178/178. 한계: 시험 안에서 만든 흉내 함수(command() { … } 같은 것)도 정의로 잡혀, 같은 이름을 load 없이 부르는 다른 파일이 짐작으로 이어질 수 있다. 무리가 같아서 .bash · .sh 파일의 짐작 부름 후보에도 .bats 의 함수가 든다(bats-core 표본에서 bash 쪽 줄 2 곳이 바뀜). 못 읽은 자리: bats-core 227 파일 가운데 2 파일(test/bats.bats 18 자리 · whitespace_no_shellcheck.bats 2 자리), rbenv 0."
+}

@@ -1,0 +1,238 @@
+=== pubspec.yaml
+name: shop
+=== lib/src/store/base.dart
+abstract class BaseStore {
+  void load(int id) {}
+}
+=== lib/src/store/cache.dart
+class Cache {
+  void put(int id) {}
+}
+
+Cache makeCache() => Cache();
+=== lib/src/store/repo.dart
+import 'base.dart';
+import 'cache.dart' show Cache;
+import '../model/item.dart' as model;
+import 'dart:math';
+
+class Repo extends BaseStore {
+  final Cache store = Cache();
+
+  model.Item get(int id) {
+    load(id);
+    store.put(id);
+    max(1, 2);
+    return model.Item.make(id);
+  }
+}
+=== lib/src/model/item.dart
+class Item {
+  final int id;
+  Item(this.id);
+
+  static Item make(int id) => Item(id);
+
+  void touch() {}
+}
+
+extension ItemLabel on Item {
+  String label() => 'item';
+}
+=== lib/app.dart
+export 'src/store/repo.dart';
+export 'src/model/item.dart' show Item;
+=== lib/main.dart
+import 'app.dart';
+import 'src/store/cache.dart';
+
+void main() {
+  final repo = Repo();
+  final Item item = repo.get(1);
+  item.touch();
+  item.label();
+  Item.make(2);
+  final Cache cache = makeCache();
+  cache.put(3);
+  print(item);
+}
+=== test/cache_test.dart
+import 'package:shop/src/store/cache.dart';
+
+void main() {
+  final c = makeCache();
+  c.put(1);
+}
+--- expect
+lib/src/store/repo.dart 1 lib/src/store/base.dart base import import-path
+lib/src/store/repo.dart 2 lib/src/store/cache.dart cache import import-path
+lib/src/store/repo.dart 3 lib/src/model/item.dart item import import-path
+# show 로 고른 이름
+lib/src/store/repo.dart 7 lib/src/store/cache.dart Cache call item
+# 부모 클래스 메서드 — 가져온 파일에서 찾음
+# this 를 뺀 부모 메서드 부름 — bare=both(클래스 안 메서드는 imported 로 닿지 않는다)
+lib/src/store/repo.dart 10 lib/src/store/base.dart load call typed-self EXTRACTED
+lib/src/store/repo.dart 11 lib/src/store/cache.dart put call typed-recv EXTRACTED
+# as model 별칭
+lib/src/store/repo.dart 13 lib/src/model/item.dart make call alias
+lib/app.dart 1 lib/src/store/repo.dart repo import import-path
+lib/app.dart 2 lib/src/model/item.dart item import import-path
+lib/main.dart 1 lib/app.dart app import import-path
+lib/main.dart 2 lib/src/store/cache.dart cache import import-path
+# export 만 모은 파일을 열어 가져온 이름 — 다시 내보낸 것을 따라가야 한다
+lib/main.dart 5 lib/src/store/repo.dart Repo call typed-new EXTRACTED
+lib/main.dart 6 lib/src/store/repo.dart get call typed-recv EXTRACTED
+lib/main.dart 7 lib/src/model/item.dart touch call typed-recv EXTRACTED
+# extension 메서드는 그 타입 아래
+lib/main.dart 8 lib/src/model/item.dart label call typed-recv EXTRACTED
+lib/main.dart 9 lib/src/model/item.dart make call qualified
+lib/main.dart 10 lib/src/store/cache.dart makeCache call imported
+# 변수 이름이 가져온 파일 이름(cache.dart)과 같아도 import 는 이름을 묶지 않는다 — 변수 타입으로
+lib/main.dart 11 lib/src/store/cache.dart put call typed-recv EXTRACTED
+# package:shop/ = 이 꾸러미 lib/ — 꾸러미 이름은 pubspec.yaml 의 name
+test/cache_test.dart 1 lib/src/store/cache.dart cache import import-package
+test/cache_test.dart 4 lib/src/store/cache.dart:5 makeCache call typed-func EXTRACTED
+test/cache_test.dart 5 lib/src/store/cache.dart:2 put call imported-method
+# dart:math 의 max · print 는 잇지 않는다
+
+# --- 이름 없는 생성자 · setter · 이름 붙은 extension 이 정의로 잡혀도 부름은 그대로 간다(Box(…) 는 클래스 Box 로, b.doubled() 는 extension 메서드로)
+=== lib/box.dart
+class Box {
+  int v;
+  Box(this.v);
+  set value(int n) { v = n; }
+}
+
+extension BoxX on Box {
+  int doubled() => v * 2;
+}
+=== lib/box_main.dart
+import 'box.dart';
+
+void main() {
+  var b = Box(1);
+  b.value = 3;
+  b.doubled();
+}
+--- expect
+lib/box_main.dart 1 lib/box.dart box import import-path
+lib/box_main.dart 4 lib/box.dart:1 Box call imported
+lib/box_main.dart 6 lib/box.dart:8 doubled call typed-recv EXTRACTED
+
+# --- 타입으로 증명하기(prove): 적어 둔 타입 · 만든 값으로 받는 쪽을 안다. export 를 따라가고 package:<이 꾸러미>/ 를 푼다(pubspec.yaml 은 맨 위의 것)
+=== lib/shop.dart
+export 'src/shelf.dart';
+export 'src/crate.dart' show Crate;
+export 'src/tag.dart' hide Tag;
+=== lib/src/shelf.dart
+part 'shelf_more.dart';
+
+abstract class Holds {
+  void put(String item);
+  void weigh();
+}
+
+mixin Counts {
+  void count() {}
+}
+
+class Shelf with Counts {
+  void put(String item) {}
+  static Shelf make() => Shelf();
+}
+
+void stack(Shelf shelf) {}
+
+final Shelf front = Shelf();
+=== lib/src/shelf_more.dart
+part of 'shelf.dart';
+
+class Bin extends Shelf {
+  void empty() {}
+}
+=== lib/src/crate.dart
+import 'shelf.dart';
+
+class Crate extends Shelf {
+  @override
+  void put(String item) {}
+  void open() {
+    count();
+    super.put('a');
+  }
+}
+
+class Hidden {
+  void put(String item) {}
+}
+=== lib/src/tag.dart
+class Tag {
+  void put(String item) {}
+}
+=== lib/src/face.dart
+import 'shelf.dart';
+
+class Face implements Holds {
+  void put(String item) {}
+}
+=== test/use_test.dart
+import 'package:shop/shop.dart';
+import 'package:shop/src/face.dart';
+
+void known(Crate? crate, Bin bin) {
+  crate!.put('a');
+  crate.count();
+  bin.put('a');
+  Shelf().put('a');
+  stack(front);
+  front.put('a');
+  crate
+    ..put('a')
+    ..open();
+}
+
+void hidden(Crate crate, Tag tag, Face face, dynamic any) {
+  [1].forEach((crate) => crate.put('a'));
+  tag.put('a');
+  face.weigh();
+  any.put('a');
+  Hidden();
+  Tag();
+}
+=== test/generic_test.dart
+import 'package:shop/shop.dart';
+
+void generic<Crate>(Crate it) {
+  it.put('a');
+}
+--- expect
+lib/shop.dart 1 lib/src/shelf.dart shelf import import-path
+lib/shop.dart 2 lib/src/crate.dart crate import import-path
+lib/shop.dart 3 lib/src/tag.dart tag import import-path
+lib/src/crate.dart 1 lib/src/shelf.dart shelf import import-path
+lib/src/face.dart 1 lib/src/shelf.dart shelf import import-path
+lib/src/shelf.dart 1 lib/src/shelf_more.dart shelf_more import import-path
+lib/src/shelf_more.dart 1 lib/src/shelf.dart shelf import import-path
+# 부모 Shelf 가 섞은 mixin 의 것 · super 는 부모의 것
+lib/src/crate.dart 7 lib/src/shelf.dart:9 count call typed-self EXTRACTED
+lib/src/crate.dart 8 lib/src/shelf.dart:13 put call typed-self EXTRACTED
+test/generic_test.dart 1 lib/shop.dart shop import import-package
+test/use_test.dart 1 lib/shop.dart shop import import-package
+test/use_test.dart 2 lib/src/face.dart face import import-package
+# 다시 내보낸 파일의 타입 · part 로 나눈 클래스 · 맨 위 변수 · 잇달아 부르기(..)
+test/use_test.dart 5 lib/src/crate.dart:5 put call typed-recv EXTRACTED
+test/use_test.dart 6 lib/src/shelf.dart:9 count call typed-recv EXTRACTED
+test/use_test.dart 7 lib/src/shelf.dart:13 put call typed-recv EXTRACTED
+test/use_test.dart 8 lib/src/shelf.dart:12 Shelf call typed-new EXTRACTED
+test/use_test.dart 8 lib/src/shelf.dart:13 put call qualified EXTRACTED
+test/use_test.dart 9 lib/src/shelf.dart:17 stack call typed-func EXTRACTED
+test/use_test.dart 10 lib/src/shelf.dart:13 put call typed-recv EXTRACTED
+test/use_test.dart 12 lib/src/crate.dart:5 put call typed-recv EXTRACTED
+test/use_test.dart 13 lib/src/crate.dart:6 open call typed-recv EXTRACTED
+# 클로저 매개변수 crate · hide 로 감춘 Tag 는 확정하지 않는다 · implements 한 타입의 멤버는 물려받는 것이 아니다
+test/use_test.dart 17 lib/src/crate.dart:5 put call typed-var INFERRED
+test/use_test.dart 18 lib/src/tag.dart:2 put call typed-var INFERRED
+test/use_test.dart 19 lib/src/shelf.dart:5 weigh call typed-var INFERRED
+# dynamic(20) · show 에 없는 Hidden(21) · 감춘 Tag 만들기(22)는 줄이 없다
+# 타입 매개변수 Crate 는 클래스 Crate 가 아니다
+test/generic_test.dart 4 lib/src/crate.dart:5 put call typed-var INFERRED

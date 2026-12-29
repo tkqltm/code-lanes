@@ -1,0 +1,87 @@
+=== boards/demo/demo.dts
+/dts-v1/;
+
+#include <vendor/soc.dtsi>
+#include <dt-bindings/gpio/gpio.h>
+#include "demo-pinctrl.dtsi"
+
+/ {
+	model = "demo";
+
+	chosen {
+		zephyr,console = &uart0;
+	};
+
+	leds {
+		led0: led_0 {
+			gpios = <&gpio0 3 GPIO_ACTIVE_LOW>;
+		};
+	};
+
+	aliases {
+		status-led = &led0;
+		other = &{/soc/serial@1000};
+	};
+};
+
+&uart0 {
+	status = "okay";
+	pinctrl-0 = <&uart0_default>;
+};
+
+/delete-node/ &spi0;
+=== boards/demo/demo-pinctrl.dtsi
+#define PIN(n) (n)
+
+/ {
+	uart0_default: uart0_default {
+		pinmux = <PIN(1)>;
+	};
+	clock-source = <&clk>;
+};
+=== dts/vendor/soc.dtsi
+#include "core.dtsi"
+
+/ {
+	soc {
+		uart0: serial@1000 {
+			clocks = <&clk>;
+		};
+		gpio0: gpio@2000 {
+		};
+		spi0: spi@3000 {
+		};
+	};
+};
+=== dts/vendor/core.dtsi
+/ {
+	clk: clock {
+	};
+};
+=== boards/other/other.dtsi
+/ {
+	gpio9: gpio@9000 {
+	};
+};
+=== boards/demo/extra.overlay
+&uart0 {
+	status = "disabled";
+	gpios = <&gpio9 1 0>;
+};
+=== include/dt-bindings/gpio/gpio.h
+#define GPIO_ACTIVE_LOW (1 << 0)
+--- expect
+# <vendor/soc.dtsi> 는 dts/ 에서, 헤더는 include/ 에서
+boards/demo/demo.dts 3 dts/vendor/soc.dtsi soc import import-path
+boards/demo/demo.dts 4 include/dt-bindings/gpio/gpio.h gpio import import-path
+boards/demo/demo.dts 5 boards/demo/demo-pinctrl.dtsi demo-pinctrl import import-path
+boards/demo/demo.dts 11 dts/vendor/soc.dtsi uart0 call imported
+boards/demo/demo.dts 16 dts/vendor/soc.dtsi gpio0 call imported
+# GPIO_ACTIVE_LOW 는 C 헤더 매크로(다른 언어 무리)라 잇지 않는다. led0(21줄)은 이 파일 것. &{/…} 경로 가리킴(22줄)은 잇지 않는다
+boards/demo/demo.dts 26 dts/vendor/soc.dtsi uart0 call imported
+boards/demo/demo.dts 28 boards/demo/demo-pinctrl.dtsi uart0_default call imported
+boards/demo/demo.dts 31 dts/vendor/soc.dtsi spi0 call imported
+# demo-pinctrl.dtsi 7줄 &clk — 이 파일은 core.dtsi 를 가져오지 않는다(가져온 쪽이 섞어 읽는 것) — 줄 없음
+dts/vendor/soc.dtsi 1 dts/vendor/core.dtsi core import import-path
+dts/vendor/soc.dtsi 6 dts/vendor/core.dtsi clk call imported
+# extra.overlay 는 아무것도 가져오지 않는다 — &uart0 · &gpio9 줄 없음

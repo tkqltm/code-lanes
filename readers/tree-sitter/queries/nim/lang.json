@@ -1,0 +1,24 @@
+{
+  "grammar": "nim",
+  "exts": [
+    ".nim"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "file",
+  "open_import": true,
+  "path": {
+    "unread": "never",
+    "exts": [
+      ".nim"
+    ],
+    "roots": [
+      "",
+      "src"
+    ]
+  },
+  "typed_overload": true,
+  "shape": "nim",
+  "note": "import a, b/[c, d] · import ./x · from a import b · import a as b · include · export 를 글에서 읽어 파일로 푼다(쓴 폴더 → 뿌리 → src). import 는 그 모듈이 `*` 로 내보낸 이름과 다시 내보낸(export) 모듈의 이름을 연다. x.f(a) 는 f(x, a) 로 보고 이름으로 찾는다. 이 문법(tree-sitter-nim 0.1)은 import · export · type · template · `*` · 들여쓰기를 못 읽어 못 읽은 자리가 아주 많다 — 정의와 가져오기는 글에서 읽고(shape nim, extract/nim.rs) 부름 자리만 문법에서 얻는다. 타입으로 고르는 오버로드(같은 이름 proc 이 표준 · 저장소에 다 있을 때 — nimble 에서 writeFile · fileExists · incl · contains 가 표준 것인데 저장소 것으로 이어진다) · 이름 쓰기 무시(fooBar = foo_bar)는 못 가린다. include 된 파일에서 끼워 넣은 파일의 이름을 부르는 것은 못 찾는다. 등급: 표본 파일 241/295(82%)에 못 읽은 자리가 있다(12-10). 12-10 에는 그래서 부름 줄을 모두 INFERRED 로 두었다. 12-11 에 걷어 내고 방식마다 손검사로 등급을 정했다. 못 읽은 자리(ERROR 바로 밑)에서 나온 줄만 따로 내리는 규칙은 재 보니 맞는 줄을 더 많이 버려 넣지 않았다(resolve.rs 머리 주석). item 은 12-11 표본 3/3 · 갈래 검사 0/85 라 EXTRACTED. 12-22: (1) 정의 — 연산자 proc(`==`*) · 이름 없는 proc 의 매개변수와 타입 매개변수를 이름으로 읽던 것(nimble 58 · mal 5)을 빼고, 괄호 매개변수 · {. .} 표시가 붙은 타입 머리와 앞 덩어리 끝에 붙은 proc 을 읽는다. (2) imported 를 EXTRACTED 로 올렸다 — 단 x.f(a) 꼴과 표준 라이브러리 이름은 @unsure 로 짐작에 둔다. 손검사: nimble 확정 이름 163 개를 이름마다 한 줄씩, 맞추지 않은 저장소 mal 은 87 줄 모두 열어 틀림 0. x.f(a) 꼴을 내린 까닭은 mal 의 el[0].fun(args) 가 proc 필드인데 types.nim 의 proc fun 으로 이어졌기 때문이다. 표준 이름 목록은 기억해 적어 표준 소스와 맞대 보지 못했다 — 빠진 이름과 같은 proc 을 가져온 모듈이 두면 틀릴 수 있다. (3) typed_overload — 한 파일에 같은 이름 proc 이 둘이면(타입으로 고른다) 파일까지만 가리킨다. nimble 찾음 91→95, 확정 86/2697→2078/2812. mal 확정 0/101→87/99. 12-23: 정의와 가져오기를 글에서 읽는다(shape nim). 맞추지 않은 저장소 둘에서 확정 부름 0 → 988 · 0 → 644, 새 확정 74 줄을 열어 연산자 proc `not` 으로 간 넷만 틀려 그런 정의를 뺐다. 확정한 부름 가운데 `*` 없는 정의로 간 것은 세 저장소에서 0."
+}

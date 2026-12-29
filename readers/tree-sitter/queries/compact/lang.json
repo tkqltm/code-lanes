@@ -1,0 +1,17 @@
+{
+  "grammar": "compact",
+  "exts": [
+    ".compact"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "file",
+  "bare": "any",
+  "path": {
+    "exts": [
+      ".compact"
+    ]
+  },
+  "note": "Compact(Midnight 스마트 계약 언어). 정의: module(담는 곳) · circuit(함수, module 안이면 method 로 나온다) · witness(몸통 없이 밖 TypeScript 가 채우는 선언 — proto) · struct(class — 만들기 T { … } 의 과녁) · enum · type 별칭(type) · contract(밖 계약 — interface, 그 circuit 은 proto). ledger 칸과 constructor 는 정의로 잡지 않는다. 가져오기: import \"./x\" · import X;(쓴 파일 폴더의 X.compact) · include \"x\" 를 파일로 푼다(import-path). prefix 없는 import 와 include 는 그 파일 이름을 다 열고, import { a, b as c } from … 은 고른 이름만 연다. 부름: f(x) · f<T>(x) · map(f, …) · fold(f, …) 의 f 와 struct 만들기 T { … }(부름으로 잡아 같은 이름 module 이 아니라 struct 로 간다). 에이전트 검사(12-15, 소스 줄과 과녁을 맞춤): compact-contracts 2305b09 · midnight-expert 2ad0192 에서 import-path 30/30, imported 30/30, item 30/30 맞음(처음엔 만들기를 @new 로 잡아 module Uint256 { struct Uint256 } 에서 module 줄로 간 1 줄이 틀렸다 — struct 를 class, 만들기를 부름으로 바꿔 고침). 정의 줄이 있는 부름 87 줄 모두 그 이름의 circuit · struct · witness 줄을 가리킴(스크립트로 훑음). 정의 172 줄(function · method · module · proto · class 30 씩, type 22 전부)도 모두 맞음. 못 하는 것: import \"x\" prefix P_; 뒤의 P_f(…) 부름(이름 앞머리를 떼어 그 파일의 f 로 찾아야 해 질의만으로는 못 한다 — 표본의 파일 밖 부름 대부분, 정규식으로 센 어림 약 1500 자리), x.f(…) 꼴(ledger 기본 타입 연산 · 밖 계약 부름이라 잡지 않음), b as c 로 바꿔 묶은 이름(파일까지만 item-file), 컴파일러 찾기 경로(--compact-path)로만 찾는 가져오기, export 하지 않은 circuit 을 열린 가져오기가 가리키는 것은 가리지 않는다. 표본 229 파일 가운데 2 파일에 못 읽은 자리가 있다(문법 tree-sitter-compact 0.3.0)."
+}

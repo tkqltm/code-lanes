@@ -1,0 +1,123 @@
+=== src/main/gosu/com/shop/store/Repo.gs
+package com.shop.store
+
+class Repo extends Base {
+  function get(id : String) : Item {
+    return load(id)
+  }
+}
+=== src/main/gosu/com/shop/store/Base.gs
+package com.shop.store
+
+abstract class Base {
+  protected function load(id : String) : Item {
+    return new Item()
+  }
+}
+=== src/main/gosu/com/shop/store/Item.gs
+package com.shop.store
+
+class Item {
+  var _id : String as Id
+
+  static function fmt(s : String) : String { return s.trim() }
+
+  function touch() {}
+}
+=== src/main/gosu/com/shop/api/Handler.gs
+package com.shop.api
+
+uses com.shop.store.Repo
+uses com.shop.store.Item
+uses com.shop.store.Item#fmt(String)
+
+class Handler {
+  var _repo : Repo = new Repo()
+
+  function handle(id : String) {
+    var it : Item = _repo.get(id)
+    it.touch()
+    var fresh = new Item()
+    fresh.touch()
+    Item.fmt(id)
+    fmt(id)
+    print(id)
+    helper()
+    this.helper()
+  }
+
+  private function helper() {}
+}
+=== src/main/gosu/com/shop/api/StrEnhancement.gsx
+package com.shop.api
+
+enhancement StrEnhancement : String {
+  function shout() : String {
+    return toUpperCase() + tail()
+  }
+
+  function tail() : String { return "!" }
+}
+=== src/main/gosu/com/shop/other/Other.gs
+package com.shop.other
+
+class Other {
+  var _holder : Holder
+
+  function go() {
+    touch()
+    _holder.item.touch()
+    "x".touch()
+  }
+}
+=== src/main/gosu/com/shop/store/Num.gs
+package com.shop.store
+
+class Num {
+  static function of(n : int) : String { return "" }
+  static function of(s : String) : String { return s }
+}
+=== src/main/gosu/com/shop/api/Use.gs
+package com.shop.api
+
+uses com.shop.store.Num
+
+class Use {
+  function go() {
+    Num.of("a")
+  }
+}
+=== scripts/run.gsp
+// 꾸러미 없는 프로그램
+uses com.shop.store.*
+
+function twice(x : int) : int { return x * 2 }
+
+var r = new Repo()
+print(twice(3))
+r.get("a")
+--- expect
+# 받는 쪽 없는 load() 는 부모 Base 의 것
+src/main/gosu/com/shop/store/Repo.gs 5 src/main/gosu/com/shop/store/Base.gs load call inherited
+src/main/gosu/com/shop/store/Base.gs 5 src/main/gosu/com/shop/store/Item.gs Item call same-package
+src/main/gosu/com/shop/api/Handler.gs 3 src/main/gosu/com/shop/store/Repo.gs Repo import import-module
+src/main/gosu/com/shop/api/Handler.gs 4 src/main/gosu/com/shop/store/Item.gs Item import import-module
+src/main/gosu/com/shop/api/Handler.gs 5 src/main/gosu/com/shop/store/Item.gs Item import import-module
+src/main/gosu/com/shop/api/Handler.gs 8 src/main/gosu/com/shop/store/Repo.gs Repo call item
+src/main/gosu/com/shop/api/Handler.gs 11 src/main/gosu/com/shop/store/Repo.gs get call typed-var
+src/main/gosu/com/shop/api/Handler.gs 12 src/main/gosu/com/shop/store/Item.gs touch call typed-var
+src/main/gosu/com/shop/api/Handler.gs 13 src/main/gosu/com/shop/store/Item.gs Item call item
+src/main/gosu/com/shop/api/Handler.gs 14 src/main/gosu/com/shop/store/Item.gs touch call typed-var
+src/main/gosu/com/shop/api/Handler.gs 15 src/main/gosu/com/shop/store/Item.gs fmt call alias
+# uses a.b.C#fmt 로 고른 fmt
+src/main/gosu/com/shop/api/Handler.gs 16 src/main/gosu/com/shop/store/Item.gs fmt call item
+# 같은 파일 안 helper() · this.helper() · tail() 은 쓰임 표가 아니라 파일 안 부름이라 여기 줄이 없다
+# uses a.b.* 로 연 꾸러미의 Repo, 그 타입 변수 r 의 get.
+# (.gs · .gsp 는 sniff_alone — 파일 맨 앞이 곧바로 'uses com.…' 이고 다른 표시 낱말이 없으면 맡지 않아서 머리 주석을 둔다)
+scripts/run.gsp 6 src/main/gosu/com/shop/store/Repo.gs Repo call imported-scope
+scripts/run.gsp 8 src/main/gosu/com/shop/store/Repo.gs get call typed-var
+# 인자 수가 같고 타입만 다른 겹이름 of(int) · of(String) — 어느 것인지 몰라 정의 줄을 비우고 파일까지만(typed_overload)
+src/main/gosu/com/shop/api/Use.gs 3 src/main/gosu/com/shop/store/Num.gs Num import import-module
+src/main/gosu/com/shop/api/Use.gs 7 src/main/gosu/com/shop/store/Num.gs of call overload-file
+# 잇지 않아야 하는 것: Other 는 Item 을 물려받지 않아 받는 쪽 없는 touch() 는 Item.touch 가 아니다.
+# 받는 쪽이 여러 조각인 a.b.touch() 는 받는 쪽 타입을 몰라 내지 않는다. 문자열 "x".touch() 도 저장소 정의가 아니다

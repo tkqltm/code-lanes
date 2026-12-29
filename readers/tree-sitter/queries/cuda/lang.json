@@ -1,0 +1,39 @@
+{
+  "grammar": "cuda",
+  "family": "c",
+  "exts": [
+    ".cu",
+    ".cuh"
+  ],
+  "self_names": [
+    "this"
+  ],
+  "seps": [
+    "::",
+    "->",
+    "."
+  ],
+  "value_recv": true,
+  "qual_type": true,
+  "class_methods": true,
+  "owner_parents": true,
+  "header_vars": true,
+  "scope": "global",
+  "bare": "both",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "ext",
+    "exts": [
+      ""
+    ],
+    "roots": [
+      "",
+      "include",
+      "src",
+      "inc"
+    ],
+    "suffix": true
+  },
+  "note": "C++ 와 같은 질의(cpp/tags.scm 을 그대로 옮김)로 읽고 C · C++ 와 한 무리(c)로 #include 를 푼다. 커널 부름 kernel<<<grid, block>>>(…) 도 함수 부름으로 잇는다. __global__ · __device__ 는 보통 함수와 같게 본다. 호스트 · 장치 쪽을 가리지 않고, cudaMalloc 같은 런타임 함수 · 템플릿 인자 · 함수 포인터는 못 가린다. 받는 쪽 없는 부름이 다른 클래스의 같은 이름 메서드로 가는 한계는 C++ 와 같다. 꺾쇠 넣기 <x.h> 도 경로 꼬리로 저장소 파일에 이어(12-10 llm.c: <unistd.h> → Windows 메꿈 dev/unistd.h, import-suffix 8 줄) 그 파일의 clock_gettime · mkdir 같은 부름이 C · CUDA 파일에서 imported(EXTRACTED) 17 줄로 나온다 — 리눅스 빌드에서는 시스템 함수다. C++ 와 같이 같은 줄기 머리 파일의 필드 타입(header_vars) · 밖에 쓴 메서드의 부모(owner_parents) · 이름공간 자유 함수를 메서드 과녁에서 빼기(class_methods)를 쓴다. 이름 자리 한정어 ns::f() 는 변수 타입으로 보지 않지만(qual_type) 그 뒤 같은 이름 메서드로 잇는 길은 남긴다 — qual_stop 을 켜면 typedef 이름 한정어(x128::f) 18 줄이 빠져서(12-10 llm.c). 12-22: `struct __align__(8) SumMax { … }` 를 구조체 정의로 읽는다(문법은 함수로 잘못 읽었다). llm.c 에서 정규식 표본의 찾은 정의 93/100 은 그대로다 — 못 찾은 줄은 `__launch_bounds__` · `__align__` 같은 꾸밈말을 이름으로 잡은 것 9 과 주석 한 줄이고, 그 줄의 진짜 이름(matmul_forward_kernel4 등)은 9 줄 모두 찾는다. 확정 몫 93.3% 그대로: 남은 짐작 104 줄은 같은 매크로 · 함수가 dev 와 llmc 양쪽에 있어 머리 파일만으로 못 가르는 것이 대부분이고, CUDA 저장소가 하나뿐이라 올릴 방식이 없다."
+}

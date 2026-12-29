@@ -1,0 +1,103 @@
+=== Cargo.toml
+[workspace]
+members = [
+  "crates/core",
+  "crates/cli",
+  "tools/*",
+]
+exclude = ["crates/old"]
+default-members = ["crates/cli"]
+
+[workspace.dependencies]
+core = { path = "crates/core", version = "0.1" }
+serde = "1.0"
+
+[profile.opt]
+inherits = "release"
+
+[package]
+name = "demo"
+readme = "README.md"
+build = "build.rs"
+license-file = "LICENSE-MISSING"
+homepage = "https://example.com/README.md"
+include = ["README.md"]
+=== crates/core/Cargo.toml
+[package]
+name = "core"
+workspace = "../.."
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+helper = { path = "/abs/helper" }
+remote = { git = "https://example.com/x.git" }
+=== crates/core/src/lib.rs
+pub fn f() {}
+=== crates/cli/Cargo.toml
+[package]
+name = "cli"
+
+[[bin]]
+name = "cli"
+path = "src/main.rs"
+
+[dependencies.core]
+path = "../core"
+
+[dev-dependencies]
+old = { path = "../old" }
+gone = { path = "../gone" }
+# tool = { path = "../core" }
+=== crates/cli/src/main.rs
+fn main() {}
+=== crates/old/Cargo.toml
+[package]
+name = "old"
+=== tools/a/Cargo.toml
+[package]
+name = "a"
+=== release.toml
+=== README.md
+# demo
+=== build.rs
+fn main() {}
+=== themes/base.toml
+"ui.background" = { bg = "black" }
+
+[palette]
+black = "#000000"
+=== themes/child.toml
+inherits = "base"
+"ui.text" = { fg = "black" }
+=== themes/lost.toml
+inherits = "nowhere"
+=== other/child.toml
+inherits = "base"
+=== languages.toml
+[[language]]
+name = "rust"
+roots = ["Cargo.toml"]
+=== rust-toolchain.toml
+[toolchain]
+components = ["rustfmt"]
+=== rustfmt.toml
+edition = "2021"
+--- expect
+Cargo.toml 3 crates/core/Cargo.toml Cargo import import-path
+Cargo.toml 4 crates/cli/Cargo.toml Cargo import import-path
+Cargo.toml 8 crates/cli/Cargo.toml Cargo import import-path
+Cargo.toml 11 crates/core/Cargo.toml Cargo import import-path
+Cargo.toml 19 README.md README import import-path
+Cargo.toml 20 build.rs build import import-path
+# 이으면 안 되는 것: 무늬 tools/*(tools/a 가 있어도) · exclude 의 crates/old · [profile.opt] inherits = "release"(프로필 이름 — release.toml 이 있어도) · 없는 LICENSE-MISSING · 주소 homepage · include 목록
+crates/core/Cargo.toml 3 Cargo.toml Cargo import import-path
+crates/core/Cargo.toml 6 crates/core/src/lib.rs lib import import-path
+# 절대 경로 /abs/helper · git 주소는 줄 없음
+crates/cli/Cargo.toml 6 crates/cli/src/main.rs main import import-path
+crates/cli/Cargo.toml 9 crates/core/Cargo.toml Cargo import import-path
+crates/cli/Cargo.toml 12 crates/old/Cargo.toml Cargo import import-path
+# 없는 ../gone · 주석 줄은 줄 없음
+themes/child.toml 1 themes/base.toml base import import-path
+# 없는 테마 nowhere · 다른 폴더의 inherits = "base"(쓴 파일 폴더에만 본다) · languages.toml roots 의 Cargo.toml(뿌리 표시 이름) · rust-toolchain.toml components 의 rustfmt(rustfmt.toml 이 있어도)는 줄 없음

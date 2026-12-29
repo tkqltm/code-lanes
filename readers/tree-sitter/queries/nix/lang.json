@@ -1,0 +1,16 @@
+{
+  "grammar": "nix",
+  "exts": [
+    ".nix"
+  ],
+  "scope": "file",
+  "path": {
+    "exts": [
+      ""
+    ],
+    "index": [
+      "default.nix"
+    ]
+  },
+  "note": "import ./x.nix · callPackage ./x.nix { } · imports = [ ./a.nix ] · modules = [ ./host.nix ] 의 상대 경로(./ · ../)를 쓴 파일 폴더에서 파일로 풀고, 폴더면 그 안 default.nix 로 잇는다. <nixpkgs> · 절대 경로 · ./. + \"/x\" 같은 식 · builtins.readFile 같은 글 읽기는 가져오기로 보지 않는다. 속성 이름(lib.mkThing)은 값 안 이름이라 부름으로 잇지 않는다(import 한 파일의 어느 속성인지 문법만으로 못 가린다)."
+}

@@ -1,0 +1,105 @@
+=== src/utils.f90
+module utils
+  implicit none
+contains
+  pure function square(x) result(y)
+    real, intent(in) :: x
+    real :: y
+    y = x * x
+  end function square
+
+  subroutine log_msg(msg)
+    character(*), intent(in) :: msg
+    print *, trim(msg)
+  end subroutine log_msg
+end module utils
+=== src/shapes.f90
+module shapes
+  use utils, only: square, log_msg
+  implicit none
+  type :: circle
+    real :: r
+  contains
+    procedure :: area => circle_area
+  end type circle
+contains
+  function circle_area(self) result(a)
+    class(circle), intent(in) :: self
+    real :: a
+    a = 3.14159 * square(self%r)
+    call log_msg("area")
+  end function circle_area
+end module shapes
+=== src/legacy.f90
+subroutine reset(n, a)
+  integer, intent(in) :: n
+  real, intent(inout) :: a(n)
+  a = 0.0
+end subroutine reset
+
+real function scale(x)
+  real, intent(in) :: x
+  scale = 2.0 * x
+end function scale
+=== src/params.inc
+  integer, parameter :: nmax = 10
+=== src/nonintr/iso_fortran_env.f90
+module iso_fortran_env
+  implicit none
+  integer, parameter :: ijk = 0
+end module iso_fortran_env
+=== src/tool.f90
+program tool
+  use, intrinsic :: iso_fortran_env, only: output_unit
+  use iso_c_binding
+  write(output_unit, *) 'x'
+end program tool
+=== src/shadow_user.f90
+program shadow_user
+  use, non_intrinsic :: iso_fortran_env
+  print *, ijk
+end program shadow_user
+=== src/main.f90
+program main
+  use shapes
+  use utils
+  implicit none
+  include 'params.inc'
+  type(circle) :: c
+  real :: scale(3)
+  real :: total
+  c%r = 2.0
+  total = c%area()
+  scale(1) = square(total)
+  call reset(3, scale)
+  call log_msg("done")
+  print *, sqrt(total), scale(1)
+end program main
+=== examples/reset.f90
+program reset
+  implicit none
+  print *, "reset"
+end program reset
+=== src/shared.f90
+module scale
+  implicit none
+end module scale
+--- expect
+# use m · use m, only: … — 모듈 이름 정의로 찾는다 · include 'x.inc' 는 경로
+src/shapes.f90 2 src/utils.f90 utils import import-module
+src/main.f90 2 src/shapes.f90 shapes import import-module
+src/main.f90 3 src/utils.f90 utils import import-module
+src/main.f90 5 src/params.inc params import import-path
+# only: 로 고른 이름 · use 로 연 모듈의 이름
+src/shapes.f90 13 src/utils.f90 square call item
+src/shapes.f90 14 src/utils.f90 log_msg call item
+src/main.f90 11 src/utils.f90 square call imported
+src/main.f90 13 src/utils.f90 log_msg call imported
+# type(circle) :: c 의 c%area() — 타입에 묶은 이름(area => circle_area)이 있는 곳
+src/main.f90 10 src/shapes.f90 area call typed-var
+# 모듈 밖 프로시저(F77 꼴)는 저장소 전체에서 이름이 하나일 때
+src/main.f90 12 src/legacy.f90 reset call unique-global
+# use, intrinsic :: · 표준 내장 모듈 이름(iso_c_binding …)은 컴파일러 것 — 같은 이름 저장소 모듈은 use, non_intrinsic :: 일 때만
+src/shadow_user.f90 2 src/nonintr/iso_fortran_env.f90 iso_fortran_env import import-module
+# scale(1) 은 이 파일에서 선언한 배열이라 legacy.f90 의 함수 scale 로 잇지 않는다 · sqrt · trim 은 내장
+# program · module · submodule 이름(examples/reset.f90 · src/shared.f90 의 scale)은 찾기에 나오는 정의 줄이다 — 같은 이름의 외부 프로시저(reset · scale)를 부르는 줄은 그대로 하나로 이어진다

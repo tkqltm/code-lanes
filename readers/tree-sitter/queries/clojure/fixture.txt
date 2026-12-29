@@ -1,0 +1,106 @@
+=== src/shop/money.cljc
+(ns shop.money)
+
+(defn add [a b]
+  (+ a b))
+
+(defn ^:private round-up [x] x)
+
+(defprotocol Priced
+  (price [this]))
+
+(defmulti render :kind)
+
+(defmacro with-money [& body]
+  `(do ~@body))
+=== src/shop/tax.clj
+(ns shop.tax)
+
+(def rate
+  (partial * 0.1))
+
+(defn render [x]
+  (str x))
+=== src/shop/util.clj
+(ns shop.util)
+
+(defn handler [req] req)
+
+(defn map [x] x)
+=== src/shop/cart.clj
+(ns shop.cart
+  (:require [shop.money :as money :refer [add with-money]]
+            [shop.tax :as t]
+            [clojure.string :as str])
+  (:import (java.util Date)))
+
+(defrecord Cart [items]
+  money/Priced
+  (price [this]
+    (reduce add 0 items)))
+
+(defmethod money/render :cart [c]
+  (with-money (add 1 2)))
+
+(defn total [xs]
+  (-> xs
+      (add 1)
+      t/rate
+      (str/join ",")))
+
+(defn run [handler]
+  (let [x (money/price (Cart. []))]
+    (.toString x)
+    (map #(t/render %) (handler x))
+    #_(money/add 1 2)
+    '(t/render 1)))
+=== test/shop/cart_test.clj
+(ns shop.cart-test
+  (:use shop.cart)
+  (:require [clojure.test :refer :all]))
+
+(deftest total-test
+  (is (= 1 (total []))))
+=== script/dev.clj
+(require '[shop.cart :as cart])
+
+(cart/total [1])
+--- expect
+src/shop/cart.clj 2 src/shop/money.cljc money import import-module
+src/shop/cart.clj 3 src/shop/tax.clj tax import import-module
+# defrecord 가 구현하는 프로토콜
+src/shop/cart.clj 8 src/shop/money.cljc:8 Priced call alias
+# 구현 머리 (price [this] …) 는 부름이 아니다. (reduce add …) 의 add 는 값으로 넘긴 것이라 못 본다
+src/shop/cart.clj 12 src/shop/money.cljc:11 render call alias
+src/shop/cart.clj 13 src/shop/money.cljc:13 with-money call item
+src/shop/cart.clj 13 src/shop/money.cljc:3 add call item
+src/shop/cart.clj 17 src/shop/money.cljc:3 add call item
+src/shop/cart.clj 18 src/shop/tax.clj:3 rate call alias
+# str/join 은 밖 — 줄 없음. money/price 는 프로토콜 메서드
+src/shop/cart.clj 22 src/shop/money.cljc:9 price call alias
+# (.toString x) · (map …) 은 clojure.core 의 map 이다(shop.util 의 map 을 가져오지 않았다) · (handler x) 는 매개변수 — 줄 없음
+src/shop/cart.clj 24 src/shop/tax.clj:6 render call alias
+# #_ 로 끈 식과 '(t/render 1) 은 부름이 아니다
+test/shop/cart_test.clj 2 src/shop/cart.clj cart import import-module
+test/shop/cart_test.clj 6 src/shop/cart.clj:15 total call imported
+script/dev.clj 1 src/shop/cart.clj cart import import-module
+script/dev.clj 3 src/shop/cart.clj:15 total call alias
+=== src/app/cfg.clj
+(ns app.cfg)
+
+(def limit 10)
+
+(defonce cache (atom {}))
+
+(defn over? [n]
+  (> n limit))
+=== src/app/main.clj
+(ns app.main
+  (:require [app.cfg :as cfg]))
+
+(defn run []
+  (cfg/over? cfg/limit))
+--- expect
+# (def limit 10) 는 값 — 찾기에 이름만 나열하고, cfg/limit 은 부름이 아니라 줄 없음
+src/app/main.clj 2 src/app/cfg.clj cfg import import-module
+src/app/main.clj 5 src/app/cfg.clj:7 over? call alias EXTRACTED

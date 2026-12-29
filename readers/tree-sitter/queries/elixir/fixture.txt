@@ -1,0 +1,126 @@
+=== lib/my_app/repo.ex
+defmodule MyApp.Repo do
+  def insert(struct), do: {:ok, struct}
+
+  def get(id), do: id
+end
+=== lib/my_app/accounts/user.ex
+defmodule MyApp.Accounts.User do
+  defstruct [:name, :email]
+
+  def changeset(user, attrs) do
+    Map.merge(user, attrs)
+  end
+end
+=== lib/my_app/helpers.ex
+defmodule MyApp.Helpers do
+  def normalize(s), do: String.trim(s)
+
+  def slug(s), do: s |> normalize() |> String.downcase()
+end
+=== lib/my_app/accounts.ex
+defmodule MyApp.Accounts do
+  alias MyApp.Repo
+  alias MyApp.Accounts.User
+  import MyApp.Helpers
+  require Logger
+
+  def create_user(attrs) do
+    name = normalize(attrs.name)
+    %User{name: name}
+    |> User.changeset(attrs)
+    |> Repo.insert()
+  end
+
+  def fetch(id) do
+    Logger.info("fetch")
+    MyApp.Repo.get(id) |> build()
+  end
+
+  defp build(x), do: x
+end
+=== lib/my_app/uri.ex
+defmodule MyApp.Uri do
+  def uri(req), do: uri(req, %{})
+
+  def uri(req, opts) do
+    {req, opts}
+  end
+
+  def parse(s, opts \\ []) do
+    {s, opts}
+  end
+end
+=== lib/my_app/fmt.ex
+defmodule MyApp.Fmt do
+  def show(a), do: a
+  def show(a, b), do: {a, b}
+end
+=== test/uri_test.exs
+defmodule MyApp.UriTest do
+  alias MyApp.Uri
+  import MyApp.Fmt
+
+  def go(r) do
+    Uri.uri(r)
+    Uri.uri(r, %{})
+    r |> Uri.uri(%{})
+    Uri.parse("a")
+    Uri.parse("a", [])
+    show(1, 2)
+    1 |> show()
+    1 |> show(2)
+  end
+end
+=== test/accounts_test.exs
+defmodule MyApp.AccountsTest do
+  use ExUnit.Case
+  import MyApp.Accounts, only: [create_user: 1]
+
+  test "creates" do
+    assert {:ok, _} = create_user(%{name: "a"})
+    assert MyApp.Helpers.slug("A B") == "a b"
+    Enum.map([1], &to_string/1)
+  end
+end
+--- expect
+lib/my_app/accounts.ex 2 lib/my_app/repo.ex repo import import-module
+lib/my_app/accounts.ex 3 lib/my_app/accounts/user.ex user import import-module
+lib/my_app/accounts.ex 4 lib/my_app/helpers.ex helpers import import-module
+lib/my_app/accounts.ex 8 lib/my_app/helpers.ex normalize call imported
+# %User{} 는 alias 한 User 모듈의 구조체
+lib/my_app/accounts.ex 9 lib/my_app/accounts/user.ex User call item
+lib/my_app/accounts.ex 10 lib/my_app/accounts/user.ex changeset call qualified
+lib/my_app/accounts.ex 11 lib/my_app/repo.ex insert call qualified
+lib/my_app/accounts.ex 16 lib/my_app/repo.ex get call qualified
+test/accounts_test.exs 3 lib/my_app/accounts.ex accounts import import-module
+test/accounts_test.exs 6 lib/my_app/accounts.ex create_user call item
+test/accounts_test.exs 7 lib/my_app/helpers.ex slug call qualified
+# 인자 수(arity): uri/1(2줄) · uri/2(4줄), parse/1 · parse/2 는 기본값으로 한 정의(8줄), a |> f(b) 는 a 가 첫 인자
+test/uri_test.exs 2 lib/my_app/uri.ex uri import import-module
+test/uri_test.exs 3 lib/my_app/fmt.ex fmt import import-module
+test/uri_test.exs 6 lib/my_app/uri.ex:2 uri call qualified
+test/uri_test.exs 7 lib/my_app/uri.ex:4 uri call qualified
+test/uri_test.exs 8 lib/my_app/uri.ex:4 uri call qualified
+test/uri_test.exs 9 lib/my_app/uri.ex:8 parse call qualified
+test/uri_test.exs 10 lib/my_app/uri.ex:8 parse call qualified
+test/uri_test.exs 11 lib/my_app/fmt.ex:3 show call imported
+test/uri_test.exs 12 lib/my_app/fmt.ex:2 show call imported
+test/uri_test.exs 13 lib/my_app/fmt.ex:3 show call imported
+# 못 이어야 하는 것: Logger · ExUnit · String · Map · Enum(밖 라이브러리), defp build(같은 파일), attrs.name(맵 칸), &to_string/1(Kernel)
+
+# --- 이름이 같아도 인자 수가 다르면 다른 함수다(name/arity) — 인자 수가 확실히 안 맞는 줄은 확정하지 않는다. 여기 List.wrap(x) 는 표준 라이브러리의 wrap/1 이다
+=== lib/my_app/list.ex
+defmodule MyApp.List do
+  def wrap(node, type), do: {node, type}
+end
+=== lib/my_app/use_list.ex
+defmodule MyApp.UseList do
+  def go(x) do
+    MyApp.List.wrap(x, :a)
+    List.wrap(x)
+  end
+end
+--- expect
+lib/my_app/use_list.ex 3 lib/my_app/list.ex:2 wrap call qualified EXTRACTED
+lib/my_app/use_list.ex 4 lib/my_app/list.ex:2 wrap call qualified INFERRED

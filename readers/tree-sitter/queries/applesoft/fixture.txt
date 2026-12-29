@@ -1,0 +1,29 @@
+=== games/cube.abas
+10 DEF FN CUBE(X) = X * X * X
+20 Y = FN CUBE(2) + FN cube(1)
+30 GOSUB 100
+40 END
+100 PRINT FN CUBE(Y)
+110 RETURN
+=== games/menu.bas
+10 HOME
+20 PRINT FN CUBE(3)
+30 GOSUB 100
+40 PRINT CHR$(4);"RUN CUBE"
+50 END
+100 RETURN
+=== games/twice.abas
+10 DEF FN SQ(X) = X * X
+20 DEF FN SQ(X) = X * X * 2
+30 PRINT FN SQ(4)
+=== modern/main.bas
+Sub Main
+    Print CUBE(3)
+End Sub
+--- expect
+# Applesoft 프로그램은 파일 하나가 한 덩이다 — 다른 파일로 가는 지도 선이 나오면 틀림이다.
+# games/menu.bas 20 의 FN CUBE 는 games/cube.abas 에 DEF FN CUBE 가 있어도 다른 프로그램이다 — 줄 없음(scope file)
+# games/menu.bas 30 의 GOSUB 100 은 줄 번호라 이름 정의로 잇지 않는다. 40 의 RUN CUBE 는 따옴표 글 안의 DOS 명령이라 가리킴으로 잡지 않는다
+# games/cube.abas 20 · 100 의 FN CUBE · FN cube 는 같은 파일 DEF FN 이라 지도 선이 아니다(defs --local 의 same-file)
+# games/twice.abas 는 같은 이름 DEF FN 이 둘 — 같은 파일 안이라 지도 선이 아니다
+# modern/main.bas 는 줄 번호 BASIC 낱말(0 PRINT 따위)이 없어 맡지 않는다(dump '맡는 언어 없음' 으로 확인 — 이 시험은 그것을 가르지 못한다) — 줄 없음

@@ -1,0 +1,382 @@
+=== lib/shop.rb
+require_relative "shop/cart"
+require_relative "shop/tax"
+
+module Shop
+  def self.checkout(items)
+    cart = Cart.new
+    items.each { |i| cart.add(i) }
+    Tax.apply(cart.total)
+  end
+end
+=== lib/shop/cart.rb
+require "shop/pricing"
+require "json"
+
+module Shop
+  class Cart < Base
+    include Pricing
+
+    def add(item)
+      @items << item
+      refresh
+      log_change
+      self
+    end
+
+    def total
+      price_of(@items)
+    end
+
+    def refresh
+      @dirty = false
+    end
+  end
+end
+=== lib/shop/base.rb
+module Shop
+  class Base
+    def log_change
+      puts "changed"
+    end
+  end
+end
+=== lib/shop/pricing.rb
+module Shop
+  module Pricing
+    def price_of(items)
+      items.sum { |i| i.price }
+    end
+  end
+end
+=== lib/shop/tax.rb
+module Shop
+  module Tax
+    def self.apply(amount)
+      amount * rate
+    end
+
+    def self.rate
+      0.1
+    end
+  end
+end
+=== lib/shop/cart_ext.rb
+module Shop
+  class Cart
+    def to_json(*)
+      JSON.generate(total: total)
+      self.refresh
+    end
+  end
+end
+=== lib/shop/util.rb
+def format_money(x)
+  format("%.2f", x)
+end
+=== bin/run.rb
+require_relative "../lib/shop"
+require_relative "../lib/shop/util"
+
+items = [1, 2]
+Shop.checkout(items)
+Shop::Tax.rate
+format_money(items)
+--- expect
+lib/shop.rb 1 lib/shop/cart.rb cart import import-path
+lib/shop.rb 2 lib/shop/tax.rb tax import import-path
+lib/shop.rb 6 lib/shop/cart.rb Cart call imported
+lib/shop.rb 7 lib/shop/cart.rb add call new-var
+lib/shop.rb 8 lib/shop/tax.rb apply call qualified
+lib/shop.rb 8 lib/shop/cart.rb total call new-var
+lib/shop/cart.rb 1 lib/shop/pricing.rb pricing import import-module
+# require "json" 은 밖 라이브러리 · refresh 는 같은 파일 · puts 는 내장
+lib/shop/cart.rb 11 lib/shop/base.rb log_change call inst-scope
+lib/shop/cart.rb 16 lib/shop/pricing.rb price_of call inst-scope
+# 값 자리 맨 이름(total)은 지역 변수와 가리지 못해 읽지 않는다
+? lib/shop/cart_ext.rb 4 lib/shop/cart.rb total call self-type
+lib/shop/cart_ext.rb 5 lib/shop/cart.rb refresh call self-type
+bin/run.rb 1 lib/shop.rb shop import import-path
+bin/run.rb 2 lib/shop/util.rb util import import-path
+bin/run.rb 5 lib/shop.rb checkout call qualified
+bin/run.rb 6 lib/shop/tax.rb rate call qualified
+# 맨 위 함수(Object 의 private 메서드)는 bare=self 라 클래스 밖 부름을 잇지 못한다
+# 맨 위 def 는 require 로 연 파일에서 찾는다 — bare=both(클래스 밖 부름은 자기 타입을 볼 것이 없다)
+bin/run.rb 7 lib/shop/util.rb format_money call imported
+
+# --- 한정 이름은 받는 쪽 조각 전부로 견준다(Shop::Admin::User 와 Shop::User 는 다른 클래스) · 끝의 ? ! 는 이름 글자(valid? 와 valid 는 다른 메서드)
+=== lib/shop/admin/user.rb
+module Shop
+  module Admin
+    class User
+      def self.find(id)
+        id
+      end
+    end
+  end
+end
+=== lib/shop/user.rb
+module Shop
+  class User
+    def self.find(id)
+      id
+    end
+
+    def self.valid?(id)
+      true
+    end
+
+    def self.valid(id)
+      id
+    end
+  end
+end
+=== bin/admin.rb
+require_relative "../lib/shop/user"
+require_relative "../lib/shop/admin/user"
+
+Shop::Admin::User.find(1)
+Shop::User.find(2)
+Shop::User.valid?(3)
+--- expect
+bin/admin.rb 1 lib/shop/user.rb user import import-path
+bin/admin.rb 2 lib/shop/admin/user.rb user import import-path
+bin/admin.rb 4 lib/shop/admin/user.rb find call qualified
+bin/admin.rb 5 lib/shop/user.rb find call qualified
+bin/admin.rb 6 lib/shop/user.rb valid? call qualified
+
+# --- 모듈 안 def 는 섞어 넣을 메서드 — require 만으로는 받는 쪽 없이 부를 수 없다(mixin). 줄 없음
+=== lib/shop/helpers.rb
+module Helpers
+  def shout(x)
+    x
+  end
+end
+=== bin/plain.rb
+require_relative "../lib/shop/helpers"
+
+shout("hi")
+--- expect
+bin/plain.rb 1 lib/shop/helpers.rb helpers import import-path
+
+# --- inst-scope: 클래스 몸에 든 인스턴스 메서드의 받는 쪽 없는 부름은 그 클래스 · 섞은 모듈 · 부모 사슬에서 메서드 찾는 차례대로 한 곳으로 가려질 때만.
+#     attr_reader 도 정의(가까운 대가 부모 것을 가린다) · `flag?` 와 `flag` 는 다른 이름 · self 를 바꿀 수 있는 블록(instance_eval) 속 · 저장소 밖 부모는 줄 없음
+=== lib/inst/base.rb
+module Inst
+  class Base
+    attr_reader :title
+    def helper(x)
+      x
+    end
+    def flag?
+      true
+    end
+  end
+end
+=== lib/inst/mid.rb
+module Inst
+  class Mid < Base
+    def title
+      "mid"
+    end
+  end
+end
+=== lib/inst/leaf.rb
+module Inst
+  class Leaf < Mid
+    def run
+      helper(1)
+      title
+      flag(2)
+      [1].each { |i| helper(i) }
+      instance_eval { helper(3) }
+    end
+  end
+end
+=== lib/inst/alien.rb
+module Inst
+  class Alien < Outsider
+    def run
+      helper(1)
+    end
+  end
+end
+--- expect
+lib/inst/leaf.rb 4 lib/inst/base.rb helper call inst-scope EXTRACTED
+lib/inst/leaf.rb 5 lib/inst/mid.rb title call inst-scope EXTRACTED
+lib/inst/leaf.rb 7 lib/inst/base.rb helper call inst-scope EXTRACTED
+# self 를 바꿀 수 있는 블록 속은 예전 짐작 길(inherited) 그대로 — 이 방식으로 확정하지 않는다
+lib/inst/leaf.rb 8 lib/inst/base.rb helper call inherited INFERRED
+
+# --- 두 파일에서 다시 여는 module(Shelf)은 파일마다 따로 정의다 — 찾기에 나열하는 정의가 늘어도 부름 줄은 그대로
+=== lib/shelf/stack.rb
+module Shelf
+  def self.stack
+    1
+  end
+end
+=== lib/shelf/queue.rb
+module Shelf
+  def self.queue
+    2
+  end
+end
+=== lib/shelf/use.rb
+require_relative "stack"
+require_relative "queue"
+module Shelf
+  def self.both
+    stack + queue
+  end
+end
+--- expect
+lib/shelf/use.rb 1 lib/shelf/stack.rb stack import import-path
+lib/shelf/use.rb 2 lib/shelf/queue.rb queue import import-path
+=== lib/vat/tank.rb
+module Vat
+  class Tank
+    def fill(n)
+      n
+    end
+
+    def drain
+      0
+    end
+  end
+
+  class Pump
+    def drain
+      1
+    end
+  end
+end
+=== lib/vat/valve.rb
+module Vat
+  class Valve
+    attr_accessor :spare
+
+    def initialize
+      @tank = Tank.new
+      @either = Tank.new
+      @spare = Tank.new
+      @late = nil
+      @log = StringIO.new
+    end
+
+    def swap
+      @either = Pump.new
+      @late ||= Tank.new
+    end
+
+    def run
+      @tank.fill(1)
+      @late.fill(2)
+      @either.drain
+      @spare.drain
+      @log.fill(3)
+      [1].each { |n| @tank.fill(n) }
+      other.instance_eval { @tank.fill(4) }
+    end
+  end
+end
+=== lib/vat/mix.rb
+module Vat
+  module Early
+    def label
+      "early"
+    end
+
+    def flush_all
+      1
+    end
+  end
+
+  module Files
+    include FileUtils
+  end
+end
+=== lib/vat/late.rb
+module Vat
+  module Late
+    def label
+      "late"
+    end
+  end
+end
+=== test/vat_case.rb
+class VatCase < Outside::Case
+  include Vat::Early
+  include Vat::Files
+
+  def build_tank(n = 0)
+    Vat::Tank.new
+  end
+end
+=== test/valve_test.rb
+class ValveTest < VatCase
+  include Vat::Late
+
+  setup do
+    build_tank(1)
+  end
+
+  test "fills" do
+    build_tank(1)
+    assert_raises(ArgumentError) { build_tank(2) }
+    on_page { build_tank(2) }
+  end
+
+  context "inside" do
+    should "drain" do
+      build_tank(1)
+    end
+  end
+
+  def test_labels
+    label
+    flush_all
+    mkdir_p "x"
+  end
+end
+=== test/order_test.rb
+class OrderTest < VatCase
+  include Outside::Labels
+
+  def test_labels
+    label()
+  end
+end
+=== lib/vat/dsl.rb
+class Setting < Outside::Base
+  setup do
+    build_tank(1)
+  end
+end
+--- expect
+lib/vat/valve.rb 6 lib/vat/tank.rb Tank call unique-global INFERRED
+lib/vat/valve.rb 7 lib/vat/tank.rb Tank call unique-global INFERRED
+lib/vat/valve.rb 8 lib/vat/tank.rb Tank call unique-global INFERRED
+lib/vat/valve.rb 14 lib/vat/tank.rb Pump call unique-global INFERRED
+lib/vat/valve.rb 15 lib/vat/tank.rb Tank call unique-global INFERRED
+# 인스턴스 변수: 넣는 자리가 모두 같은 Foo.new 일 때만(nil 은 세지 않는다)
+lib/vat/valve.rb 19 lib/vat/tank.rb fill call new-ivar
+lib/vat/valve.rb 20 lib/vat/tank.rb fill call new-ivar
+# 두 타입을 넣은 @either · attr_accessor 로 밖에서도 넣는 @spare 는 모른다. StringIO 는 언어의 것이라 @log.fill 은 줄이 없다
+lib/vat/valve.rb 21 lib/vat/tank.rb drain call unique-method INFERRED
+lib/vat/valve.rb 22 lib/vat/tank.rb drain call unique-method INFERRED
+lib/vat/valve.rb 24 lib/vat/tank.rb fill call new-ivar
+# instance_eval 속 @tank 는 다른 객체의 것일 수 있다
+lib/vat/valve.rb 25 lib/vat/tank.rb fill call unique-method INFERRED
+# 시험 틀의 블록(test · should · 그런 블록이 있는 클래스의 setup)은 시험 클래스의 인스턴스에서 돈다
+test/valve_test.rb 5 test/vat_case.rb build_tank call inst-block
+test/valve_test.rb 9 test/vat_case.rb build_tank call inst-block
+test/valve_test.rb 10 test/vat_case.rb build_tank call inst-block
+# 모르는 블록(on_page) 속은 self 가 바뀔 수 있다
+test/valve_test.rb 11 test/vat_case.rb build_tank call inherited INFERRED
+test/valve_test.rb 16 test/vat_case.rb build_tank call inst-block
+# 섞은 모듈은 부모 클래스보다 먼저다 — 저장소 밖 부모(Outside::Case)는 섞은 모듈 뒤라 몰라도 되고, FileUtils 는 메서드 이름을 안다(mkdir_p 는 줄 없음)
+test/valve_test.rb 21 lib/vat/late.rb label call inst-scope
+test/valve_test.rb 22 lib/vat/mix.rb flush_all call inst-scope
+test/vat_case.rb 6 lib/vat/tank.rb Tank call qualified
+# 모르는 모듈(Outside::Labels)을 섞었으면 그 모듈이 먼저 답할 수 있다
+test/order_test.rb 5 lib/vat/mix.rb label call inherited INFERRED

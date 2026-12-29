@@ -1,0 +1,18 @@
+{
+  "grammar": "html",
+  "family": "js",
+  "exts": [
+    ".html",
+    ".htm",
+    ".xhtml"
+  ],
+  "scope": "file",
+  "path": {
+    "unread": "any",
+    "roots": [
+      ""
+    ],
+    "suffix": true
+  },
+  "note": "<script src=\"x.js\"> 를 쓴 파일 폴더 → 저장소 뿌리 → 경로 꼬리 차례로 파일로 푼다(http 주소 · ?v=1 이 붙은 주소는 밖으로 본다). type 이 없거나 JS 인 <script> 몸은 javascript 로 읽어 import · 부름을 그 풀이로 잇고, text/template · application/json 같은 몸은 읽지 않는다. 못 하는 것: 고전 <script> 끼리 전역을 함께 쓰는 것 — 끼워 넣은 JS 몫은 HTML 몫의 <script src> 를 못 봐서 그 파일 함수 부름을 잇지 못한다. onclick=\"f()\" 같은 속성 안 JS · <link> CSS 도 읽지 않는다."
+}

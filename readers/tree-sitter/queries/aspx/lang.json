@@ -1,0 +1,31 @@
+{
+  "grammar": "aspx",
+  "family": "dotnet",
+  "exts": [
+    ".aspx",
+    ".ascx",
+    ".master",
+    ".asax",
+    ".asmx",
+    ".ashx"
+  ],
+  "seps": [
+    "."
+  ],
+  "scope": "package",
+  "bare": "self",
+  "path": {
+    "prefix_map": {
+      "~/": "/"
+    },
+    "backslash": true,
+    "suffix": true
+  },
+  "module": {
+    "seps": [
+      "."
+    ],
+    "by_def": true
+  },
+  "note": "ASP.NET Web Forms(.aspx 화면 · .ascx 부품 · .master 틀 · .asax 앱 · .asmx 웹 서비스 · .ashx 처리기). 지시문 <%@ … %> 안 파일 경로를 가져오기로 읽는다: Page · Control · Master · Application 의 CodeBehind · CodeFile(뒤 코드 .cs · .vb) · MasterPageFile, Register 의 Src(부품 .ascx), Reference 의 Control · Page · VirtualPath, MasterType · PreviousPageType 의 VirtualPath, Assembly 의 Src, WebHandler · WebService 의 CodeBehind. <script src=\"x.js\"> 도 HTML 처럼 잇는다. 경로는 쓴 파일 폴더에서 찾고(~/ 로 시작하면 저장소 뿌리에서), 없으면 경로 꼬리로만 맞혀 짐작(import-suffix)이 된다. ~/ 없는 상대 경로는 저장소 뿌리에서 찾지 않는다 — ASP.NET 에서 그런 경로는 쓴 파일 폴더 기준뿐이라, 뿌리에서 찾아 그림으로 이으면 틀린 줄이 된다. ~/ 는 앱 뿌리인데 읽개는 앱 뿌리(web.config 가 있는 폴더)를 몰라 저장소 뿌리로 본다 — 앱이 저장소 안 폴더에 있으면 경로 꼬리로만 맞혀 짐작(import-suffix)이 된다. 경로에 <%= %> 같은 코드가 끼면(src=\"<%= Root %>x.js\") 글이 정해지지 않아 잇지 않는다. <%@ Import Namespace=\"A.B\" %> 와 Register 의 Namespace 는 C# using 처럼 그 이름공간을 연다(System · Microsoft 로 시작하는 것은 밖, 그 이름공간을 둔 C# 파일이 하나뿐일 때만 가져오기 줄). <script runat=\"server\"> 몸은 C#(Language=\"VB\" 면 VB.NET)으로, .ashx · .asmx 의 지시문 뒤 코드는 VB.NET 일 때만 읽어 정의 · 부름을 그 언어 질의로 낸다 — 그 줄의 등급은 C# · VB.NET 것이고 이 파일의 grades 로는 낮출 수 없다(aspx grades 에 qualified 를 짐작으로 적어 봐도 그대로 그림이었다). .ashx · .asmx 의 C# 몸은 읽지 않는다: 표본 BlogEngine Updater.asmx 에서 File.Delete · Directory.Delete(실제 과녁은 저장소 밖 System.IO)가 using 하지 않은 BlogEngine.Core.FileSystem 의 같은 이름 클래스로 이어져 그림(qualified) 6 줄이 틀렸고(.cs 파일에서도 같은 꼴), 등급을 낮출 길이 없어서다. 대신 그 파일의 맞는 qualified 5 줄과 정의 32 개(class 3 · method 29)를 잃는다. VB.NET 처리기 몸은 둔다(VB.NET 은 qualified 가 이미 짐작 등급) — 표본에 VB 처리기 파일이 없어 재지 못했다. 같은 위험은 <script runat=\"server\"> 안 C# 에도 남는다(표본 qualified 8 줄은 에이전트 검사로 모두 맞음) — 제대로 막으려면 끼워 넣은 줄을 바깥 언어 grades 로 낮추는 코드나 C# 쪽 qual_visible 이 필요하다. 못 하는 것: 경로의 큰 · 작은 글자를 가리지 않는 것(ASP.NET 은 가리지 않는다 — 표본에서 ~/controls/LabelControl.ascx → labelcontrol.ascx 처럼 큰 · 작은 글자만 달라 못 이은 경로 32 곳, 에이전트 셈), 앱 뿌리 찾기, Inherits=\"A.B.C\" 클래스 가리킴(뒤 코드 파일 줄로 대신한다), <uc:Box> · <asp:Button> 같은 서버 태그를 그 클래스로 잇는 것, <% %> · <%= %> · <%# %> 코드 조각, runat 없는 브라우저 <script> 몸(문법이 이것도 c_sharp_code 로 이름 붙이고 <%= %> 가 몸을 나눠, JavaScript 로 읽으면 표본 163 파일 가운데 23 파일에 못 읽은 자리 451 곳이 생기고 새 줄은 0 이라 읽지 않는다). <script runat=\"server\"> 안 메서드는 C# 문법이 맨 위 지역 함수로 읽어 종류가 function · 담는 곳 없음으로 나온다(실제로는 Inherits 클래스의 메서드) — 표본에서 aspx 파일의 정의 20 개가 모두 이 꼴이라 종류가 맞는 정의는 없다(이름 20 개는 원문과 맞음). 잰 값(12-15, 문법 tree-sitter-aspx 1.0.1, Dnn.Platform 40cf9e8 · BlogEngine.NET 95c8426): 파일 163 가운데 못 읽은 파일 1(Dnn Default.aspx 의 <html <asp:literal …>> — 태그 안 태그). aspx 파일에서 난 줄 159: import-path 127(그림) · import-suffix 23(짐작) · import-module 1(그림) · <script runat=\"server\"> 안 C# 의 qualified 8(그림). 에이전트 검사(소스 줄과 과녁을 맞춤): import-path 62 줄(지은 쪽 30 · 검사 쪽 32) 틀림 0, import-suffix 23/23 맞음, import-module 1/1 맞음, qualified 8/8 맞음. ~/ 가 저장소 뿌리와 같아 그림(import-path)이 되는 경우는 표본에 없어 재지 못했다(시험 자료로만 본다). 기존 언어 줄(표본, aspx 파일에서 난 줄 빼고): Dnn 454 → 454 · BlogEngine 3,456 → 3,456, 바뀐 줄 0."
+}

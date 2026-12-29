@@ -1,0 +1,29 @@
+{
+  "grammar": "jinja2",
+  "exts": [
+    ".j2",
+    ".jinja",
+    ".jinja2"
+  ],
+  "seps": [
+    "."
+  ],
+  "self_names": [
+    "self"
+  ],
+  "scope": "file",
+  "join": "/",
+  "path": {
+    "unread": "any",
+    "exts": [
+      ""
+    ],
+    "roots": [
+      "templates",
+      ""
+    ],
+    "dot_relative": true,
+    "suffix": true
+  },
+  "note": "include · extends · import · from 의 글 경로를 templates/ → 저장소 뿌리에서 찾고(Jinja 로더처럼 쓴 파일 폴더는 보지 않는다), 없으면 경로 꼬리가 같은 파일로 추정(2~3개면 후보). import … as m 의 m.f() 와 from … import f 의 f() 를 그 파일의 macro 에 잇는다. 필터 · is 검사는 잇지 않는다. .j2 · .jinja · .jinja2 만 맡는다(.html 은 html 읽개 몫). 못 하는 것: 로더 뿌리가 저장소 뿌리나 templates/ 가 아니면 모두 추정이라 그리지 않는다(openapi-python-client · typespec 을 저장소 뿌리에서 돌리면 그은 선 0). 뿌리 templates/ 와 안쪽 templates/ 에 같은 이름이 있으면 안쪽 파일이 쓴 것도 뿌리 쪽으로 긋는다(지어 본 자료로 확인한 틀린 선, 표본에는 뿌리 templates/ 를 둔 곳이 없었다). include 된 파일이 바깥 파일의 import 를 빌려 쓰는 부름, 변수로 만든 경로, 따옴표가 겹친 글('\"\"\"' · \"it's\") 뒤의 정의(문법 한계). 문법이 못 읽은(ERROR) 파일(12-14): openapi-python-client 1/44, typespec 6/45, kubespray 0/285, netboot.xyz 0/112."
+}

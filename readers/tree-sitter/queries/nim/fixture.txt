@@ -1,0 +1,168 @@
+=== src/shop.nim
+import std/strutils
+import shop/repo, shop/item
+from shop/util import slug
+
+proc main() =
+  let r = newRepo()
+  let it = r.fetch(1)
+  it.touch()
+  echo slug("x")
+  discard toUpperAscii("y")
+  helper(1)
+
+proc helper(x: int) =
+  discard
+=== src/shop/repo.nim
+import ./item
+
+type
+  Repo* = ref object
+    count: int
+
+proc newRepo*(): Repo =
+  Repo(count: 0)
+
+proc fetch*(r: Repo, id: int): Item =
+  newItem(id)
+=== src/shop/item.nim
+type
+  Item* = object
+    id: int
+
+proc newItem*(id: int): Item =
+  Item(id: id)
+
+proc touch*(it: Item) =
+  discard
+=== src/shop/util.nim
+proc slug*(s: string): string =
+  s
+=== tests/tshop.nim
+import unittest
+import shop/item
+
+test "touch":
+  newItem(1).touch()
+=== src/shop/options.nim
+proc isSome*(x: int): bool =
+  true
+=== src/shop/money.nim
+import std/[strutils, options]
+import ./item
+
+proc price*(it: Item): bool =
+  touch(it)
+  some(1).isSome()
+=== src/shop/cache.nim
+import std/tables
+
+type
+  Slot*[T] = object
+    item: T
+  Cache*[K, V] = ref object
+    slots: Table[K, Slot[V]]
+
+var hits {.threadvar.}: int
+
+proc `==`*(left, right: Slot[int]): bool =
+  left.item == right.item
+
+proc newCache*(size: int): Cache[int, int] =
+  Cache[int, int]()
+
+proc label*(name: string): string =
+  name
+
+proc label*(id: int): string =
+  $id
+
+proc add*(c: Cache[int, int], id: int) =
+  discard
+=== src/shop/warm.nim
+import ./cache
+
+proc warm() =
+  let c = newCache(3)
+  let t = initTable[string, Slot]()
+  c.add(1)
+  echo label(1)
+  left(2)
+=== src/feed/parser.nim
+proc parseFeed(js: string): int =
+  1
+
+proc parseRow*(js: string): int =
+  parseFeed(js)
+=== src/feed/kinds.nim
+import kinds/[graph, table]
+export graph
+=== src/feed/kinds/graph.nim
+type
+  FeedError* = object of CatchableError
+
+proc parseFeed*(js: string): int =
+  2
+
+proc init*(t: typedesc[FeedError]): int = 1
+=== src/feed/kinds/table.nim
+proc parseCell*(js: string): int =
+  3
+
+proc init*(x: int): int = 2
+=== src/feed/api.nim
+import parser, kinds
+import
+  ./kinds/[
+    table as cells # 주석
+  ]
+include "api_parts"
+
+proc load*(js: string): int =
+  let n = parseFeed(js) + parseCell(js) + hiddenPart(js)
+  # 끝에 점을 찍은 설명.
+  parseRow(js)
+  discard FeedError.init()
+=== src/feed/api_parts.nim
+proc hiddenPart[T](js: string): int =
+  4
+--- expect
+src/shop.nim 2 src/shop/repo.nim repo import import-path
+src/shop.nim 2 src/shop/item.nim item import import-path
+src/shop.nim 3 src/shop/util.nim util import import-path
+src/shop.nim 6 src/shop/repo.nim newRepo call imported EXTRACTED
+# r.fetch(1) = fetch(r, 1) — 가져온 모듈의 proc
+src/shop.nim 7 src/shop/repo.nim fetch call imported INFERRED
+src/shop.nim 8 src/shop/item.nim touch call imported
+# from … import 로 고른 이름
+src/shop.nim 9 src/shop/util.nim slug call item
+src/shop/repo.nim 1 src/shop/item.nim item import import-path
+src/shop/repo.nim 11 src/shop/item.nim newItem call imported
+# tests 에서 import shop/item 은 src/ 아래(--path:src)
+tests/tshop.nim 2 src/shop/item.nim item import import-path
+tests/tshop.nim 5 src/shop/item.nim newItem call imported
+tests/tshop.nim 5 src/shop/item.nim touch call imported
+# std/strutils 의 toUpperAscii · 이 파일의 helper 는 잇지 않는다
+# std/[…] 묶음 안의 options 는 표준 모듈 — 같은 폴더 options.nim 으로 잇지 않는다
+src/shop/money.nim 2 src/shop/item.nim item import import-path
+src/shop/money.nim 5 src/shop/item.nim touch call imported
+# 괄호 매개변수가 붙은 타입 · {.threadvar.} 뒤의 proc 도 정의다. label 은 겹이름이라 파일까지만 가리킨다
+# 묶음 안 타입(initTable[string, Slot]()) · 연산자 proc 의 매개변수 이름 left 는 부름도 정의도 아니다
+src/shop/warm.nim 1 src/shop/cache.nim cache import import-path
+src/shop/warm.nim 4 src/shop/cache.nim newCache call imported EXTRACTED
+src/shop/warm.nim 6 src/shop/cache.nim add call imported INFERRED
+src/shop/warm.nim 7 src/shop/cache.nim:- label call overload-file EXTRACTED
+# * 없는 proc(parser.nim 의 parseFeed)은 다른 파일에서 부를 수 없다 — 연 모듈이 export 로 다시 내보낸 것으로 간다.
+# import 의 묶음(a/[b, c])과 줄을 바꾼 목록도 읽는다. include 한 파일은 이 파일의 글이라 * 없이도 보인다
+src/feed/kinds.nim 1 src/feed/kinds/graph.nim graph import import-path
+src/feed/kinds.nim 1 src/feed/kinds/table.nim table import import-path
+src/feed/api.nim 1 src/feed/parser.nim parser import import-path
+src/feed/api.nim 1 src/feed/kinds.nim kinds import import-path
+src/feed/api.nim 4 src/feed/kinds/table.nim table import import-path
+src/feed/api.nim 6 src/feed/api_parts.nim api_parts import import-path
+src/feed/api.nim 9 src/feed/kinds/graph.nim:4 parseFeed call reexport
+src/feed/api.nim 9 src/feed/kinds/table.nim parseCell call imported EXTRACTED
+src/feed/api.nim 9 src/feed/api_parts.nim hiddenPart call imported EXTRACTED
+src/feed/api.nim 11 src/feed/parser.nim parseRow call imported EXTRACTED
+# `Foo.init()` 는 타입 Foo 를 둔 파일의 init
+src/feed/api.nim 12 src/feed/kinds/graph.nim:7 init call imported INFERRED

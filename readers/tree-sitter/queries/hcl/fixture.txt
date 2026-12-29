@@ -1,0 +1,65 @@
+=== main.tf
+module "network" {
+  source = "./modules/network"
+  cidr   = var.cidr
+}
+
+module "eks" {
+  source  = "terraform-aws-modules/eks/aws"
+  version = "~> 19.0"
+}
+
+module "dns" {
+  source = "git::https://example.com/dns.git?ref=v1.2.0"
+}
+
+resource "aws_instance" "web" {
+  subnet_id = module.network.subnet_id
+  tags      = merge(local.tags, { Name = "web" })
+}
+=== modules/network/main.tf
+resource "aws_subnet" "this" {
+  cidr_block = var.cidr
+}
+=== modules/network/outputs.tf
+output "subnet_id" {
+  value = aws_subnet.this.id
+}
+=== modules/network/variables.tf
+variable "cidr" {
+  type = string
+}
+=== live/prod/terragrunt.hcl
+terraform {
+  source = "../../modules//network"
+}
+
+inputs = {
+  cidr = "10.0.0.0/16"
+}
+=== modules/db/main.tf
+variable "name" {
+  type = string
+}
+
+resource "aws_db_instance" "main" {
+  identifier = var.name
+  data {
+    kind = "x"
+  }
+  output "nested" {
+    value = 1
+  }
+}
+
+data "aws_caller_identity" "current" {}
+
+provider "aws" {
+  region = "us-east-1"
+}
+--- expect
+# 모듈 폴더는 그 안 main.tf 로
+main.tf 2 modules/network/main.tf main import import-path
+# 레지스트리(7줄) · git::(12줄) 출처는 저장소 밖 — 줄 없음. module.network.subnet_id · merge() 는 참조 · 내장 함수라 줄 없음
+live/prod/terragrunt.hcl 2 modules/network/main.tf main import import-path
+# 이름 붙은 블록(variable · resource · data · output · module · provider)은 정의로만 읽고 줄은 늘지 않는다 — 안쪽 블록도 그렇다(modules/db/main.tf)

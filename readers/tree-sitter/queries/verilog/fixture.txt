@@ -1,0 +1,415 @@
+=== rtl/defs.vh
+`ifndef DEFS_VH
+`define DEFS_VH
+`define WIDTH 8
+`define MAX(a, b) ((a) > (b) ? (a) : (b))
+`endif
+=== rtl/util_pkg.sv
+package util_pkg;
+  function automatic int clog2(input int n);
+    int r = 0;
+    while ((1 << r) < n) r++;
+    return r;
+  endfunction
+
+  function automatic logic parity(input logic [7:0] v);
+    return ^v;
+  endfunction
+
+  task automatic log_val(input int v);
+    $display("val=%0d", v);
+  endtask
+endpackage
+=== rtl/counter.v
+`include "defs.vh"
+module counter (
+  input  wire              clk,
+  input  wire              rst,
+  output reg  [`WIDTH-1:0] q
+);
+  function [`WIDTH-1:0] inc;
+    input [`WIDTH-1:0] x;
+    inc = x + 1;
+  endfunction
+
+  always @(posedge clk) begin
+    if (rst) q <= 0;
+    else q <= inc(q);
+  end
+endmodule
+=== rtl/fifo.sv
+module fifo import util_pkg::*; #(parameter int DEPTH = 16) (
+  input  logic clk,
+  input  logic rst,
+  output int   level
+);
+  localparam int AW = clog2(DEPTH);
+  logic [7:0] cnt;
+
+  counter u_cnt (.clk(clk), .rst(rst), .q(cnt));
+
+  always_ff @(posedge clk) begin
+    level <= AW;
+    log_val(level);
+  end
+endmodule
+=== rtl/top.sv
+`include "defs.vh"
+module top (
+  input  logic clk,
+  input  logic rst,
+  output logic p
+);
+  import util_pkg::parity;
+  localparam int QW = util_pkg::clog2(256);
+  logic [QW-1:0] q;
+  int lvl;
+
+  counter u0 (.clk(clk), .rst(rst), .q(q));
+  fifo #(.DEPTH(`WIDTH)) u1 (.clk(clk), .rst(rst), .level(lvl));
+
+  assign p = parity(q);
+endmodule
+=== rtl/use.sv
+module use_it (
+  input  logic [7:0] d,
+  output logic p,
+  output logic r
+);
+  always_comb begin
+    p = util_pkg::parity(d);
+    r = ext_pkg::parity(d);
+  end
+endmodule
+--- expect
+# 식 안의 pkg::f(x) — pkg 는 꾸러미 이름(@recv.type): 저장소 꾸러미면 그 안에서(qualified), 밖 꾸러미(ext_pkg)면 같은 이름 함수로 잇지 않고 멈춘다
+rtl/use.sv 7 rtl/util_pkg.sv parity call qualified
+# `include "x" — 경로 가져오기. 머리 파일의 괄호 없는 매크로 `WIDTH 는 값으로 펼쳐지는 것이라 부름 줄이 없다(counter.v 5 · 7 · 8, top.sv 13)
+rtl/counter.v 1 rtl/defs.vh defs import import-path
+rtl/top.sv 1 rtl/defs.vh defs import import-path
+# import pkg::* — 꾸러미 이름(정의)으로. 모듈 머리의 import 도
+rtl/fifo.sv 1 rtl/util_pkg.sv util_pkg import import-module
+rtl/top.sv 7 rtl/util_pkg.sv util_pkg import import-module
+# 연 이름: 상수 식 안의 clog2(DEPTH) · 절차 블록 안의 task 부름 log_val(level);
+rtl/fifo.sv 6 rtl/util_pkg.sv clog2 call imported
+rtl/fifo.sv 13 rtl/util_pkg.sv log_val call imported
+# import pkg::f — 고른 이름 하나 · pkg::f(…) 한정 부름
+rtl/top.sv 15 rtl/util_pkg.sv parity call item
+rtl/top.sv 8 rtl/util_pkg.sv clog2 call qualified
+# 모듈 넣기 — 가져오지 않아도 저장소 전체에서 보인다
+rtl/fifo.sv 9 rtl/counter.v counter call unique-global
+rtl/top.sv 12 rtl/counter.v counter call unique-global
+rtl/top.sv 13 rtl/fifo.sv fifo call unique-global
+# counter.v 의 inc(q) 는 같은 파일 함수
+=== theories/Counter.v
+(* Coq 증명 파일 — 확장자가 Verilog 와 같은 .v *)
+Require Import Arith.
+
+Definition counter (n : nat) : nat := S n.
+
+Definition twice (n : nat) : nat :=
+  counter (counter n).
+
+Lemma twice_S : forall n, twice n = S (S n).
+Proof. intros n. reflexivity. Qed.
+--- expect
+# .v 는 Coq 도 쓴다(lang.json sniff_alone) — Verilog 낱말(module · endmodule · `define …)이 없는 .v 는 읽지 않는다.
+# Verilog 로 읽으면 7 줄 counter (counter n) 이 rtl/counter.v 모듈 넣기(unique-global)로 이어졌다
+=== rtl/idle_pkg.sv
+package idle_pkg;
+  function automatic void wait_idle(input int n);
+    while (busy) begin
+      `uvm_info("util", "idle", UVM_LOW)
+    end
+  endfunction
+
+  function automatic void no_op();
+  endfunction : no_op
+
+  function automatic int depth(input int n);
+    return n;
+  endfunction
+endpackage
+=== rtl/use_idle.sv
+module use_idle (
+  output logic [7:0] q
+);
+  import idle_pkg::*;
+  always_comb begin
+    wait_idle(1);
+    no_op();
+    q = depth(2);
+    item(2);
+  end
+endmodule
+--- expect
+# 몸의 첫 문장이 깨진 함수 · 몸이 빈 함수도 정의다(끝 이름표 endfunction : no_op 은 아니다). 블록 첫머리의 f(x); 는 변수 선언처럼 깨져 읽혀도 부름이다.
+# item(2) 는 저장소에 정의가 없는 이름 — 인자 이름 · 메서드로 잇지 않는다
+rtl/use_idle.sv 4 rtl/idle_pkg.sv idle_pkg import import-module
+rtl/use_idle.sv 6 rtl/idle_pkg.sv wait_idle call imported
+rtl/use_idle.sv 7 rtl/idle_pkg.sv no_op call imported
+rtl/use_idle.sv 8 rtl/idle_pkg.sv depth call imported
+=== dv/item_pkg.sv
+package item_pkg;
+  function automatic bus_item make_item(string name);
+    return find(name);
+  endfunction
+
+  task automatic run_phase(input int n);
+    #(n);
+  endtask
+endpackage
+=== dv/base_seq.sv
+class base_seq #(type T = int) extends uvm_object;
+  virtual function bus_item make_item(string name);
+    return item_pkg::make_item(name);
+  endfunction
+endclass
+=== dv/read_seq.sv
+class read_seq extends base_seq #(bus_item);
+  function void load();
+    bus_item it = make_item("read");
+  endfunction
+endclass
+=== dv/bus_env.sv
+class bus_env #(type CFG_T = bus_env_cfg) extends uvm_env;
+  `uvm_component_new
+
+  virtual function void build_phase(uvm_phase phase);
+    if (!uvm_config_db#(CFG_T)::get(this, "", "cfg", cfg)) begin
+      `uvm_fatal(`gfn, $sformatf("no config"))
+    end
+  endfunction
+endclass
+=== dv/bus_test.sv
+class bus_test extends uvm_test;
+  function void setup(uvm_phase phase);
+    build_phase(phase);
+    env = bus_env::type_id::create("env", this);
+  endfunction
+endclass
+=== dv/sniffer.svh
+  `uvm_component_param_utils(bus_sniffer#(HostWidth, DeviceWidth))
+  // bus_agent_cfg: cfg
+  // bus_agent_cov: cov
+  // uvm_analysis_port #(ITEM_T): analysis_port
+  // uvm_analysis_port #(ITEM_T): req_analysis_port;
+  `uvm_component_new
+  task run_phase(uvm_phase phase);
+--- expect
+# 매개변수를 단 부모(extends base_seq #(bus_item))에서 물려받은 메서드가 꾸러미의 같은 이름 함수보다 먼저다
+dv/read_seq.sv 3 dv/base_seq.sv make_item call inherited
+dv/base_seq.sv 3 dv/item_pkg.sv make_item call qualified
+# 못 읽은 자리로 깨진 클래스도 이름을 읽는다
+dv/bus_test.sv 4 dv/bus_env.sv bus_env call unique-global
+# 이어지면 안 되는 것: bus_test.sv 3 build_phase 는 밖 부모(uvm_test)의 것 — 깨진 bus_env 의 메서드로 가지 않는다.
+# sniffer.svh 7 `task run_phase(uvm_phase phase);` 는 정의 첫 줄 — 부름으로 읽어 item_pkg 의 run_phase 에 잇지 않는다
+=== lib/report_pkg.sv
+package report_pkg;
+  function void note(string text);
+    $display(text);
+  endfunction
+
+  function void open_id(int id);
+  endfunction
+endpackage
+=== lib/node.sv
+`define NODE_UTILS(T) \
+  virtual function string kind_name (); \
+    return `"T`"; \
+  endfunction \
+  static task warm(input int n); endtask
+
+virtual class node extends root_object;
+  extern static function int make_id(int seed);
+  virtual function string kind_name(); return ""; endfunction
+  virtual function void note(string text);
+  endfunction
+endclass
+
+function int node::make_id(int seed);
+  return seed;
+endfunction
+=== lib/store.sv
+class store #(type T = node);
+  static function T open_id(int id);
+    return null;
+  endfunction
+  static function void set(int id, T item);
+  endfunction
+endclass
+
+class store_impl;
+  virtual function void set(int id, int value);
+  endfunction
+  function bit exists(int id);
+  endfunction
+  function int size();
+  endfunction
+endclass
+=== lib/leaf.sv
+class leaf extends node;
+  store_impl held;
+  node next_up[$];
+  int seen[int];
+
+  static function int open_id(int id);
+    return id;
+  endfunction
+
+  function int run(leaf other);
+    node list[$], one;
+    int n = open_id(3);
+    n += note("own parent first");
+    n += held.set(3, 4);
+    n += other.held.set(3, 5);
+    n += list[0].note("picked");
+    n += this.next_up[make_id(1)].note("picked field");
+    n += seen.exists(3) + list.size() + one.kind_name();
+    n += one.scan(3);
+    return n;
+  endfunction
+
+  extern function void keep(node one);
+endclass
+
+function void leaf::keep(node one);
+  one.id = 3;
+  store#(node)::set(3, one);
+endfunction
+=== lib/wrap.sv
+class wrap #(type BASE = node) extends BASE;
+  function int go();
+    return note("parent depends on the parameter");
+  endfunction
+endclass
+=== lib/user.sv
+class user;
+  function int go();
+    return note("no parent, so the package function");
+  endfunction
+endclass
+=== lib/scan.sv
+class scan_tool;
+  function void scan(int depth);
+  endfunction
+endclass
+=== lib/macros.svh
+`define PACK(T) \
+  open_id(T);
+--- expect
+# 받는 쪽 없는 부름은 자기 클래스 · 부모가 꾸러미의 같은 이름 함수보다 먼저다. open_id(leaf.sv 12)는 자기 것이라 줄이 없다
+lib/leaf.sv 13 lib/node.sv note call inherited
+lib/user.sv 3 lib/report_pkg.sv note call unique-global
+# 부모가 타입 매개변수면 기본값의 메서드는 짐작이다
+lib/wrap.sv 3 lib/node.sv note call self-type
+# C#(T)::f 는 그 클래스의 f 하나 — 다른 클래스의 set 으로 가지 않는다
+lib/leaf.sv 28 lib/store.sv set call qualified
+# 변수의 타입에서 부모 쪽으로 가장 가까운 것 — 필드 · 필드의 필드 · 배열에서 하나를 골라 낸 것. 몸 없는 extern 선언이 아니라 몸으로 간다
+lib/leaf.sv 14 lib/store.sv set call typed-var-strict
+lib/leaf.sv 15 lib/store.sv set call typed-var-strict
+lib/leaf.sv 16 lib/node.sv note call typed-var-strict
+lib/leaf.sv 17 lib/node.sv note call typed-var-strict
+lib/leaf.sv 17 lib/node.sv make_id call inherited
+# 매크로(NODE_UTILS)가 만들어 내는 이름은 가까운 클래스가 그 매크로로 덮었을 수 있어 짐작이다
+lib/leaf.sv 18 lib/node.sv kind_name call typed-var
+# 이어지면 안 되는 것: 배열의 exists · size(leaf.sv 18)는 언어의 것이고, 매크로 몸 안의 이름(macros.svh)은 부름이 아니다.
+# one.scan(leaf.sv 19): node 의 부모가 저장소 밖(root_object)이라 그 부모의 것일 수 있다 — 짐작으로만
+lib/leaf.sv 19 lib/scan.sv scan call unique-method
+=== dv/regs.sv
+class reg_base;
+  function void init_reg(int name);
+  endfunction
+  function void set_val(int v);
+  endfunction
+endclass
+class csr_reg extends reg_base;
+endclass
+class flow_base;
+  virtual function void run_all();
+  endfunction
+endclass
+=== dv/csr_flow.sv
+class csr_flow extends flow_base;
+  csr_reg mstatus;
+  virtual function void run_all();
+    super.run_all();
+    mstatus.init_reg(1);
+    if (cfg.randomize_csr) begin
+      mstatus.set_val(cfg.mstatus);
+    end
+    // mstatus.set_val(2);
+    $display("mstatus.set_val(3)");
+  endfunction
+endclass
+--- expect
+# 문장으로 쓴 super.m(…); · obj.m(…); — 문법이 놓쳐 낱말로 읽는다. 주석 · 글 속의 것(9 · 10 줄)은 부름이 아니다
+dv/csr_flow.sv 4 dv/regs.sv run_all call inherited
+dv/csr_flow.sv 5 dv/regs.sv init_reg call typed-var-strict
+dv/csr_flow.sv 7 dv/regs.sv set_val call typed-var-strict
+=== dv/lib.sv
+class pkt;
+  function int size();
+    return 1;
+  endfunction
+  function void delete();
+  endfunction
+  function int key();
+    return 1;
+  endfunction
+endclass
+class hdr;
+  function int key();
+    return 2;
+  endfunction
+endclass
+package par;
+  function automatic bit parity(input bit v);
+    return v;
+  endfunction
+endpackage
+interface bus_if;
+  task Read(input int a);
+  endtask
+endinterface
+=== dv/drv.sv
+class drv;
+  hdr item;
+  pkt lanes[4][$];
+  pkt list[$];
+  pkt cur;
+  function void run(int n);
+    lanes[0].delete();
+    lanes[0][1].delete();
+    list.sort() with (item.key());
+    cur.key();
+    if (n > 0) begin
+      hdr cur = new();
+      cur.key();
+    end
+    cur.key();
+  endfunction
+endclass
+=== dv/top.sv
+module top(input clk, input p);
+  core u_core (
+    .clk(clk),
+`ifdef USE_PARITY
+    .parity(p),
+`endif
+    .rst(1'b0)
+  );
+endmodule
+=== dv/mem.sv
+module mem(bus_if.slave s);
+  task s.Read(input int a);
+  endtask
+endmodule
+--- expect
+# 배열의 겹 수가 맞아야 클래스 값이다 — lanes[0] 은 큐라 7줄 delete 는 언어의 것이다
+dv/drv.sv 8 dv/lib.sv:5 delete call typed-var-strict
+# with (…) 안의 item 은 필드 item 이 아니라 되풀이 이름이다(9줄은 줄 없음). begin … end 안의 선언은 그 안에서만 보인다
+dv/drv.sv 10 dv/lib.sv:7 key call typed-var-strict
+dv/drv.sv 13 dv/lib.sv:12 key call typed-var-strict
+dv/drv.sv 15 dv/lib.sv:7 key call typed-var-strict
+# `ifdef 뒤의 매크로 이름에 붙은 .parity(p) 는 이음 자리고, task s.Read(…) 은 정의다 — top.sv · mem.sv 는 줄 없음

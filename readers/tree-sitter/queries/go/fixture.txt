@@ -1,0 +1,503 @@
+=== go.mod
+module example.com/shop
+=== store/repo.go
+package store
+
+type Repo struct{ db string }
+
+func New() *Repo { return &Repo{} }
+
+func (r *Repo) Get(id string) string {
+	return r.load(id)
+}
+=== store/load.go
+package store
+
+func (r *Repo) load(id string) string { return helper(id) }
+
+func helper(s string) string { return s }
+=== api/handler.go
+package api
+
+import (
+	"fmt"
+	st "example.com/shop/store"
+	"example.com/shop/util"
+)
+
+func Handle() {
+	r := st.New()
+	fmt.Println(r.Get("1"))
+	util.Log("x")
+	local()
+}
+
+func local() {}
+=== util/log.go
+package util
+
+func Log(s string) {}
+--- expect
+store/repo.go 8 store/load.go load call self-type
+api/handler.go 6 util/log.go log import import-module
+api/handler.go 10 store/repo.go New call alias
+api/handler.go 11 store/repo.go Get call unique-method
+api/handler.go 12 util/log.go Log call alias
+
+# --- 받는 쪽 없는 부름은 메서드에 닿지 않는다(top 정의만): load 는 Repo 의 메서드라 같은 꾸러미여도 잇지 않는다
+=== store/flush.go
+package store
+
+func Flush(r *Repo) string {
+	load := func(s string) string { return s }
+	return load("x") + helper("y")
+}
+--- expect
+store/flush.go 5 store/load.go helper call same-package
+
+# --- 별칭 없는 가져오기는 과녁 꾸러미의 package 이름으로 묶인다 — 경로 끝 조각(textutil · v2)이 아니다(모듈 경로가 /v2 로 끝나는 hcl/v2 꼴).
+#     v2/ 는 파일이 둘이라 이름공간(scope)으로 풀려 가져오기 줄은 없지만 이름은 묶인다
+=== textutil/wrap.go
+package text
+
+func Wrap(s string) string { return s }
+=== v2/shop.go
+package shop
+
+func Open() {}
+=== v2/doc.go
+package shop
+=== api/show.go
+package api
+
+import (
+	"example.com/shop/textutil"
+	"example.com/shop/v2"
+)
+
+func Show() {
+	text.Wrap("x")
+	shop.Open()
+	textutil.Wrap("y")
+}
+--- expect
+api/show.go 4 textutil/wrap.go wrap import import-module
+api/show.go 9 textutil/wrap.go Wrap call alias
+api/show.go 10 v2/shop.go Open call alias
+
+# --- 경로 꼬리로 짐작한 가져오기(표준 errors 가 저장소의 store/errors.go 로, import-suffix INFERRED)는 그 파일의 package 이름(store)을 묶지 않는다 —
+#     묶으면 뒤의 진짜 store 가져오기를 가려 store.New() 가 errors.go 로 간다
+=== store/errors.go
+package store
+
+var ErrGone = 1
+=== api/err.go
+package api
+
+import (
+	"errors"
+	"example.com/shop/store"
+)
+
+func E() {
+	store.New()
+}
+--- expect
+api/err.go 4 store/errors.go errors import import-suffix INFERRED
+api/err.go 9 store/repo.go New call alias
+
+# --- 가져올 수 없는 package 이름(main · x_test)은 묶지 않는다: conv/ 에 섞인 //go:build ignore 생성 프로그램(package main)이 main 을 묶으면
+#     conv 를 가져온 vet 시험의 main() 이 conv/gen.go 로 간다(12-11 Go 표준 라이브러리 cmd/vet/vet_test.go → strconv/makeisprint.go).
+#     컴파일러는 같은 꾸러미 vet/main.go 의 main 을 잇는다
+=== conv/atoi.go
+package conv
+
+func Atoi() {}
+=== conv/gen.go
+//go:build ignore
+
+package main
+
+func main() {}
+=== vet/main.go
+package main
+
+func main() {}
+=== vet/vet_test.go
+package main
+
+import "example.com/shop/conv"
+
+func TestVet() {
+	main()
+	conv.Atoi()
+}
+--- expect
+vet/vet_test.go 6 vet/main.go main call same-package EXTRACTED
+vet/vet_test.go 7 conv/atoi.go Atoi call alias EXTRACTED
+
+# --- 아는 이름 길(qualified)은 과녁이 이 파일에 보일 때만(qual_visible): 매개변수 body 는 가져오지 않은 json 꾸러미의 body 타입이 아니다 —
+#     변수로 보고 그 이름 메서드 후보(ambiguous)로. `parser := &parser{}` 의 parser 는 이 함수의 값 이름이라 같은 꾸러미 타입 parser 로 가는 것은
+#     짐작이다(qualified-var, INFERRED — 아래 trace/ 묶음). 이 줄은 과녁이 맞다.
+#     필드 h.Repo 는 값을 거친다 — 꼬리 Repo 가 보이는 store 의 타입 이름과 같다는 것뿐이라 짐작(qualified-chain, INFERRED). 이 줄은 과녁이 맞다
+=== json/body.go
+package json
+
+type body struct{}
+
+func (b *body) Content() string { return "" }
+=== syntax/body.go
+package syntax
+
+type Body struct{}
+
+func (b *Body) Content() string { return "" }
+=== api/parser.go
+package api
+
+type parser struct{}
+
+func (p *parser) Parse() {}
+=== api/use.go
+package api
+
+import "example.com/shop/store"
+
+type Holder struct{ Repo *store.Repo }
+
+func Use(body interface{ Content() string }, h Holder) {
+	body.Content()
+	h.Repo.Get("x")
+	parser := &parser{}
+	parser.Parse()
+}
+--- expect
+api/use.go 8 json/body.go Content call ambiguous AMBIGUOUS
+api/use.go 8 syntax/body.go Content call ambiguous AMBIGUOUS
+api/use.go 9 store/repo.go Get call qualified-chain INFERRED
+api/use.go 11 api/parser.go Parse call qualified-var INFERRED
+
+# --- 메서드 받는 쪽 변수(e)를 뗀 필드 e.Repo 도 값을 거친다(qualified-chain, INFERRED) — 그 타입 이름(store.Repo)은 store 를 별칭 가져오기로만 들였어도 보인다(qual_visible)
+=== api/expr.go
+package api
+
+import "example.com/shop/store"
+
+type Expr struct{ Repo *store.Repo }
+
+func (e *Expr) Load() string {
+	return e.Repo.Get("x")
+}
+--- expect
+api/expr.go 8 store/repo.go Get call qualified-chain INFERRED
+
+# --- 받는 쪽이 부름 결과면(w.Header().Set · o.Header().Set · 함수 값 매개변수 Header().Set) 읽개가 아는 것은 꼬리 Header 가 같은 꾸러미 타입 이름과
+#     같다는 것뿐이다 — Header() 가 무슨 타입을 돌려주는지는 모른다. 여기서는 Header 를 돌려주어 컴파일러도 header.go 의 Set 을 잇지만,
+#     *Box 를 돌려주었다면 같은 줄이 틀린다(12-11 Go 표준 라이브러리 ln.Addr().String() → net/netip 의 Addr). 그래서 qualified-chain(INFERRED, 지도에 안 그림).
+#     셋째 줄은 받는 쪽 글이 이름 하나(Header)라 '()' 를 뗐다는 것(called)으로 qualified-chain 이 된다. Header 는 매개변수(값 이름)이기도 해서
+#     called 가 없어도 EXTRACTED 로는 가지 않고 qualified-var 가 된다 — 이 시험이 called 에 대해 잡는 것은 방식 이름이다
+=== api/header.go
+package api
+
+type Header struct{}
+
+func (h Header) Set(k string) {}
+=== api/reply.go
+package api
+
+type Writer struct{}
+
+func (w *Writer) Header() Header { return Header{} }
+
+func (w *Writer) Reply(o *Writer) {
+	w.Header().Set("k")
+	o.Header().Set("k")
+}
+
+func Fill(Header func() Header) {
+	Header().Set("k")
+}
+--- expect
+api/reply.go 8 api/header.go Set call qualified-chain INFERRED
+api/reply.go 9 api/header.go Set call qualified-chain INFERRED
+api/reply.go 13 api/header.go Set call qualified-chain INFERRED
+
+# --- 필드를 거친 받는 쪽(rt.State)은 그 타입을 모른다 — ledger 를 가져오지 않은 web 에서는 State 타입이 보이지 않아
+#     아는 이름 길로 가지 않고 변수 길(unique-method, INFERRED)로 간다(가져온 꾸러미가 가져온 꾸러미까지 넓혀 보지 않는다).
+#     남이 가져올 수 없는 _test.go(private_files)는 과녁이 아니다: ledger 를 가져온 app 에서 본 package ledger_test 의 Clock,
+#     시험 아닌 ledger/state.go 에서 본 같은 폴더 시험 파일의 Clock 은 잇지 않는다. ledger/ 는 파일이 둘이라 이름공간으로 풀려 가져오기 줄이 없다
+=== ledger/state.go
+package ledger
+
+type State struct{}
+
+func (s *State) Account() string { return "" }
+
+var Default struct{ Clock interface{ Now() int } }
+
+func Tick() int { return Default.Clock.Now() }
+=== ledger/state_test.go
+package ledger_test
+
+type Clock struct{}
+
+func (c *Clock) Now() int { return 0 }
+=== core/runtime.go
+package core
+
+import "example.com/shop/ledger"
+
+type Runtime struct{ State *ledger.State }
+=== web/serve.go
+package web
+
+import "example.com/shop/core"
+
+func Serve(rt *core.Runtime) {
+	rt.State.Account()
+}
+=== app/clock.go
+package app
+
+import "example.com/shop/ledger"
+
+var G struct{ Clock interface{ Now() int } }
+
+func Run() int {
+	_ = ledger.Default
+	return G.Clock.Now()
+}
+--- expect
+web/serve.go 3 core/runtime.go runtime import import-module
+web/serve.go 6 ledger/state.go Account call unique-method INFERRED
+
+# --- 받는 쪽 이름이 이 함수의 값 이름(매개변수 · range 변수 · var · :=)이면 변수다 — 변수 이름이 같은 꾸러미 타입 이름과 같다는 것뿐이라
+#     qualified-var(INFERRED, 지도에 안 그림). 여기서는 변수의 타입이 그 이름의 타입이라 컴파일러도 span.go 를 잇지만, 매개변수가 *Span 이면
+#     같은 줄이 틀린다(12-11 go.opencensus.io trace: func endSpan(span *Span) 의 span.End() 39 줄 모두 틀림).
+#     값 이름이 아닌 받는 쪽 span 은 타입 이름이다(메서드 식 span.Name(s)) — qualified EXTRACTED. 다른 함수(End1)의 매개변수 span 은 Name2 의 span 을 가리지 않는다
+=== trace/span.go
+package trace
+
+type span struct{}
+
+func (s *span) End() {}
+
+func (s span) Name() string { return "" }
+=== trace/use.go
+package trace
+
+func End1(span *span) {
+	span.End()
+}
+
+func End2(spans []*span) {
+	for _, span := range spans {
+		span.End()
+	}
+}
+
+func End3() string {
+	var span span
+	return span.Name()
+}
+
+func End4() {
+	span := &span{}
+	span.End()
+}
+
+func Name2(s span) string {
+	return span.Name(s)
+}
+--- expect
+trace/use.go 4 trace/span.go End call qualified-var INFERRED
+trace/use.go 9 trace/span.go End call qualified-var INFERRED
+trace/use.go 15 trace/span.go Name call qualified-var INFERRED
+trace/use.go 20 trace/span.go End call qualified-var INFERRED
+trace/use.go 24 trace/span.go Name call qualified EXTRACTED
+
+# --- 가져온 꾸러미 이름은 받는 쪽 첫 조각만 가리킨다. 뒤 조각(p.Default · p.Box.Inner)이나 부름 결과(p.New())를 거치면 f 는 그 값의 타입 것이지
+#     꾸러미 p 의 같은 이름이 아니다 — 확정하지 않는다(qualified-chain, INFERRED). 뒤 조각이 f 를 담는 타입 바로 그것(메서드 식 p.T.Halt)이면 그대로 확정
+=== hop/q/q.go
+package q
+
+type Conn struct{}
+
+func (c *Conn) Shut()  {}
+func (c *Conn) Show()  {}
+func (c *Conn) Drain() {}
+func (c *Conn) Only()  {}
+=== hop/p/funcs.go
+package p
+
+func Shut()  {}
+func Show()  {}
+func Drain() {}
+=== hop/p/vals.go
+package p
+
+import "example.com/shop/hop/q"
+
+type Holder struct{ Inner *q.Conn }
+
+var Default *q.Conn
+var Box Holder
+
+func New() *q.Conn { return &q.Conn{} }
+
+type T struct{}
+type Other struct{}
+=== hop/p/method.go
+package p
+
+func (T) Halt()     {}
+func (Other) Only() {}
+=== hop/p/free.go
+package p
+
+func Halt() {}
+=== hop/main/main.go
+package main
+
+import "example.com/shop/hop/p"
+
+func a() { p.New().Shut() }
+func b() { p.Default.Show() }
+func c() { p.Box.Inner.Drain() }
+func d() { p.Default.Only() }
+func e() { p.Shut() }
+func f() { p.T.Halt(p.T{}) }
+--- expect
+hop/p/vals.go 3 hop/q/q.go q import import-module
+hop/main/main.go 5 hop/p/vals.go New call alias EXTRACTED
+hop/main/main.go 5 hop/p/funcs.go Shut call qualified-chain INFERRED
+hop/main/main.go 6 hop/p/funcs.go Show call qualified-chain INFERRED
+hop/main/main.go 7 hop/p/funcs.go Drain call qualified-chain INFERRED
+# p.Default.Only — p 안에 관계없는 타입 Other 의 Only 가 있어도 Default 것이 아니다
+hop/main/main.go 8 hop/p/method.go Only call qualified-chain INFERRED
+hop/main/main.go 9 hop/p/funcs.go Shut call alias EXTRACTED
+# 메서드 식 p.T.Halt — 자유 함수 Halt(free.go)가 아니라 T 의 Halt
+hop/main/main.go 10 hop/p/method.go:3 Halt call alias EXTRACTED
+
+# --- 부름 결과를 거치는 받는 쪽은 앞 부름이 확정으로 한 정의로 풀리면 그 반환형 타입(같은 꾸러미의 타입 하나) 안에서 뒤 부름을 잇는다(return-type).
+#     반환형은 소스에 적힌 타입 이름 하나(Foo)나 그 포인터(*Foo)만 쓴다.
+#     맞는 꼴: 포인터를 돌려주는 만들기 뒤 메서드(rt.Open().Drain) · 값을 돌려주는 만들기(rt.Mk().Spin) · 메서드 체인(Tune(1).Tune(2)) ·
+#     다른 파일의 타입(Slot) · 다른 꾸러미에 같은 이름 타입(other.Pool)이 있어도 반환형이 적힌 꾸러미의 것 · 같은 꾸러미 안의 부름
+#     틀리게 나오면 안 되는 꼴: 한정 이름 반환형(*other.Pool) · 타입 매개변수 T(꾸러미에 타입 T 가 있어도) · 여러 값 반환 · 인터페이스를 돌려주는 것
+#     (구현 타입의 메서드가 아니다) · 안에 넣은 타입에서 물려받은 메서드. 이들은 return-type 줄이 없다(다른 방식의 짐작은 남을 수 있다)
+=== rt/pool.go
+package rt
+
+import "example.com/shop/rt/other"
+
+type Pool struct{}
+
+func Open() *Pool { return &Pool{} }
+
+func (p *Pool) Tune(n int) *Pool    { return p }
+func (p *Pool) Trim(n int) *Pool    { return p }
+func (p *Pool) Drain() int          { return 0 }
+func (p *Pool) Slot() Slot          { return Slot{} }
+func (p *Pool) Pair() (*Pool, error) { return p, nil }
+func (p *Pool) Label() string       { return "" }
+func (p *Pool) Peer() *other.Pool   { return nil }
+=== rt/slot.go
+package rt
+
+type Slot struct{}
+
+func (s Slot) Spin() {}
+
+func Mk() Slot { return Slot{} }
+=== rt/other/pool.go
+package other
+
+type Pool struct{}
+
+func (p *Pool) Drain() int { return 1 }
+func (p *Pool) Halt()      {}
+=== rt/gen.go
+package rt
+
+type T struct{}
+
+func (t *T) Boom() {}
+
+func Pick[T any](x T) T { return x }
+
+type Box[E any] struct{}
+
+func (b *Box[E]) Fetch() E { var z E; return z }
+=== rt/svc.go
+package rt
+
+type Runner interface{ Hum() }
+
+type engine struct{}
+
+func (e *engine) Hum() {}
+
+func NewRunner() Runner { return &engine{} }
+
+type Wrap struct{ *Pool }
+
+func NewWrap() *Wrap { return &Wrap{} }
+=== rt/use.go
+package rt
+
+func (p *Pool) Use() {
+	p.Peer().Halt()
+	p.Pair().Spin()
+	Open().Trim(2).Drain()
+}
+=== rt/app/main.go
+package main
+
+import "example.com/shop/rt"
+
+func main() {
+	rt.Open().Drain()
+	rt.Open().Tune(1).Trim(2).Drain()
+	rt.Open().Slot().Spin()
+	rt.Mk().Spin()
+	rt.Pick(1).Boom()
+	rt.Open().Pair().Spin()
+	rt.Open().Label().Boom()
+	rt.NewRunner().Hum()
+	rt.NewWrap().Drain()
+}
+--- expect
+rt/pool.go 3 rt/other/pool.go pool import import-module
+rt/app/main.go 6 rt/pool.go Open call alias
+rt/app/main.go 6 rt/pool.go:11 Drain call return-type EXTRACTED
+rt/app/main.go 7 rt/pool.go Open call alias
+rt/app/main.go 7 rt/pool.go:9 Tune call return-type EXTRACTED
+rt/app/main.go 7 rt/pool.go:10 Trim call return-type EXTRACTED
+rt/app/main.go 7 rt/pool.go:11 Drain call return-type EXTRACTED
+rt/app/main.go 8 rt/pool.go Open call alias
+rt/app/main.go 8 rt/pool.go:12 Slot call return-type EXTRACTED
+rt/app/main.go 8 rt/slot.go:5 Spin call return-type EXTRACTED
+rt/app/main.go 9 rt/slot.go:7 Mk call alias
+rt/app/main.go 9 rt/slot.go:5 Spin call return-type EXTRACTED
+# rt.Pick(1).Boom — Pick 의 반환형 T 는 타입 매개변수다(꾸러미에 타입 T 가 있어도 그 타입이 아니다). 이름 하나로 짐작한 줄만 남는다
+rt/app/main.go 10 rt/gen.go:7 Pick call alias
+rt/app/main.go 10 rt/gen.go Boom call unique-method INFERRED
+# Pair 는 값이 둘이다 — 그 뒤 Spin 은 이름 하나로 짐작한 줄만
+rt/app/main.go 11 rt/pool.go Open call alias
+rt/app/main.go 11 rt/pool.go:13 Pair call return-type EXTRACTED
+rt/app/main.go 11 rt/slot.go Spin call unique-method INFERRED
+# Label 은 string(밖 타입)
+rt/app/main.go 12 rt/pool.go Open call alias
+rt/app/main.go 12 rt/pool.go:14 Label call return-type EXTRACTED
+rt/app/main.go 12 rt/gen.go Boom call unique-method INFERRED
+# 인터페이스를 돌려주면 구현 타입의 메서드가 아니다 · 안에 넣은 *Pool 에서 물려받은 메서드는 Wrap 안에 직접 정의된 것이 아니다 — return-type 줄 없음
+rt/app/main.go 13 rt/svc.go:9 NewRunner call alias
+rt/app/main.go 13 rt/svc.go Hum call qualified-chain INFERRED
+rt/app/main.go 14 rt/svc.go:13 NewWrap call alias
+rt/app/main.go 14 rt/pool.go Drain call qualified-chain INFERRED
+# 반환형이 한정 이름(*other.Pool)이면 읽지 않는다(Peer 뒤 Halt 줄 없음) · 자기 받는 쪽 변수(p.Pair())의 앞 부름은 값이 둘이라 Spin 줄 없음
+rt/use.go 4 rt/pool.go:15 Peer call self-type
+rt/use.go 5 rt/pool.go:13 Pair call self-type
+rt/use.go 6 rt/pool.go Open call same-package
+rt/use.go 6 rt/pool.go:10 Trim call return-type EXTRACTED
+rt/use.go 6 rt/pool.go:11 Drain call return-type EXTRACTED

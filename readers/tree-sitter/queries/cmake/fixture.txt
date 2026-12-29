@@ -1,0 +1,48 @@
+=== CMakeLists.txt
+cmake_minimum_required(VERSION 3.20)
+project(demo C)
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include(GNUInstallDirs)
+include(Warnings)
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/Options.cmake")
+add_subdirectory(src)
+add_subdirectory(${EXTRA_DIR} extra)
+demo_warnings(demo)
+Demo_Option(FOO "x")
+=== cmake/Warnings.cmake
+function(demo_warnings target)
+  target_compile_options(${target} PRIVATE -Wall)
+endfunction()
+=== cmake/Options.cmake
+macro(demo_option name doc)
+  option(${name} ${doc} OFF)
+endmacro()
+=== src/CMakeLists.txt
+set(SRCS
+  main.c
+  util.c
+  ${CMAKE_CURRENT_BINARY_DIR}/gen.c)
+add_executable(demo ${SRCS} version.h.in)
+demo_warnings(demo)
+target_link_libraries(demo PRIVATE m)
+=== src/main.c
+int main(void) { return 0; }
+=== src/util.c
+int util(void) { return 0; }
+=== src/version.h.in
+#define VERSION "@VERSION@"
+--- expect
+# include(Warnings) 는 CMAKE_MODULE_PATH 의 cmake/ 에서
+CMakeLists.txt 5 cmake/Warnings.cmake Warnings import import-path
+CMakeLists.txt 6 cmake/Options.cmake Options import import-path
+CMakeLists.txt 7 src/CMakeLists.txt CMakeLists import import-path
+CMakeLists.txt 9 cmake/Warnings.cmake:1 demo_warnings call imported
+# 명령 이름은 큰 · 작은 글자를 가리지 않는다
+CMakeLists.txt 10 cmake/Options.cmake:1 Demo_Option call imported
+# 소스를 적은 자리 — 인자의 줄
+src/CMakeLists.txt 2 src/main.c main import import-path
+src/CMakeLists.txt 3 src/util.c util import import-path
+src/CMakeLists.txt 5 src/version.h.in version import import-path
+# 윗 CMakeLists 가 include 한 함수는 아래 폴더에서도 보인다 — 읽개는 폴더 물려받기를 몰라 이름이 하나뿐인 것으로 짐작
+src/CMakeLists.txt 6 cmake/Warnings.cmake:1 demo_warnings call unique-global INFERRED
+# 이으면 안 되는 것: include(GNUInstallDirs)(CMake 내장 모듈) · add_subdirectory(${EXTRA_DIR})(변수) · 만들어지는 gen.c · 라이브러리 m

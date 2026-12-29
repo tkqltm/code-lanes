@@ -1,0 +1,76 @@
+=== requirements.txt
+# 뿌리 목록
+-r requirements/base.txt
+-rdev-requirements.txt
+--constraint=constraints.txt
+-c "pinned.txt"
+torch>=2.0
+zope.interface==5.0
+demo[extra]>=1.0 ; python_version >= "3.8"
+-e .
+-e ./tools
+./local_pkg
+-r https://example.com/remote.txt
+-r missing.txt
+-r ${HOME}/x.txt
+-r /pinned.txt
+git+https://github.com/example/demo.git#egg=demo
+# via -r requirements/base.txt
+-f ./wheels
+=== requirements/base.txt
+numpy
+-c ../constraints.txt
+-r common.txt
+=== requirements/common.txt
+requests
+=== common.txt
+requests
+=== serve/requirements.txt
+-c ../constraints.txt
+-r common.txt
+./vendor/demo-1.0.tar.gz
+-e ./vendor/demo-1.0.tar.gz
+=== serve/common.txt
+uvicorn
+=== serve/vendor/demo-1.0.tar.gz
+=== base.txt
+six
+=== docs/requirements.txt
+-r base.txt
+--requirement ../requirements/common.txt
+sphinx
+=== requirements.in
+-c constraints.txt
+fastapi
+=== dev-requirements.txt
+pytest
+=== constraints.txt
+numpy==2.0
+=== pinned.txt
+torch==2.0
+=== setup.py
+from setuptools import setup
+setup(name="demo")
+=== tools/setup.py
+from setuptools import setup
+setup(name="tools")
+=== local_pkg/setup.py
+from setuptools import setup
+setup(name="local_pkg")
+--- expect
+requirements.txt 2 requirements/base.txt base import import-path INFERRED
+requirements.txt 3 dev-requirements.txt dev-requirements import import-path
+requirements.txt 4 constraints.txt constraints import import-path
+requirements.txt 5 pinned.txt pinned import import-path
+# -e . · -e ./tools · ./local_pkg 는 pip 가 실행한 폴더 기준이라 잇지 않는다(setup.py 가 있어도)
+# 주소 · 없는 파일 · 환경 변수 · 절대 경로(/pinned.txt 는 저장소 뿌리가 아니라 디스크 뿌리) · git+ 줄 · 주석의 -r · -f 폴더 · 꾸러미 이름(demo[extra] · torch)은 잇지 않는다
+# requirements/ 폴더 안 base.txt 같은 이름은 맡지 않아(파일 이름만 본다) 그 안의 줄은 아직 못 낸다
+? requirements/base.txt 2 constraints.txt constraints import import-path
+? requirements/base.txt 3 requirements/common.txt common import import-path
+serve/requirements.txt 1 constraints.txt constraints import import-path
+# -r common.txt 는 쓴 파일 폴더(serve/)의 것 — 뿌리의 common.txt 가 아니다
+serve/requirements.txt 2 serve/common.txt common import import-path
+# 맨 경로 줄 · -e 의 묶음 파일은 pip 가 실행한 폴더 기준이라 serve/vendor/ 에 그 파일이 있어도 잇지 않는다
+# docs/ 에 base.txt 가 없으면 뿌리의 base.txt 나 requirements/base.txt 로 잇지 않는다(pip 는 쓴 파일 폴더만 본다)
+docs/requirements.txt 2 requirements/common.txt common import import-path
+requirements.in 1 constraints.txt constraints import import-path

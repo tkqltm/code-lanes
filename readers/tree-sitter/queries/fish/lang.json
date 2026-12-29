@@ -1,0 +1,40 @@
+{
+  "grammar": "fish",
+  "exts": [
+    ".fish"
+  ],
+  "seps": [
+    "\n"
+  ],
+  "ident": ".?!@&*<>:$",
+  "grades": {
+    "unique-global": "EXTRACTED"
+  },
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "unread": "any",
+    "exts": [
+      ".fish"
+    ],
+    "roots": [
+      ""
+    ],
+    "suffix": true,
+    "prefix_map": {
+      "(dirname (status --current-filename))/": "./",
+      "(dirname (status -f))/": "./",
+      "(dirname (status filename))/": "./",
+      "(status --current-dirname)/": "./",
+      "(status dirname)/": "./"
+    }
+  },
+  "note": "function 정의와 맨 위 · if 안의 alias 이름 값(함수를 만든다), 명령 부름, source · . 가져오기를 읽는다. (status dirname)/x.fish · (dirname (status -f))/x.fish 는 쓴 파일 폴더, $dir/x.fish 는 변수가 어느 폴더인지 몰라 파일 이름 꼬리로만 찾는다(하나면 짐작 import-suffix, 2~3 곳이면 후보). 예약어 · 내장 명령(commandline · cd …)은 부름으로 잡지 않는다. functions/<이름>.fish 를 저절로 불러오는 규칙은 모르지만, 이름이 저장소에 하나뿐이면 unique-global 로 잇는다. 이름에 _ : . 이 있으면 확정이고, 없거나(seq · sort) - 만 있으면(xdg-open) 밖 프로그램일 수 있어 짐작에 둔다 — 전에 틀린 줄(seq 대신 함수 · 시험이 흉내 낸 pkgutil)은 모두 이 갈래다. 밖 프로그램으로 아는 _ 이름(system_profiler · pg_… · mysql_…)과 시험 갈고리(before_all …)도 짐작이다. 12-22 잰 값: 확정이 fish-shell 806/1942 · oh-my-fish 355/501 · fzf.fish 50/52 (전에는 셋 다 0). 1211 줄 모두 부른 줄과 정의 줄의 이름을 글로 맞췄고 160 줄 넘게 열어 봄, 틀림 0. 못 하는 것: $cmd 로 부르기, 글 안의 명령(complete -a '(f)'), 시험이 흉내 낸 같은 이름 함수와 밖 명령 가리기, 없을 때만 만드는 대신 함수(fish-shell seq.fish). 12-14 손검사: oh-my-fish 043699a(.fish 90 개, 못 읽은 파일 0) unique-global 30/30 · import-suffix 0/1($path/uninstall.fish 를 틀 파일로) · import-many 1 곳(후보 3 가운데 1 이 맞음), fzf.fish 6a61369(45 개, 0) unique-global 30/30, fish-shell 96ff93d(1632 개, 못 읽은 파일 41 = 2.5%) unique-global 26/30(틀림: seq 대신 함수 3 · 시험 흉내 pkgutil 1) · import-suffix 1/1 · imported 1/1. 후보(ambiguous) 줄은 32 가운데 14 가 맞음(fish-shell 30: benchmarks 의 alias 사본 · locale.fish 안 display_bytes 로 간 것이 틀림, fzf.fish 2: 시험이 흉내 낸 fzf). 쓴 파일 폴더 기준 source 줄은 세 표본에 없어 시험 자료로만 확인.",
+  "module": {
+    "seps": [
+      "\n"
+    ],
+    "file_name": true
+  }
+}

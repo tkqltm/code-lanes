@@ -1,0 +1,9 @@
+{
+  "name": "code-lanes-tsread",
+  "private": true,
+  "description": "코드 지도 TypeScript 읽개 — 문법 읽기(TS 6 파서) + 못 푼 메서드 부름만 tsgo(TS 7)에 묻기. code-lanesd build 가 부른다.",
+  "dependencies": {
+    "ts6": "npm:typescript@6.0.3",
+    "tsgo": "npm:typescript@7.0.2"
+  }
+}

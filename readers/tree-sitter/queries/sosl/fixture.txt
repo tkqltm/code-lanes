@@ -1,0 +1,37 @@
+=== force-app/main/default/classes/SearchService.cls
+public with sharing class SearchService {
+    public static String searchTerm = 'Acme';
+    public static Decimal convertCurrency(Decimal amount) {
+        return amount;
+    }
+    public static String toLabel(String value) {
+        return value;
+    }
+}
+=== force-app/main/default/classes/Contact.cls
+public with sharing class Contact {
+    public String Name;
+}
+=== force-app/main/default/objects/Invoice__c/Invoice__c.object-meta.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Invoice</label>
+</CustomObject>
+=== search/accounts.sosl
+// 회사 이름으로 찾기
+FIND {Acme*} IN ALL FIELDS
+RETURNING Account(Id, Name, convertCurrency(AnnualRevenue) WHERE Industry = 'Tech' ORDER BY Name LIMIT 10),
+  Contact(Name),
+  Invoice__c(Id, Amount__c)
+WITH SNIPPET LIMIT 20
+=== search/leads.sosl
+FIND {Acme} RETURNING Lead(Id, toLabel(Status)), Invoice__c
+=== search/bound.sosl
+FIND :searchTerm IN NAME FIELDS RETURNING Contact
+--- expect
+# SOSL 은 정의 · 가져오기 · 부름이 없다 — 어떤 줄이 나와도 틀림이다
+# accounts.sosl 3줄 convertCurrency · leads.sosl 1줄 toLabel 은 플랫폼 함수 — SearchService.cls 의 같은 이름 메서드로 잇지 않는다
+# accounts.sosl 4줄 · bound.sosl 1줄 RETURNING Contact 는 sObject — 같은 이름 Apex 클래스 Contact.cls 로 잇지 않는다
+# accounts.sosl 5줄 · leads.sosl 1줄 Invoice__c 는 sObject 메타데이터 파일(Invoice__c.object-meta.xml)에 있지만 그 파일은 코드 읽개가 읽지 않는다 — 줄 없음(코드가 있어야 잇는다)
+# bound.sosl 의 :searchTerm 은 Apex 묶음 변수 — 따로 쓴 .sosl 에서는 문법이 못 읽는 자리이고, SearchService.searchTerm 으로 잇지 않는다
+# 두 .sosl 이 같은 sObject(Invoice__c)를 써도 서로 잇지 않는다

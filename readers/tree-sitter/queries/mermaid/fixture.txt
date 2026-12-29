@@ -1,0 +1,59 @@
+=== docs/flow.mmd
+flowchart TD
+    A[Start] --> B(Next)
+    click A "setup.md" "tip"
+    click B href "../README.md" _blank
+    click C "https://example.com/x.md"
+    click D callback "tip"
+    click E call cb("../README.md")
+    subgraph one
+      C
+    end
+    subgraph two words
+      D
+    end
+    subgraph sg1 [Title here]
+      E
+    end
+    data@{ shape: rect, label: "x" }
+    click F "missing.md"
+    click G "#anchor"
+    click H "/README.md"
+    click I "setup.md#sec"
+    click J "setup.md?x=1"
+    click K "mailto:a@example.com"
+=== docs/class.mmd
+classDiagram
+    class Animal
+    namespace Zoo {
+        class Cage
+    }
+    click Animal href "setup.md"
+    link Cage "../README.md"
+=== docs/plan.mmd
+gantt
+    section Phase A
+    Design :des1, 2024-01-01, 3d
+    Build  :crit, after des1, 5d
+    click des1 href "setup.md"
+=== docs/state.mmd
+stateDiagram-v2
+    state "Long name" as Idle
+    click Idle "setup.md" "tooltip"
+=== docs/setup.md
+# setup
+=== README.md
+# readme
+--- expect
+# 누르면 여는 주소는 그림을 그린 웹 쪽 기준이라 .mmd 폴더 기준으로 찾는 것은 늘 짐작(INFERRED)
+docs/flow.mmd 3 docs/setup.md setup import import-path INFERRED
+docs/flow.mmd 4 README.md README import import-path INFERRED
+docs/class.mmd 6 docs/setup.md setup import import-path INFERRED
+docs/class.mmd 7 README.md README import import-path INFERRED
+docs/plan.mmd 5 docs/setup.md setup import import-path INFERRED
+docs/state.mmd 3 docs/setup.md setup import import-path INFERRED
+# 이으면 안 되는 것: https · mailto 바깥 주소(5 · 23줄), click 노드 callback(6줄)과 call cb("…")(7줄)는 웹 쪽 JS 함수라 잇지 않는다,
+# 없는 파일 missing.md(18줄), #조각만(19줄), / 로 시작하는 주소(20줄 — 웹 사이트 뿌리이지 저장소 뿌리가 아니다)
+# 빈틈: 주소 끝의 #조각 · ?물음은 떼지 못해 파일을 못 찾는다
+? docs/flow.mmd 21 docs/setup.md setup import import-path
+? docs/flow.mmd 22 docs/setup.md setup import import-path

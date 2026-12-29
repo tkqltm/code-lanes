@@ -1,0 +1,19 @@
+{
+  "grammar": "glsl",
+  "family": "glsl",
+  "exts": [".glsl", ".vert", ".frag", ".geom", ".comp", ".tesc", ".tese", ".rgen", ".rchit", ".rahit", ".rmiss", ".rint", ".rcall", ".mesh", ".task", ".vsh", ".fsh"],
+  "sniff": ["#version", "#extension", "gl_Position", "gl_Frag", "precision ", "varying ", "attribute ", "#moj_import"],
+  "sniff_alone": [".vert", ".frag", ".geom", ".comp", ".tesc", ".tese", ".rgen", ".rchit", ".rahit", ".rmiss", ".rint", ".rcall", ".mesh", ".task", ".vsh", ".fsh"],
+  "scope": "global",
+  "open_import": true,
+  "transitive": true,
+  "overload": true,
+  "path": {
+    "unread": "ext",
+    "exts": [""],
+    "roots": ["", "shaders", "include", "src"],
+    "prefix_map": { "include \"": "" },
+    "suffix": true
+  },
+  "note": "표본: Vulkan(4415c09b, 355 파일 · 못 읽은 파일 0) · glTF-Sample-Renderer(89790a0f, 30 · 1). 손검사 104 줄 가운데 틀림 2 — 둘 다 unique-global(짐작)이고 타입만 다른 겹쳐 쓰기(sq · F_Schlick)에서 다른 정의 줄을 고른 것(파일 · 이름은 맞음). 지도에 그리는 import-path 41 줄 모두 · imported 39 줄 맞음. .vert · .frag · .comp 같은 확장자는 HLSL 도 쓰므로 앞 8KB 에 #version · #extension · gl_Position · gl_Frag · precision · varying · attribute · #moj_import 가운데 하나가 있어야 읽는다(Vulkan 표본의 HLSL 308 파일은 모두 빠짐). 내장 함수 이름의 부름은 잇지 않는다(그 이름을 겹쳐 쓴 저장소 함수 부름도 빠진다). 못 하는 것: 타입으로 겹쳐 쓰기 가리기, #include 뒤에 주석이 붙은 줄, 넣지 않고 응용 코드가 이어 붙이는 조각(unique-global 짐작으로만), 유니폼 · 전역 변수 참조."
+}

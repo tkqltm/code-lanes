@@ -1,0 +1,14 @@
+{
+  "grammar": "scss",
+  "exts": [".scss"],
+  "seps": ["::"],
+  "ident": "$",
+  "scope": "global",
+  "path_alias": true,
+  "flat": true,
+  "path": {
+    "exts": [".scss", ".sass", ".css"],
+    "index": ["index.scss", "_index.scss"]
+  },
+  "note": "@mixin · @function · 맨 위 $변수 · %자리표시 선택자 · @keyframes 를 정의로 두고 @include · 함수 부름 · $변수 쓰임(ns.$x · ns.f() 포함) · @extend %x · animation 이름을 잇는다. mixin 은 type, 함수 · @keyframes 는 macro 정의로 두고 @include 를 new 부름으로 잡아, @include 는 mixin 에만 · f() 와 animation 이름은 함수 · @keyframes 에만 닿는다(같은 이름 mixin · 함수가 섞이지 않는다). 그래서 정의 목록(defs)에서 mixin 의 종류는 type 이다. mixin 이 담는 곳이 되어 안쪽 %x · @keyframes 가 바깥 파일에서 안 보이는 것은 flat 으로 막는다. 가져오기: @use \"x\"(이름공간은 경로 끝 이름) · as y · as *(다 엶), @forward(다시 내보냄), @import(다 열고 다시 내보냄 — 글을 끼워 넣는 것이라), url() 파일. sass: 내장 모듈 · 바깥 주소 · data: · #조각은 뺀다. 매개변수 · @each · @for 변수 · 블록 안 $변수는 지역 이름(const 정의, 과녁 아님)으로 두어 같은 이름의 바깥 변수로 잇지 않고, 이름 붙인 인자의 이름($x: …) · show · hide 의 이름도 잇지 않는다. 다만 @use … with ( $x: … ) 의 설정 키는 그 !default 변수로 잇는다(설정하는 바로 그 변수라 맞는 줄로 본다). 사용자 속성(--x · var(--x))은 잇지 않는다 — 12-14 표본에서 그어 본 var(--x) 줄 16 개 가운데 13 개가 덮어쓰기 선언(시험 파일 · 다른 구성 요소 · 고대비 모드 · 문서 예시)으로 갔다. 못 하는 것: 부분 파일(@use \"functions\" → _functions.scss — 경로 마지막 조각 앞에 _ 를 붙여 찾는 규칙이 코드에 없다. bootstrap 가져오기 479 가운데 지금 16 만 풀리고 그 규칙이면 455 가 더 풀린다), 이름공간 부름이 @forward 를 거친 정의(theme.dark 는 theme/index.scss 파일까지만, alias-file), @forward 의 show · hide · as 앞머리-*, 블록 안 !global 대입, 지역 이름이 막는 범위(mixin 매개변수 $size 가 있는 파일은 mixin 밖 $size 쓰임도 바깥 변수로 잇지 않는다 — 고치기 전에도 같다), Sass 가 같게 보는 - 와 _ 이름, scope=global 이라 가져오지 않은 파일의 이름도 저장소에 하나면 짐작(unique-global)으로 잇는다. 문법이 못 읽는 꼴(질의로는 못 고친다): if(sass(…): …; else: …) 새 꼴, @include 인자 안 빈칸으로 나뉜 값(var(--a) var(--b) · .1s ease), 인자를 여러 줄에 쓰거나 ( 바로 뒤 · ) 바로 앞에 빈칸 · 줄 바꿈이 있는 @include(@include t( a ) · ( 뒤에서 줄을 바꾼 꼴 — 쉼표 뒤에서만 줄을 바꾼 @include t(a, b) 꼴은 읽힌다), 함수 부름 인자 끝의 쉼표(map-merge(…, $x,)), 보간이 든 선택자 · @extend · @container(&::#{…} · @extend %x-#{…} · @container #{…}), @media ($변수), -(식). 이런 꼴 때문에 mixin · 함수가 통째로 깨지면 머리(이름 · 줄)만 정의로 읽고 그 몸이 어디서 끝나는지는 모른다. 깨진 자리가 뒤에 오는 정의까지 삼킨 것은 못 건진다. 표본(12-14): bootstrap 8fa855b(.scss 141 — build/ 는 읽개가 건너뜀, 못 읽은 파일 42), primer/css 267137c(113, 못 읽은 파일 4). 못 읽은 46 파일 가운데 여러 줄 @include 의 빈칸만 없앤 사본 13 개(bootstrap 12 · primer 1)가 다 읽혔고, primer support/variables/layout.scss 는 인자 끝 쉼표 둘을 지우니 다 읽혔고, bootstrap helpers/_stretched-link.scss · layout/_containers.scss 는 보간 꼴이다. 나머지 30 개는 검사 담당이 위 까닭으로 갈랐다(_navbar.scss 의 맵 안 // 주석 줄은 짐작). 에이전트 검사: import-path 30 줄(bootstrap 16 · primer 14) 틀림 0, unique-global 30 줄(각 15) 틀림 0, ambiguous 20 줄 가운데 Sass 가 고르는 후보 8 · 아닌 것 12(시험 파일 · 다른 묶음의 같은 이름 변수). 두 표본에서 부름 줄은 모두 짐작(INFERRED) · 모호(AMBIGUOUS)다 — bootstrap 은 부분 파일이라 가져오기가 안 풀리고, primer 는 묶음 파일(index.scss)이 @import 로 끼워 넣는 꼴이라 쓰는 파일에 가져오기가 없다."
+}

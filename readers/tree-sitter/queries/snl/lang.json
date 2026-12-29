@@ -1,0 +1,27 @@
+{
+  "grammar": "snl",
+  "exts": [
+    ".st",
+    ".stt"
+  ],
+  "sniff": [
+    "program ",
+    "\nss "
+  ],
+  "sniff_alone": [
+    ".st"
+  ],
+  "priority": -1,
+  "seps": [
+    "->",
+    "."
+  ],
+  "value_recv": true,
+  "scope": "file",
+  "open_import": true,
+  "transitive": true,
+  "path": {
+    "suffix": true
+  },
+  "note": "EPICS 시퀀서 SNL(State Notation Language). 정의: program 이름(module), 상태 묶음 ss(class — 상태를 담는다), 상태 state(method, 담는 곳은 program.ss), 함수 정의 funcdef(program 안에 있어 method 로 나온다 — Fortran 의 program 과 같은 관례), 몸 없는 앞선 선언(proto), struct(type), 함수 꼴 #define(macro). 가져오기: #include \"x.st\" · \"x.h\"(snc 앞의 C 전처리기가 붙인다)를 쓴 파일 폴더에서 찾고, 못 찾으면 경로 꼬리가 같은 파일 하나로 짐작(import-suffix, INFERRED). EPICS 빌드는 O.<arch> 폴더에서 돌아 \"../x\" 가 실제로는 쓴 파일 폴더의 x 라서 이 꼴은 짐작 길로 맞게 간다. %{ … }% 와 %% 줄의 C 는 끼워 넣은 C(@embed.c)로 읽어 %%#include \"x.h\" · C 함수 정의 · C 부름은 C 규칙대로 낸다(C 질의가 함께 있을 때만). 부름 f(…) 은 이 파일과 #include 한 SNL 파일 안에서만 찾는다(scope file) — snc 가 SNL 함수를 그 프로그램 안에만 두기 때문. 다만 #include 로 받는 SNL 파일은 program 없는 조각이라 문법이 못 읽어 그 안의 함수 · ss · state 정의가 나오지 않으므로, 실제로 잇는 것은 같은 파일 안뿐이다(표본에서 SNL 부름이 다른 파일로 간 줄 0). 못 하는 것: SNL 부름을 #include · %%#include 한 C 머리 파일의 원형 · 매크로로 잇기(family 를 c 로 두면 되지만 그러면 C 파일의 부름 get() · put() 이 SNL 의 ss · state 이름으로 이어져 표본에서 5 줄 틀림(seq_queue.c 의 get 3 · put 2 → syncq.st) — 그래서 무리를 나누었다), C 파일에 정의된 함수를 SNL 에서 부른 것, state X 상태 옮김(같은 파일 안, 두 ss 에 같은 상태 이름이 흔해 잡지 않음), assign 의 PV 이름, 확장자 없는 파일. 문법(tree-sitter-snl 0.2.1)은 전처리 전 글을 읽는다. 그래서 다음은 못 읽은 자리가 난다(표본에서 못 읽은 파일 41 개는 모두 이 가운데 하나 이상에 든다). (1) 매크로로 쓴 선언: seqPVmacros.h 의 PV(…) · ASSIGN(…) 같은 것, 배열 크기를 매크로로 쓴 int x[N](filterDrive · control), program 인자와 assign 대상을 매크로로 쓴 것(demo 의 PVSYS · LIGHT). (2) ss 를 #include 로 받는 program: ss 가 없어 대개 1 자리, 뒤 글에 따라 7 자리까지 난다. (3) program 없는 조각 파일(#include 로만 쓰는 simple.st · raceCommon.st · pvSync.st). (4) 빈 문장 ; — 빈 ; 하나, if (…) ;, for (;;) ;, while (1) ;, else ;, { ; } 를 문법이 못 읽는다(kohzuCtl · kohzuCtl_soft · nesting_depth, 빈 문장 하나에 1 자리). (5) #if 0 … #endif 안의 코드 아닌 맨 글(timer.st 끝의 expected output). (6) snc 가 오류를 내는지 보려고 일부러 틀리게 쓴 시험 파일(test/compiler 의 misplacedExit · foreignGlobal, type_not_allowed · foreignNoInit 의 남은 자리 — snc_test.plt 에 errors 로 적힌 것). 그리고 한 줄씩 끊긴 %% C(%%#if … %%#else 따위)도 C 로 못 읽는다(hrCtl · ml_monoCtl · version). .st 는 IEC Structured Text · Smalltalk · StringTemplate 도 쓰므로 앞 8KB 에 'program ' 이나 줄 머리 'ss ' 가 있어야 맡고(sniff_alone), Structured Text 낱말(END_VAR …)도 있으면 Structured Text 가 먼저다(priority -1). SNL 은 늘 program 줄로 시작하므로(조각 파일 빼고) 표본 108 개 가운데 105 개가 'program ' 으로, 조각 3 개 가운데 ss 가 줄 머리인 것은 '\\nss ' 로 잡힌다. Structured Text 표본(rusty · iec-checker)에서 새로 snl 로 바뀐 파일은 0. 'program ' 이 앞 8KB 에 든 Smalltalk · StringTemplate 파일은 snl 로 읽힐 수 있다(표본 없어 확인 못 함). .stt(cpp 를 거치지 않는 SNL)는 다른 언어가 맡지 않아 sniff 없이 맡는다(표본에 .stt 없음). 12-15 에이전트 검사: sequencer 687efdf(.st 96, 못 읽은 자리 있는 파일 29) · optics 1a3a3ee(.st 12, 같은 파일 12) — import-path 22/22, import-suffix 42/42 맞음, 끼워 넣은 C 의 ambiguous 10 줄은 모두 맞는 정의 파일(seq_if.c · orient.c)을 가리킴. 정의: 종류마다 30 개(적으면 전부) 맞춤 틀림 0, method 338 개(state 328 · 함수 정의 10)는 모두 글과 맞춤."
+}

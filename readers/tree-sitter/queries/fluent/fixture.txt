@@ -1,0 +1,35 @@
+=== locales/en-US/brand.ftl
+-brand-name = Demo
+    .gender = masculine
+=== locales/en-US/main.ftl
+## 같은 묶음(bundle)의 용어 · 메시지를 끌어 쓴다
+hello = Hello from { -brand-name }
+welcome = { hello } and { -brand-name.gender }
+    .title = { -brand-name(case: "nom") }
+count = { NUMBER($n) } items in { missing-msg }
+=== locales/fr/brand.ftl
+-brand-name = Démo
+=== locales/fr/main.ftl
+hello = Bonjour de { -brand-name }
+=== locales/en-US.ftl
+hello = Hello
+=== locales/pl.ftl
+hello = Cześć
+greet = { hello }
+=== templates/page.ftl
+<#import "/lib/common.ftl" as com>
+<#assign hello = "Home">
+<p>${hello}</p>
+=== src/app.js
+const bundle = new FluentBundle("en-US");
+bundle.addResource(new FluentResource(read("locales/en-US/brand.ftl")));
+bundle.addResource(new FluentResource(read("locales/en-US/main.ftl")));
+--- expect
+# 어느 파일끼리 한 묶음인지는 프로그램 코드(app.js 의 addResource)가 정한다 — 질의로는 못 읽는다(src 코드 필요)
+? locales/en-US/main.ftl 2 locales/en-US/brand.ftl -brand-name call imported
+? locales/en-US/main.ftl 3 locales/en-US/brand.ftl -brand-name call imported
+? locales/en-US/main.ftl 4 locales/en-US/brand.ftl -brand-name call imported
+? locales/fr/main.ftl 1 locales/fr/brand.ftl -brand-name call imported
+# 이으면 안 되는 것: 같은 파일 안의 { hello }(지도 선이 아니다), NUMBER()(프로그램 쪽 함수), 없는 메시지 missing-msg,
+# 옆 언어 파일(pl.ftl 의 { hello } → en-US.ftl 이 아니라 자기 파일), 다른 언어 폴더(fr → en-US),
+# FreeMarker 틀(templates/page.ftl)의 <#assign hello …> 는 Fluent 정의가 아니다

@@ -1,0 +1,15 @@
+{
+  "grammar": "json",
+  "family": "json",
+  "exts": [".json", ".jsonc"],
+  "seps": ["::"],
+  "ident": ".$@<>",
+  "scope": "file",
+  "path": {
+    "unread": "any",
+    "exts": [".json", ".js", ".ts", ".d.ts", ".jsonc"],
+    "index": ["tsconfig.json"],
+    "suffix": false
+  },
+  "note": "표본: image-spec(4feed4a6, JSON 7 파일 · 못 읽은 파일 0) · vite(b021d811, 407 · 2, 0.02초). 손검사 import-path 44 줄(vite 40 · image-spec 4) 틀림 0. 정의는 JSON Schema 맨 위 $defs · definitions 항목과 OpenAPI components.schemas 항목만. 가리키기는 $ref · $schema 상대 경로, extends, tsconfig references[].path, 맨 위 files, package.json 의 main · module · types · typings · browser · bin. 못 하는 것: 조각이 붙은 $ref(a.json#/x — 조각을 못 떼어 파일을 못 찾는다. image-spec 의 파일 $ref 26 가운데 22), 같은 파일 안 #/… 참조, 꾸러미 이름(tsconfig extends 의 @x/y · dependencies), exports · paths 같은 다른 열쇠. .json5 는 json5 질의 몫."
+}

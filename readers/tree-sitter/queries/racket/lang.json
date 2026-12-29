@@ -1,0 +1,37 @@
+{
+  "grammar": "racket",
+  "exts": [
+    ".rkt",
+    ".rktl"
+  ],
+  "self_names": [
+    "this",
+    "super"
+  ],
+  "seps": [
+    " "
+  ],
+  "ident": "?!*<>&@$%+=/:^~.",
+  "keep_ends": true,
+  "scope": "file",
+  "open_import": true,
+  "path": {
+    "unread": "ext",
+    "exts": [
+      ".rkt"
+    ]
+  },
+  "module": {
+    "seps": [
+      "/"
+    ],
+    "exts": [
+      ".rkt"
+    ],
+    "index": [
+      "main.rkt"
+    ],
+    "by_path": true
+  },
+  "note": "(require \"a.rkt\") · (only-in \"a.rkt\" f) · prefix-in 같은 감싼 꼴과 a/b 꼴 모음 경로를 파일로 푼다. 부름은 ( 로 연 목록의 머리 낱말만 본다([ ] 묶기 · 갈래와 define 머리 · lambda 매개변수 · 필드 목록은 뺀다). (send obj m) 은 그 이름 메서드가 하나일 때, (new foo%) 는 클래스로 잇는다. prefix-in · rename-in 으로 바꾼 이름, 매크로가 만든 이름, 글자 그대로 쓴 목록 안('(a (b c)))은 못 가린다. provide 목록은 보지 않는다 — 가져온 파일의 내보내지 않은 정의(그 파일 안에서만 쓰는 매크로 · 함수)도 보이는 것으로 쳐서, 같은 이름을 밖 라이브러리에서 가져와 쓴 부름이 그 파일로 잘못 간다(pollen: sugar 의 ends-with? 가 file-utils.rkt 의 내보내지 않은 ends-with? 로 1 줄). define · define/… · define+… 정의 머리는 부름으로 잡지 않는다(pollen 에서 setup.rkt 의 내보내지 않은 define+provide 매크로로 가던 39 줄) — define-tag-function 처럼 - 붙은 정의 매크로는 부름으로 잡으니 내보내지 않은 같은 이름이 있으면 잘못 간다. lambda · let 으로 묶은 이름을 부르면 가져온 같은 이름 정의로 간다. 이름에 든 . · < · > · $ · ? · ! 를 그대로 둔다(ident · keep_ends · 나누는 글 없음): 12-22 전에는 cannot-find-frog.rkt 가 rkt 로 나왔다. set! 과 < > = 로만 된 이름(= · <= · =>)은 부름에서 뺐다. 맨 위 값은 (define x …) · (define+provide x …) · 약속을 붙인 (define/contract x 약속 값)까지 읽는다(값이 부름 결과이거나 약속이 함수 약속이면 부를 수 있는 것, 나머지는 찾기에만). 하위 모듈(module · module* · module+)과 begin · begin-for-syntax 바로 안의 값은 찾기에만 나온다 — 파일을 가져온 쪽에 보이지 않아 부름을 잇지 않는다. 함수 안의 지역 값 (define x …) 은 나열하지 않는다(함수 꼴 (define (f) …) 은 어디에 있어도 읽는다). (define… 로 시작하는 .rkt 줄(주석 빼고) 가운데 정의로 읽은 것: pollen 388/753 · frog 210/323 · mal 118/124 — 남은 것은 거의 모두 함수 안의 지역 값이고, 나머지는 #; 로 덮은 코드 · 매크로 틀 안의 글이다. 진짜로 못 읽는 것은 값을 정하는 남의 매크로(define-settable · define-tag-function 처럼 저장소가 만든 것)와 그런 매크로로 감싼 모듈 안의 값, #lang at-exp 파일에서 @list{…} 의 글 때문에 뒤를 못 읽은 frog/widgets.rkt 의 정의 넷이다. 다른 파일을 거쳐 내보낸 이름((provide (all-from-out …)))은 따라가지 않는다."
+}
